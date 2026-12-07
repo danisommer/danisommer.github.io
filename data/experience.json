@@ -4,6 +4,23 @@
     {
       "type": "work",
       "title": {
+        "pt": "Estagiário de Análise e Desenvolvimento de Sistemas",
+        "en": "Systems Analysis and Development Intern"
+      },
+      "organization": "Maxipas Saúde Ocupacional",
+      "start": "2026-12",
+      "note": { "pt": "Estágio · presencial", "en": "Internship · on-site" },
+      "highlights": [
+        {
+          "pt": "Empresa de saúde ocupacional em Curitiba. Atuo no suporte aos usuários e aos equipamentos de TI, com transição gradual para o desenvolvimento backend em C#, em sprints.",
+          "en": "Occupational health company in Curitiba. I work in user and IT equipment support, moving gradually into backend development in C#, working in sprints."
+        }
+      ]
+    },
+    {
+      "type": "work",
+      "featured": true,
+      "title": {
         "pt": "Desenvolvedor Trainee (Elixir)",
         "en": "Software Developer Trainee (Elixir)"
       },
@@ -26,16 +43,20 @@
           "en": "Proposed and implemented, in a shared library, a partial-text search helper that ignores accents and case, adopted by 8 services, and standardized search across dozens of screens of a back office used by ~100 employees."
         },
         {
-          "pt": "No backoffice em Phoenix LiveView, entreguei bloqueios e retenções, abertura e edição de contas, tarifas, transferências de tesouraria e troca de representante legal, com trilha de auditoria de sessão e rota em todas as ações.",
-          "en": "In the Phoenix LiveView back office, delivered account blocks and holds, account opening and editing, fees, treasury transfers, and legal representative replacement, with a session- and route-level audit trail on every action."
+          "pt": "No backoffice em Phoenix LiveView, o projeto principal (~360 commits), entreguei bloqueios de entrada e saída e retenções, conciliação de lançamentos, abertura e edição de contas, tarifas, transferências de tesouraria e troca de representante legal, com trilha de auditoria de sessão e rota em todas as ações.",
+          "en": "In the Phoenix LiveView back office, the main project (~360 commits), delivered inbound and outbound blocks and holds, entry reconciliation, account opening and editing, fees, treasury transfers, and legal representative replacement, with a session- and route-level audit trail on every action."
         },
         {
           "pt": "No MED do Pix (mecanismo de devolução em casos de fraude), implementei busca full-text em notificações de infração e pedidos de devolução, sincronização com o DICT (diretório de chaves Pix), fluxo de contestação e exportação em CSV.",
           "en": "In Pix MED (the refund mechanism for fraud cases), implemented full-text search over infraction reports and refund requests, synchronization with DICT (the Pix key directory), a dispute flow, and CSV export."
         },
         {
-          "pt": "Expus os saldos bloqueado e disponível do core bancário às contas virtuais e criei tabelas e migrations no ClickHouse.",
-          "en": "Exposed blocked and available balances from core banking to virtual accounts, and created ClickHouse tables and migrations."
+          "pt": "No core bancário, criei endpoints de saldo bloqueado e disponível por conta e de períodos de conciliação com arquivos para download; nas contas virtuais, implementei o bloqueio de saldo e os saldos bloqueado e disponível.",
+          "en": "In core banking, built endpoints for per-account blocked and available balances and for reconciliation periods with downloadable files; in virtual accounts, implemented balance blocking and blocked and available balances."
+        },
+        {
+          "pt": "Implementei o processamento (ETL) das mensagens de rascunhos e de retenções de saída para o ClickHouse e mantive tabelas e migrations do banco analítico, incluindo a migração da tabela de contrapartes e a remoção de índices sem uso.",
+          "en": "Implemented the processing (ETL) of draft and outbound-hold messages into ClickHouse, and maintained the analytics database's tables and migrations, including migrating the counterparties table and removing unused indexes."
         },
         {
           "pt": "Investiguei bugs entre serviços com testes, scripts de cenário e a auditoria do ClickHouse cruzada com o Postgres; corrigi na causa raiz, padronizei o código em módulos reutilizáveis e reforcei a estabilidade em produção com retry e filtros no Sentry.",
@@ -114,7 +135,7 @@
         "en": "UTFPR - Federal University of Technology - Paraná"
       },
       "start": "2023-03",
-      "end": "2027-06",
+      "end": "2028-06",
       "highlights": [
         {
           "pt": "Atualmente no 8º semestre do curso de Sistemas de Informação.",
@@ -125,15 +146,15 @@
     {
       "type": "volunteering",
       "title": {
-        "pt": "Técnico de Som e Guitarrista (voluntário)",
-        "en": "Sound Technician and Guitarist (volunteer)"
+        "pt": "Voluntário de Som e Música",
+        "en": "Sound and Music Volunteer"
       },
       "organization": "Comunidade Cristã de Curitiba",
       "start": "2021-06",
       "highlights": [
         {
-          "pt": "Atuo voluntariamente como técnico de som/música, como técnico líder, com domínio de equipamentos de áudio de alto padrão.",
-          "en": "I volunteer as a sound/music technician, acting as lead technician and mastering high-standard audio equipment."
+          "pt": "De junho de 2021 a dezembro de 2026, técnico de som e música, como técnico líder, com domínio de equipamentos de áudio de alto padrão.",
+          "en": "From June 2021 to December 2026, sound and music technician, acting as lead technician and mastering high-standard audio equipment."
         },
         {
           "pt": "Guitarrista desde junho de 2026.",

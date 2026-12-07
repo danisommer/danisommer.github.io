@@ -8,12 +8,18 @@ const GROUPS = [
 
 export function render({ experience }) {
   const { items } = experience;
-  const jobs = items.filter((item) => item.type === "work").map((item, index) => renderJob(item, index === 0));
+  const jobs = leadFirst(items.filter((item) => item.type === "work")).map((item, index) => renderJob(item, index === 0));
   const groups = GROUPS.map(({ title, types }) => renderGroup(label(title), ofTypes(items, types)));
 
   document
     .querySelector("#experience .experience-list")
     .replaceChildren(h("div", { class: "jobs" }, jobs), ...groups.filter(Boolean));
+}
+
+function leadFirst(jobs) {
+  const lead = jobs.find((job) => job.featured);
+  if (!lead) return jobs;
+  return [lead, ...jobs.filter((job) => job !== lead)];
 }
 
 function ofTypes(items, types) {

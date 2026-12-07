@@ -110,6 +110,58 @@
       }
     },
     {
+      "id": "distributed-data-replication",
+      "title": {
+        "pt": "Replicação de Dados com Eleição de Líder",
+        "en": "Data Replication with Leader Election"
+      },
+      "icon": "fas fa-server",
+      "tags": ["Python", "gRPC", "Protocol Buffers", "Raft", "Multithreading"],
+      "summary": {
+        "pt": "Cluster de 4 nós em Python com gRPC: eleição de líder no estilo Raft, replicação por pull e commit por quórum de 3, sem perder o que já foi confirmado quando o líder cai.",
+        "en": "Four-node Python cluster over gRPC: Raft-style leader election, pull-based replication, and commits by a quorum of 3, without losing confirmed writes when the leader goes down."
+      },
+      "cvSummary": {
+        "pt": "Cluster de 4 nós com gRPC: eleição de líder estilo Raft, replicação por pull e commit por quórum de 3.",
+        "en": "Four-node gRPC cluster: Raft-style leader election, pull-based replication, and quorum commits (3 of 4)."
+      },
+      "details": {
+        "intro": {
+          "pt": "Quatro nós idênticos e um cliente de linha de comando, com os contratos definidos em Protocol Buffers. A pergunta do projeto: o que acontece com os dados quando o líder cai, o quórum some ou uma réplica volta atrasada?",
+          "en": "Four identical nodes and a command-line client, with contracts defined in Protocol Buffers. The project's question: what happens to the data when the leader fails, the quorum is lost, or a replica comes back behind?"
+        },
+        "features": [
+          {
+            "pt": "Eleição com termos, voto persistido, timeouts aleatórios e checagem de log atualizado: derrubar o líder elege outro sem perder o que já foi confirmado.",
+            "en": "Elections with terms, persisted votes, randomized timeouts, and up-to-date log checks: taking the leader down elects a new one without losing confirmed writes."
+          },
+          {
+            "pt": "Replicação por pull: o seguidor busca as entradas no líder em lotes de até 100, e o líder usa essas buscas para saber quem está vivo.",
+            "en": "Pull-based replication: followers fetch entries from the leader in batches of up to 100, and the leader uses those fetches to know who is alive."
+          },
+          {
+            "pt": "Commit por quórum de 3 de 4: sem quórum, a escrita é recusada na hora em vez de fingir sucesso, e o cliente só recebe OK depois do commit.",
+            "en": "Commits by a quorum of 3 out of 4: without a quorum, writes are rejected right away instead of faking success, and the client only gets an OK after the commit."
+          },
+          {
+            "pt": "Uma réplica que volta com dados nunca confirmados descarta esse trecho do log até o ponto em comum e segue o novo líder; leituras só veem dados comitados.",
+            "en": "A replica that comes back with never-confirmed data truncates its log back to the common point and follows the new leader; reads only see committed data."
+          },
+          {
+            "pt": "Estado, log (JSONL) e banco persistidos com escrita atômica e fsync.",
+            "en": "State, log (JSONL), and database persisted with atomic writes and fsync."
+          }
+        ],
+        "outro": {
+          "pt": "Cenários documentados: queda do líder, perda de quórum, réplica atrasada, truncamento de log e isolamento de dados não comitados. Limites conhecidos: sem pré-voto, e reenviar uma escrita pode duplicar a entrada no log.",
+          "en": "Documented scenarios: leader failure, quorum loss, a lagging replica, log truncation, and isolation of uncommitted data. Known limits: no pre-vote, and resending a write can duplicate the log entry."
+        }
+      },
+      "links": {
+        "github": "https://github.com/danisommer/distributed-data-replication"
+      }
+    },
+    {
       "id": "compass-plus",
       "cv": 3,
       "title": "Compass+",
@@ -155,6 +207,107 @@
       "links": {
         "github": "https://github.com/danisommer/compass-plus",
         "demo": "https://danisommer.github.io/compass-plus/"
+      }
+    },
+    {
+      "id": "hxtra-editor",
+      "title": "HXtra Editor",
+      "icon": "fas fa-guitar",
+      "status": "in-progress",
+      "tags": ["Rust", "USB (nusb)", "MessagePack", "egui", "Pyodide"],
+      "summary": {
+        "pt": "Editor em Rust para a pedaleira HX Stomp com o firmware HXtra, cujos snapshots extras o editor oficial descarta. O protocolo USB foi obtido por engenharia reversa.",
+        "en": "Rust editor for the HX Stomp pedal running the HXtra firmware, whose extra snapshots the official editor drops. The USB protocol was reverse-engineered."
+      },
+      "cvSummary": {
+        "pt": "Editor em Rust para a pedaleira HX Stomp com firmware HXtra, com protocolo USB obtido por engenharia reversa.",
+        "en": "Rust editor for the HX Stomp pedal with the HXtra firmware, built on a reverse-engineered USB protocol."
+      },
+      "details": {
+        "intro": {
+          "pt": "O HX Edit oficial perde os snapshots 4 a 6 que o firmware HXtra acrescenta à pedaleira. O protocolo foi estudado capturando o tráfego USB do HX Edit (USBPcap) e decodificando as mensagens, com cada descoberta anotada como verificada ou hipótese.",
+          "en": "The official HX Edit drops snapshots 4 to 6, which the HXtra firmware adds to the pedal. The protocol was studied by capturing HX Edit's USB traffic (USBPcap) and decoding the messages, with every finding logged as verified or hypothesis."
+        },
+        "features": [
+          {
+            "pt": "Workspace Rust com biblioteca (USB via WinUSB/nusb, transporte, sessões, MessagePack, presets, snapshots, backups e catálogo), CLI hxs e interface em egui.",
+            "en": "Rust workspace with a library (USB over WinUSB/nusb, transport, sessions, MessagePack, presets, snapshots, backups, and catalog), an hxs CLI, and an egui interface."
+          },
+          {
+            "pt": "Backup com manifesto SHA-256 e restauração que grava só o que difere e relê byte a byte para conferir.",
+            "en": "Backups with a SHA-256 manifest, and restores that write only what differs and read it back byte by byte to verify."
+          },
+          {
+            "pt": "Edição ao vivo de preset, parâmetro, bloco e snapshot, incluindo os snapshots 4 a 6 via MIDI CC 69.",
+            "en": "Live editing of presets, parameters, blocks, and snapshots, including snapshots 4 to 6 via MIDI CC 69."
+          },
+          {
+            "pt": "Catálogo de modelos extraído do firmware do próprio usuário, também no navegador com Pyodide, publicado pelo GitHub Actions; conversão de capturas NAM idêntica à ferramenta do HXtra.",
+            "en": "Model catalog extracted from the user's own firmware, also available in the browser via Pyodide and published by GitHub Actions; NAM capture conversion identical to HXtra's own tool."
+          },
+          {
+            "pt": "Toda gravação começa como simulação.",
+            "en": "Every write starts as a dry run."
+          }
+        ],
+        "outro": {
+          "pt": "Em andamento: enviar IRs e arquivos .nam ainda depende de um checksum não decifrado. Projeto sem vínculo com a Line 6, sob licença GPL-3.0.",
+          "en": "In progress: uploading IRs and .nam files still depends on an undeciphered checksum. Not affiliated with Line 6; licensed under GPL-3.0."
+        }
+      },
+      "links": {
+        "github": "https://github.com/danisommer/hxtra-editor"
+      }
+    },
+    {
+      "id": "clutch",
+      "title": "Clutch",
+      "icon": "fas fa-gamepad",
+      "status": "in-progress",
+      "tags": ["Rust", "egui", "Win32 API", "GitHub Actions", "Inno Setup"],
+      "summary": {
+        "pt": "App nativo para Windows, com menos de 3 MB, com Modo Jogo, Modo Eco, limpeza segura e atualização de drivers, e regras de segurança no código e em testes.",
+        "en": "Native Windows app under 3 MB with Game Mode, Eco Mode, safe cleanup, and driver updates, with safety rules enforced in code and tests."
+      },
+      "cvSummary": {
+        "pt": "App nativo para Windows (< 3 MB) com Modo Jogo, Modo Eco, limpeza segura e atualização de drivers.",
+        "en": "Native Windows app (< 3 MB) with Game Mode, Eco Mode, safe cleanup, and driver updates."
+      },
+      "details": {
+        "intro": {
+          "pt": "Num app que fecha programas, apaga arquivos e mexe no sistema, as regras de segurança ficam no código e em testes, não só na configuração: só pastas permitidas, e nada é apagado ou instalado sem confirmação.",
+          "en": "In an app that closes programs, deletes files, and changes system settings, safety rules live in code and tests, not just configuration: only allowed folders, and nothing is deleted or installed without confirmation."
+        },
+        "features": [
+          {
+            "pt": "Modo Jogo: fecha programas pedindo primeiro pela janela, com política por programa, desliga o WSL, ativa o melhor desempenho e abre jogos de Steam, Epic, GOG, EA, Battle.net e Xbox, com perfis por jogo; um processo vigia de ~8 MB restaura tudo quando o jogo fecha.",
+            "en": "Game Mode: closes programs by asking their windows first, with per-program policies, shuts down WSL, switches to best performance, and launches games from Steam, Epic, GOG, EA, Battle.net, and Xbox with per-game profiles; an ~8 MB watcher process restores everything when the game closes."
+          },
+          {
+            "pt": "Modo Eco: eficiência, Economia de Energia, taxa de atualização e brilho; termina sozinho ao ligar o carregador.",
+            "en": "Eco Mode: efficiency mode, Energy Saver, refresh rate, and brightness; it ends on its own when the charger is plugged in."
+          },
+          {
+            "pt": "Limpeza com análise antes: raízes permitidas, pastas pessoais protegidas, sem seguir links e pulando arquivos em uso; o auxiliar de administrador só aceita itens do catálogo embutido.",
+            "en": "Cleanup with a preview first: allowed roots only, protected personal folders, no link following, and files in use skipped; the admin helper only accepts items from the built-in catalog."
+          },
+          {
+            "pt": "Drivers do Windows Update e da AMD com ponto de restauração e conferência de assinatura, e um \"Decrapify\" para telemetria, anúncios, Recall/Copilot e apps embutidos, com desfazer.",
+            "en": "Windows Update and AMD drivers with a restore point and signature checks, plus a \"Decrapify\" for telemetry, ads, Recall/Copilot, and bundled apps, with undo."
+          },
+          {
+            "pt": "PT/EN, tema claro e escuro, navegação por teclado e suporte a leitores de tela (AccessKit).",
+            "en": "PT/EN, light and dark themes, keyboard navigation, and screen reader support (AccessKit)."
+          }
+        ],
+        "outro": {
+          "pt": "Release no GitHub Actions com testes, instalador Inno Setup, SHA-256 e manifestos Scoop e winget. Versão inicial 0.1.x publicada, ainda sem assinatura digital; testado no Windows 11.",
+          "en": "Releases built in GitHub Actions with tests, an Inno Setup installer, SHA-256 checksums, and Scoop and winget manifests. Initial 0.1.x version published, not yet code-signed; tested on Windows 11."
+        }
+      },
+      "links": {
+        "github": "https://github.com/danisommer/clutch",
+        "download": "https://github.com/danisommer/clutch/releases"
       }
     },
     {

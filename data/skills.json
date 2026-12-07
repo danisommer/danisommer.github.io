@@ -26,7 +26,8 @@
         { "name": "Java (Spring)" },
         { "name": "Git / GitHub" },
         { "name": "Bitbucket" },
-        { "name": "Postman" }
+        { "name": "Postman" },
+        { "name": { "pt": "Claude Code e Codex", "en": "Claude Code and Codex" } }
       ]
     },
     {
@@ -35,7 +36,9 @@
         { "name": { "pt": "Pix e pagamentos", "en": "Pix and payments" } },
         { "name": { "pt": "Conciliação e reporte regulatório", "en": "Reconciliation and regulatory reporting" } },
         { "name": { "pt": "Microsserviços", "en": "Microservices" } },
-        { "name": { "pt": "Arquitetura orientada a eventos", "en": "Event-driven architecture" } }
+        { "name": { "pt": "Arquitetura orientada a eventos", "en": "Event-driven architecture" } },
+        { "name": { "pt": "Sistemas distribuídos", "en": "Distributed systems" } },
+        { "name": { "pt": "Métodos ágeis", "en": "Agile methods" } }
       ]
     },
     {
@@ -50,7 +53,9 @@
         { "name": "MySQL" },
         { "name": "C/C++" },
         { "name": "GitHub Actions" },
-        { "name": "Linux" }
+        { "name": "Linux" },
+        { "name": "Rust" },
+        { "name": "gRPC / Protocol Buffers" }
       ]
     },
     {

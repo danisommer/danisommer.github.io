@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Experiência",
-  "description": "Experiência, empresa júnior, formação, voluntariado e cursos, na ordem em que aparecem. O \"type\" decide o bloco no site e no currículo; o primeiro \"work\" sai em destaque no site.",
+  "description": "Experiência, empresa júnior, formação, voluntariado e cursos, na ordem em que aparecem. O \"type\" decide o bloco no site e no currículo; o \"work\" com \"featured\": true (ou, sem ele, o primeiro \"work\") sai em destaque no site.",
   "type": "object",
   "required": ["items"],
   "additionalProperties": false,
@@ -52,7 +52,18 @@
           "type": "array",
           "description": "Tópicos da lista do card (e do currículo, para \"work\" e \"junior-enterprise\").",
           "items": { "$ref": "common.schema.json#/definitions/text" }
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Só para \"work\": true faz este item sair em destaque no site, no topo da lista de experiência. Opcional; sem nenhum marcado, o primeiro \"work\" sai em destaque. Não muda a ordem no currículo."
         }
+      },
+      "if": {
+        "required": ["featured"],
+        "properties": { "featured": { "const": true } }
+      },
+      "then": {
+        "properties": { "type": { "const": "work" } }
       },
       "defaultSnippets": [
         {
