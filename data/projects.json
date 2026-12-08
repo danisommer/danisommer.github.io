@@ -415,6 +415,10 @@
       "id": "grafo-quest",
       "title": "GrafoQuest",
       "icon": "fas fa-project-diagram",
+      "media": {
+        "video": "videos/grafo-quest-demo.mp4",
+        "poster": "videos/grafo-quest-poster.jpg"
+      },
       "tags": ["React", "D3.js", "Tailwind CSS", "Zustand", "Framer Motion"],
       "summary": {
         "pt": "Jogo educativo para aprender teoria dos grafos e algoritmos (Dijkstra, BFS/DFS, Prim, Kruskal, ordenação topológica e outros) com visualizações passo a passo.",
@@ -601,6 +605,10 @@
         "en": "Real-Time System Monitor"
       },
       "image": "images/projects/dashboard-app.jpg",
+      "media": {
+        "video": "videos/system-monitor-dashboard-demo.mp4",
+        "poster": "videos/system-monitor-dashboard-poster.jpg"
+      },
       "tags": ["Python", "C++", "Tkinter", "Matplotlib", "Linux"],
       "summary": {
         "pt": "Monitoramento de métricas do sistema em tempo real, com interface em Python (Tkinter e Matplotlib) e coleta de dados em C++ exposta como biblioteca compartilhada.",
@@ -641,6 +649,10 @@
         "en": "Personal Portfolio"
       },
       "icon": "fas fa-id-card",
+      "media": {
+        "video": "videos/portfolio-demo.mp4",
+        "poster": "videos/portfolio-poster.jpg"
+      },
       "tags": ["JavaScript", "JSON Schema", "Ajv", "GitHub Actions", "Cloudflare Workers", "Resend"],
       "summary": {
         "pt": "Este site, em JavaScript puro e sem framework: bilíngue, com o conteúdo em JSON validado antes de cada deploy, currículos em PDF gerados dos mesmos dados e formulário de contato num Cloudflare Worker.",
@@ -685,6 +697,10 @@
         "en": "Progressive Metronome"
       },
       "image": "images/projects/smart-metronome.png",
+      "media": {
+        "video": "videos/smart-metronome-demo.mp4",
+        "poster": "videos/smart-metronome-poster.jpg"
+      },
       "tags": ["JavaScript", "Tone.js", "Tailwind CSS", "Web Audio API"],
       "summary": {
         "pt": "Metrônomo web com treino progressivo de andamento: aumenta o BPM automaticamente até a meta, com tap tempo, sons personalizáveis, visualização dos tempos e histórico de sessões.",
