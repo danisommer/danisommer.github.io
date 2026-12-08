@@ -104,7 +104,7 @@ async function captureDesktop(scenario, raw, file) {
     if (manual) await askEnter("Deixe o app pronto e aperte Enter para começar a gravar. ");
     if (scenario.prepare) await scenario.prepare({ sleep, dir });
     const recorder = await startRecorder(scenario.grabber ?? defaultGrabber(), scenario.window, raw);
-    const now = () => (performance.now() - recorder.startedAt) / 1000;
+    const now = recorder.now;
 
     if (scenario.run) {
       await scenario.run({
@@ -159,7 +159,7 @@ async function startRecorder(grabber, title, output) {
       const target = process.platform === "linux" ? (await run("wslpath", ["-w", output])).trim() : output;
       return recordWith(
         process.env.DEMO_FFMPEG_WINDOWS ?? "ffmpeg.exe",
-        ["-f", "gdigrab", "-framerate", String(FPS), "-i", `title=${title}`],
+        ["-f", "gdigrab", "-framerate", String(FPS), "-use_wallclock_as_timestamps", "1", "-i", `title=${title}`],
         target
       );
     }
@@ -184,24 +184,24 @@ async function findX11Window(title) {
 
 /**
  * Inicia a gravação sem perdas e só retorna quando o ffmpeg já gravou quadros.
- * `startedAt` é o instante (performance.now) do primeiro quadro, para alinhar legendas e cortes;
- * `stop()` manda "q" ao ffmpeg e espera fechar o arquivo.
+ * `now()` é o instante atual em segundos da gravação, ancorado no último relatório de progresso do próprio ffmpeg,
+ * para alinhar legendas e cortes; `stop()` manda "q" ao ffmpeg e espera fechar o arquivo.
  */
 async function recordWith(binary, inputArgs, output) {
   const child = spawn(
     binary,
-    ["-hide_banner", "-loglevel", "error", "-y", "-progress", "pipe:1", "-stats_period", "0.1", ...inputArgs, ...LOSSLESS, output],
+    ["-hide_banner", "-loglevel", "error", "-y", "-progress", "pipe:1", "-stats_period", "0.1", ...inputArgs, ...LOSSLESS, "-tune", "zerolatency", output],
     { stdio: ["pipe", "pipe", "pipe"] }
   );
   let stderr = "";
   child.stderr.on("data", (chunk) => (stderr += chunk));
+  let anchor = null;
   const firstFrame = new Promise((resolvePromise) => {
-    child.stdout.on("data", function onProgress(chunk) {
-      const frames = Number(String(chunk).match(/^frame=(\d+)/m)?.[1] ?? 0);
-      if (frames === 0) return;
-      child.stdout.off("data", onProgress);
-      child.stdout.resume();
-      resolvePromise(performance.now() - (frames / FPS) * 1000);
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      const micros = Number(line.match(/^out_time_us=(\d+)$/)?.[1] ?? 0);
+      if (micros === 0) return;
+      anchor = { seconds: micros / 1e6, at: performance.now() };
+      resolvePromise(true);
     });
   });
   const closed = new Promise((resolvePromise, reject) => {
@@ -220,13 +220,13 @@ async function recordWith(binary, inputArgs, output) {
     closed.then((code) => ({ code })),
     sleep(RECORDER_START_TIMEOUT_MS, { code: "timeout" }),
   ]);
-  if (typeof started !== "number") {
+  if (started !== true) {
     child.kill("SIGKILL");
     throw new Error(`A gravação não começou (${binary}, código ${started.code}): ${stderr.trim()}`);
   }
 
   return {
-    startedAt: started,
+    now: () => anchor.seconds + (performance.now() - anchor.at) / 1000,
     async stop() {
       child.stdin.write("q");
       const code = await Promise.race([closed, sleep(15_000, "timeout")]);
