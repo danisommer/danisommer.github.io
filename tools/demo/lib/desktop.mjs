@@ -6,7 +6,7 @@ import { createInterface } from "node:readline/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { loadCapture, saveCapture } from "./capture.mjs";
 import { posterTime } from "./captions.mjs";
-import { FPS, probe, report, run, writePoster } from "./media.mjs";
+import { FPS, ffmpeg, probe, report, run, writePoster } from "./media.mjs";
 import { composeVideo } from "./overlay.mjs";
 import { capturePath, repoPath } from "./paths.mjs";
 import { waitForWindow } from "./pointer.mjs";
@@ -23,6 +23,7 @@ const LOSSLESS = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "0"];
 /**
  * Modo app desktop: grava a janela real com ffmpeg (x11grab no Linux/WSLg, gdigrab no Windows),
  * encaixa no fundo dos outros vídeos, com a barra de janela desenhada, e aplica as legendas.
+ * Com `segments` ([{ from, to, caption }], em segundos da gravação), o vídeo é só esses trechos, emendados.
  */
 export async function recordDesktop(scenario, { renderOnly }) {
   const raw = capturePath(scenario, "mkv");
@@ -34,18 +35,38 @@ export async function recordDesktop(scenario, { renderOnly }) {
   const chrome = scenario.chrome ?? true;
   const place = fitWindow(await probe(raw), scenario.scale, chrome);
   const dir = await mkdtemp(join(tmpdir(), "demo-desktop-"));
+  let timeline = capture;
   try {
     const background = join(dir, "background.png");
     await renderBackground(chrome ? { rect: place.frame, title: scenario.title ?? scenario.window } : null, background);
-    await composeVideo({ base: raw, ...capture, variant: "band", background, place, output: video });
+    const base = scenario.segments ? join(dir, "segments.mkv") : raw;
+    if (scenario.segments) timeline = await joinSegments(raw, scenario.segments, base);
+    await composeVideo({ base, ...timeline, variant: "band", background, place, output: video });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 
-  const duration = capture.end - capture.start;
-  const captions = capture.captions.map((caption) => ({ ...caption, start: Math.max(0, caption.start - capture.start) }));
+  const duration = timeline.end - timeline.start;
+  const captions = timeline.captions.map((caption) => ({ ...caption, start: Math.max(0, caption.start - timeline.start) }));
   await writePoster(video, posterTime(scenario.poster, captions, duration), poster);
   await report(video, poster);
+}
+
+/** Emenda os trechos da gravação (cada um lido como entrada própria) num vídeo sem perdas; a legenda de cada trecho entra no começo dele. */
+async function joinSegments(raw, segments, output) {
+  const invalid = segments.find(({ from, to }) => !(from >= 0 && to > from));
+  if (invalid) throw new Error(`Trecho inválido em "segments": ${JSON.stringify(invalid)} (precisa de 0 <= from < to)`);
+  const inputs = segments.flatMap(({ from, to }) => ["-ss", String(from), "-t", String(to - from), "-i", raw]);
+  const joined = `${segments.map((_, i) => `[${i}:v]`).join("")}concat=n=${segments.length}:v=1:a=0[out]`;
+  await ffmpeg([...inputs, "-filter_complex", joined, "-map", "[out]", ...LOSSLESS, output]);
+
+  let offset = 0;
+  const captions = [];
+  for (const { from, to, caption } of segments) {
+    if (caption) captions.push({ start: offset, text: caption });
+    offset += to - from;
+  }
+  return { start: 0, end: offset, captions };
 }
 
 /** Tamanho e posição da gravação no quadro 1280x720: centralizada, sem ampliar além de `scale` (padrão: até 1x). */
