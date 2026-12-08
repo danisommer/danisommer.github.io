@@ -16,6 +16,7 @@ const STARTS = {
   "system-monitor-dashboard": 20,
   portfolio: 10,
   "smart-metronome": 10,
+  "hxtra-editor": 6,
 };
 const USAGE = "Uso: node tools/demo/previews.mjs [id do projeto...]";
 

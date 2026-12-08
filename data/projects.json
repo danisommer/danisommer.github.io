@@ -228,6 +228,11 @@
       "id": "hxtra-editor",
       "title": "HXtra Editor",
       "icon": "fas fa-guitar",
+      "media": {
+        "video": "videos/hxtra-editor-demo.mp4",
+        "preview": "videos/hxtra-editor-preview.mp4",
+        "poster": "videos/hxtra-editor-poster.jpg"
+      },
       "status": "in-progress",
       "tags": ["Rust", "USB (nusb)", "MessagePack", "egui", "Pyodide"],
       "summary": {
