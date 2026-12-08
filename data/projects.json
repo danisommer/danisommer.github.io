@@ -283,6 +283,11 @@
       "id": "clutch",
       "title": "Clutch",
       "icon": "fas fa-gamepad",
+      "media": {
+        "video": "videos/clutch-demo.mp4",
+        "preview": "videos/clutch-preview.mp4",
+        "poster": "videos/clutch-poster.jpg"
+      },
       "status": "in-progress",
       "tags": ["Rust", "egui", "Win32 API", "GitHub Actions", "Inno Setup"],
       "summary": {

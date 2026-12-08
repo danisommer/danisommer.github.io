@@ -18,6 +18,7 @@ const STARTS = {
   "smart-metronome": 10,
   "hxtra-editor": 6,
   "knights-quest": 29,
+  clutch: 3,
 };
 const USAGE = "Uso: node tools/demo/previews.mjs [id do projeto...]";
 
