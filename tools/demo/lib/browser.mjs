@@ -1,18 +1,22 @@
 import { spawn } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright";
 import { loadCapture, saveCapture } from "./capture.mjs";
 import { posterTime } from "./captions.mjs";
-import { HEIGHT, WIDTH, report, writePoster } from "./media.mjs";
+import { FPS, HEIGHT, WIDTH, ffmpeg, report, writePoster } from "./media.mjs";
 import { composeVideo } from "./overlay.mjs";
 import { capturePath, repoPath } from "./paths.mjs";
 import { prepareProject, runCommands } from "./project.mjs";
 
 const MOVE_STEPS = 25;
 const TYPE_DELAY_MS = 60;
+const SCREENCAST = { format: "jpeg", quality: 90, maxWidth: WIDTH, maxHeight: HEIGHT };
+const LOSSLESS = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "0"];
+const DRAIN_IDLE_MS = 1000;
+const DRAIN_POLL_MS = 50;
 const DEFAULT_PORT = 8130;
 const CURSOR_SCRIPT = `(() => {
   const install = () => {
@@ -32,9 +36,12 @@ const CURSOR_SCRIPT = `(() => {
   else install();
 })();`;
 
-/** Modo navegador: grava as páginas com o Playwright (recordVideo), com cursor visível, e aplica as legendas. */
+/**
+ * Modo navegador: grava a aba pelo screencast do Chrome (cada quadro com o horário em que foi desenhado, sem segurar a
+ * página enquanto codifica), com cursor visível, e aplica as legendas.
+ */
 export async function recordBrowser(scenario, { renderOnly }) {
-  const raw = capturePath(scenario, "webm");
+  const raw = capturePath(scenario, "mkv");
   const file = capturePath(scenario, "json");
   const capture = renderOnly ? await loadCapture(file) : await captureBrowser(scenario, raw, file);
   const video = repoPath(scenario.output.video);
@@ -53,24 +60,25 @@ async function captureBrowser(scenario, raw, file) {
   await runCommands(scenario.reset, dir, env);
 
   const server = scenario.serve ? await serve(resolve(dir, scenario.serve.root ?? "."), scenario.serve.port) : null;
-  const videoDir = await mkdtemp(join(tmpdir(), "demo-browser-"));
+  const framesDir = await mkdtemp(join(tmpdir(), "demo-browser-"));
   const browser = await chromium.launch();
   const captions = [];
   let start = 0;
   let end = 0;
-  let page = null;
+  let screencast = null;
 
   try {
     const context = await browser.newContext({
       viewport: { width: WIDTH, height: HEIGHT },
-      recordVideo: { dir: videoDir, size: { width: WIDTH, height: HEIGHT } },
       locale: "en-US",
       ...scenario.context,
     });
     await context.addInitScript(CURSOR_SCRIPT);
+    const page = await context.newPage();
     const startedAt = performance.now();
+    const startedAtEpoch = Date.now() / 1000;
     const now = () => (performance.now() - startedAt) / 1000;
-    page = await context.newPage();
+    screencast = await startScreencast(context, page, framesDir, startedAtEpoch);
 
     const locate = (target) => (typeof target === "string" ? page.locator(target).first() : target);
     const move = async (target) => {
@@ -100,20 +108,67 @@ async function captureBrowser(scenario, raw, file) {
       },
     });
     end = now();
+    const frames = await screencast.stop(end);
     await context.close();
+    await writeTimedVideo(frames, end, framesDir, raw);
   } finally {
     await browser.close();
     server?.close();
+    await rm(framesDir, { recursive: true, force: true });
     await runCommands(scenario.cleanup, dir, env);
   }
-
-  await mkdir(dirname(raw), { recursive: true });
-  await copyFile(await page.video().path(), raw);
-  await rm(videoDir, { recursive: true, force: true });
 
   const capture = { id: scenario.id, start, end, captions };
   await saveCapture(file, capture);
   return capture;
+}
+
+/**
+ * Recebe os quadros do screencast do Chrome e os salva em `dir`, cada um com o segundo (relativo a `epoch`) em que foi
+ * desenhado. O Chrome entrega os quadros com atraso; `stop(until)` espera chegar um desenhado depois de `until` (ou a
+ * página ficar parada) antes de encerrar.
+ */
+async function startScreencast(context, page, dir, epoch) {
+  const cdp = await context.newCDPSession(page);
+  const frames = [];
+  const writes = [];
+  let lastArrival = performance.now();
+
+  cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+    lastArrival = performance.now();
+    const path = join(dir, `${String(frames.length).padStart(6, "0")}.jpg`);
+    frames.push({ path, time: metadata.timestamp - epoch });
+    writes.push(writeFile(path, data, "base64"));
+  });
+  await cdp.send("Page.startScreencast", SCREENCAST);
+
+  return {
+    async stop(until) {
+      const drained = () => (frames.at(-1)?.time ?? -Infinity) >= until || performance.now() - lastArrival > DRAIN_IDLE_MS;
+      while (!drained()) await sleep(DRAIN_POLL_MS);
+      await cdp.send("Page.stopScreencast");
+      await Promise.all(writes);
+      return frames;
+    },
+  };
+}
+
+/** Monta a captura bruta em 30 fps: cada quadro fica na tela do horário em que foi desenhado até o próximo (o último, até `end`). */
+async function writeTimedVideo(frames, end, dir, output) {
+  if (frames.length === 0) throw new Error("O navegador não entregou nenhum quadro da página.");
+
+  const timed = frames.filter((frame, index) => index === 0 || frame.time > frames[index - 1].time);  const lines = timed.flatMap((frame, index) => {
+    const from = index === 0 ? 0 : frame.time;
+    const until = timed[index + 1]?.time ?? Math.max(end, frame.time + 1 / FPS);
+    return [`file '${frame.path}'`, `duration ${(until - from).toFixed(6)}`];
+  });
+  lines.push(`file '${timed.at(-1).path}'`);
+
+  const list = join(dir, "frames.txt");
+  await writeFile(list, `${lines.join("\n")}\n`);
+  await mkdir(dirname(output), { recursive: true });
+  await ffmpeg(["-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=${FPS},scale=${WIDTH}:${HEIGHT}`, ...LOSSLESS, output]);
 }
 
 async function serve(root, port = DEFAULT_PORT) {
