@@ -76,9 +76,8 @@ async function captureBrowser(scenario, raw, file) {
     await context.addInitScript(CURSOR_SCRIPT);
     const page = await context.newPage();
     const startedAt = performance.now();
-    const startedAtEpoch = Date.now() / 1000;
     const now = () => (performance.now() - startedAt) / 1000;
-    screencast = await startScreencast(context, page, framesDir, startedAtEpoch);
+    screencast = await startScreencast(context, page, framesDir, startedAt);
 
     const locate = (target) => (typeof target === "string" ? page.locator(target).first() : target);
     const move = async (target) => {
@@ -124,11 +123,12 @@ async function captureBrowser(scenario, raw, file) {
 }
 
 /**
- * Recebe os quadros do screencast do Chrome e os salva em `dir`, cada um com o segundo (relativo a `epoch`) em que foi
- * desenhado. O Chrome entrega os quadros com atraso; `stop(until)` espera chegar um desenhado depois de `until` (ou a
- * página ficar parada) antes de encerrar.
+ * Recebe os quadros do screencast do Chrome e os salva em `dir`, cada um com o segundo em que foi desenhado, no relógio
+ * de `performance.now()` e relativo a `startedAt` (o carimbo do Chrome, do relógio de parede, é convertido na chegada).
+ * O Chrome entrega os quadros com atraso; `stop(until)` espera chegar um desenhado depois de `until` (ou a página ficar
+ * parada) antes de encerrar.
  */
-async function startScreencast(context, page, dir, epoch) {
+async function startScreencast(context, page, dir, startedAt) {
   const cdp = await context.newCDPSession(page);
   const frames = [];
   const writes = [];
@@ -138,7 +138,8 @@ async function startScreencast(context, page, dir, epoch) {
     cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
     lastArrival = performance.now();
     const path = join(dir, `${String(frames.length).padStart(6, "0")}.jpg`);
-    frames.push({ path, time: metadata.timestamp - epoch });
+    const wallAhead = Date.now() / 1000 - performance.now() / 1000;
+    frames.push({ path, time: metadata.timestamp - wallAhead - startedAt / 1000 });
     writes.push(writeFile(path, data, "base64"));
   });
   await cdp.send("Page.startScreencast", SCREENCAST);
