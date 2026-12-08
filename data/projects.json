@@ -175,6 +175,10 @@
       "title": "Compass+",
       "image": "images/projects/compass-plus.png",
       "status": "in-progress",
+      "media": {
+        "video": "videos/compass-plus-demo.mp4",
+        "poster": "videos/compass-plus-poster.jpg"
+      },
       "tags": ["TypeScript", "Vite", "PDF.js", "GitHub Actions"],
       "summary": {
         "pt": "Planejador acadêmico para alunos da UTFPR: lê os PDFs do Portal do Aluno (matriz, histórico e turmas abertas) e gera grades de horário sem conflito, tudo no navegador.",
