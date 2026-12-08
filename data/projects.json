@@ -2,229 +2,6 @@
   "$schema": "./schemas/projects.schema.json",
   "items": [
     {
-      "id": "event-driven-ecommerce",
-      "cv": 1,
-      "title": {
-        "pt": "E-commerce Orientado a Eventos",
-        "en": "Event-Driven E-commerce"
-      },
-      "image": "images/projects/event-driven-ecommerce.png",
-      "media": {
-        "video": "videos/ecommerce-demo.mp4",
-        "preview": "videos/ecommerce-preview.mp4",
-        "poster": "videos/ecommerce-poster.jpg"
-      },
-      "status": "in-progress",
-      "tags": ["Go", "RabbitMQ", "Microservices", "SSE", "SQLite", "RSA"],
-      "summary": {
-        "pt": "Loja virtual em microsserviços Go: o frontend fala com um API Gateway por REST e SSE, e os serviços se coordenam por eventos no RabbitMQ assinados com RSA, com pagamento por webhook e promoções por e-mail.",
-        "en": "Online store built as Go microservices: the frontend talks to an API gateway over REST and SSE, and the services coordinate through RSA-signed RabbitMQ events, with webhook payments and email promotions."
-      },
-      "cvSummary": {
-        "pt": "Microsserviços Go com API Gateway REST/SSE e eventos RabbitMQ assinados com RSA.",
-        "en": "Go microservices with a REST/SSE API gateway and RSA-signed RabbitMQ events."
-      },
-      "details": {
-        "intro": {
-          "pt": "Loja virtual completa, com catálogo, carrinho, pedidos acompanhados em tempo real e inscrição em promoções. Os serviços de domínio se coordenam por eventos, e o REST só aparece nas bordas: navegador e Gateway, consulta de preço no Estoque e provedor de pagamento. A fundamentação teórica veio da disciplina de Sistemas Distribuídos.",
-          "en": "A complete online store with a catalog, a cart, real-time order tracking, and promotion sign-ups. Domain services coordinate through events, and REST only appears at the edges: browser and gateway, price lookups in Inventory, and the payment provider. The theoretical foundation came from the Distributed Systems course."
-        },
-        "features": [
-          {
-            "pt": "API Gateway em Go só com a biblioteca padrão: REST para o frontend e Server-Sent Events que levam cada mudança de status do pedido ao navegador, sem recarregar a página.",
-            "en": "API gateway in standard-library Go: REST for the frontend and Server-Sent Events that push every order status change to the browser without a page reload."
-          },
-          {
-            "pt": "Cinco serviços em Go ligados por uma exchange direct do RabbitMQ, com fila durável por serviço; todo evento é assinado com RSA e descartado por quem consome se a assinatura não bater.",
-            "en": "Five Go services connected by a RabbitMQ direct exchange, with one durable queue per service; every event is RSA-signed and dropped by its consumer if the signature doesn't match."
-          },
-          {
-            "pt": "Pagamento por um provedor externo simulado em Python (Flask): o serviço cria a cobrança, o comprador aprova ou recusa no checkout e o resultado volta por webhook.",
-            "en": "Payments through a simulated external provider in Python (Flask): the service creates the charge, the buyer approves or declines at checkout, and the result comes back via webhook."
-          },
-          {
-            "pt": "Estoque e inscrições em SQLite. A reserva acontece numa transação, e pedido recusado ou cancelado devolve o que estava reservado.",
-            "en": "Inventory and sign-ups stored in SQLite. Reservations happen in a transaction, and a declined or cancelled order returns what was reserved."
-          },
-          {
-            "pt": "Promoções por categoria: o serviço sorteia um desconto, o Estoque, dono do preço, passa a cobrá-lo, e só então os inscritos recebem o e-mail pela API da Resend.",
-            "en": "Promotions by category: the service draws a discount, Inventory, which owns prices, starts charging it, and only then do subscribers get the email through the Resend API."
-          },
-          {
-            "pt": "Idempotência: evento reentregue ou webhook repetido não reserva, não cobra e não publica duas vezes, e pedido encerrado ignora eventos atrasados.",
-            "en": "Idempotency: a redelivered event or a repeated webhook never reserves, charges, or publishes twice, and a closed order ignores late events."
-          }
-        ],
-        "outro": {
-          "pt": "O RabbitMQ sobe via Docker Compose e cada processo com um comando make. Os testes usam go test, com httptest e SQLite temporário, e unittest no provedor simulado; cada serviço recebe as dependências por interface, trocadas por versões falsas nos testes.",
-          "en": "RabbitMQ runs via Docker Compose and each process starts with a make command. Tests use go test, with httptest and temporary SQLite databases, and unittest for the simulated provider; each service receives its dependencies through interfaces, swapped for fakes in tests."
-        }
-      },
-      "links": {
-        "github": "https://github.com/danisommer/event-driven-ecommerce"
-      }
-    },
-    {
-      "id": "cg-image-reconstruction",
-      "cv": 2,
-      "title": {
-        "pt": "Reconstrução de Imagens: Python × Go",
-        "en": "Image Reconstruction: Python vs Go"
-      },
-      "icon": "fas fa-wave-square",
-      "media": {
-        "video": "videos/cg-image-reconstruction-demo.mp4",
-        "preview": "videos/cg-image-reconstruction-preview.mp4",
-        "poster": "videos/cg-image-reconstruction-poster.jpg"
-      },
-      "tags": ["Go", "Python", "CGNE/CGNR", "HTTP", "Benchmark"],
-      "summary": {
-        "pt": "Reconstrói imagens a partir de sinais com os métodos de gradiente conjugado CGNE e CGNR, implementados em um servidor Python e em outro em Go, ambos só com a biblioteca padrão, para comparar desempenho.",
-        "en": "Reconstructs images from signal data with the CGNE and CGNR conjugate-gradient methods, implemented in a Python server and a Go server, both using only the standard library, to compare performance."
-      },
-      "cvSummary": {
-        "pt": "Solvers CGNE/CGNR em Python e Go só com a biblioteca padrão, comparando tempo, CPU e memória.",
-        "en": "CGNE/CGNR solvers in standard-library-only Python and Go servers, compared on time, CPU, and memory."
-      },
-      "details": {
-        "intro": {
-          "pt": "O mesmo problema numérico resolvido em uma linguagem interpretada e em uma compilada: um cliente envia sequências de sinais em intervalos aleatórios e cada servidor devolve a imagem reconstruída. A fundamentação teórica veio da disciplina de Desenvolvimento Integrado de Sistemas.",
-          "en": "The same numerical problem solved in an interpreted and a compiled language: a client sends signal sequences at random intervals and each server returns the reconstructed image. The theoretical foundation came from the Integrated Systems Development course."
-        },
-        "features": [
-          {
-            "pt": "CGNE e CGNR implementados do zero em Python e em Go, com parada por erro (ε < 1e-4) ou limite de iterações.",
-            "en": "CGNE and CGNR implemented from scratch in Python and Go, stopping on error (ε < 1e-4) or an iteration limit."
-          },
-          {
-            "pt": "Servidores HTTP e encoder PNG próprios, sem dependências externas, com os metadados da reconstrução gravados no próprio PNG.",
-            "en": "Custom HTTP servers and PNG encoder with no external dependencies, writing the reconstruction metadata into the PNG itself."
-          },
-          {
-            "pt": "Medição de CPU e pico de memória em cada reconstrução.",
-            "en": "CPU time and peak memory measured for every reconstruction."
-          },
-          {
-            "pt": "Cliente que reexecuta a mesma sequência contra os dois servidores e gera relatórios em PDF com tempos, speedup e reconstruções por segundo.",
-            "en": "A client that replays the same sequence against both servers and generates PDF reports with timings, speedup, and reconstructions per second."
-          }
-        ]
-      },
-      "links": {
-        "github": "https://github.com/danisommer/cg-image-reconstruction"
-      }
-    },
-    {
-      "id": "distributed-data-replication",
-      "title": {
-        "pt": "Replicação de Dados com Eleição de Líder",
-        "en": "Data Replication with Leader Election"
-      },
-      "icon": "fas fa-server",
-      "media": {
-        "video": "videos/replication-demo.mp4",
-        "preview": "videos/replication-preview.mp4",
-        "poster": "videos/replication-poster.jpg"
-      },
-      "tags": ["Python", "gRPC", "Protocol Buffers", "Raft", "Multithreading"],
-      "summary": {
-        "pt": "Cluster de 4 nós em Python com gRPC: eleição de líder no estilo Raft, replicação por pull e commit por quórum de 3, sem perder o que já foi confirmado quando o líder cai.",
-        "en": "Four-node Python cluster over gRPC: Raft-style leader election, pull-based replication, and commits by a quorum of 3, without losing confirmed writes when the leader goes down."
-      },
-      "cvSummary": {
-        "pt": "Cluster de 4 nós com gRPC: eleição de líder estilo Raft, replicação por pull e commit por quórum de 3.",
-        "en": "Four-node gRPC cluster: Raft-style leader election, pull-based replication, and quorum commits (3 of 4)."
-      },
-      "details": {
-        "intro": {
-          "pt": "Quatro nós idênticos e um cliente de linha de comando, com os contratos definidos em Protocol Buffers. A pergunta do projeto: o que acontece com os dados quando o líder cai, o quórum some ou uma réplica volta atrasada?",
-          "en": "Four identical nodes and a command-line client, with contracts defined in Protocol Buffers. The project's question: what happens to the data when the leader fails, the quorum is lost, or a replica comes back behind?"
-        },
-        "features": [
-          {
-            "pt": "Eleição com termos, voto persistido, timeouts aleatórios e checagem de log atualizado: derrubar o líder elege outro sem perder o que já foi confirmado.",
-            "en": "Elections with terms, persisted votes, randomized timeouts, and up-to-date log checks: taking the leader down elects a new one without losing confirmed writes."
-          },
-          {
-            "pt": "Replicação por pull: o seguidor busca as entradas no líder em lotes de até 100, e o líder usa essas buscas para saber quem está vivo.",
-            "en": "Pull-based replication: followers fetch entries from the leader in batches of up to 100, and the leader uses those fetches to know who is alive."
-          },
-          {
-            "pt": "Commit por quórum de 3 de 4: sem quórum, a escrita é recusada na hora em vez de fingir sucesso, e o cliente só recebe OK depois do commit.",
-            "en": "Commits by a quorum of 3 out of 4: without a quorum, writes are rejected right away instead of faking success, and the client only gets an OK after the commit."
-          },
-          {
-            "pt": "Uma réplica que volta com dados nunca confirmados descarta esse trecho do log até o ponto em comum e segue o novo líder; leituras só veem dados comitados.",
-            "en": "A replica that comes back with never-confirmed data truncates its log back to the common point and follows the new leader; reads only see committed data."
-          },
-          {
-            "pt": "Estado, log (JSONL) e banco persistidos com escrita atômica e fsync.",
-            "en": "State, log (JSONL), and database persisted with atomic writes and fsync."
-          }
-        ],
-        "outro": {
-          "pt": "Cenários documentados: queda do líder, perda de quórum, réplica atrasada, truncamento de log e isolamento de dados não comitados. Limites conhecidos: sem pré-voto, e reenviar uma escrita pode duplicar a entrada no log.",
-          "en": "Documented scenarios: leader failure, quorum loss, a lagging replica, log truncation, and isolation of uncommitted data. Known limits: no pre-vote, and resending a write can duplicate the log entry."
-        }
-      },
-      "links": {
-        "github": "https://github.com/danisommer/distributed-data-replication"
-      }
-    },
-    {
-      "id": "compass-plus",
-      "cv": 3,
-      "title": "Compass+",
-      "image": "images/projects/compass-plus.png",
-      "status": "in-progress",
-      "media": {
-        "video": "videos/compass-plus-demo.mp4",
-        "preview": "videos/compass-plus-preview.mp4",
-        "poster": "videos/compass-plus-poster.jpg"
-      },
-      "tags": ["TypeScript", "Vite", "PDF.js", "GitHub Actions"],
-      "summary": {
-        "pt": "Planejador acadêmico para alunos da UTFPR: lê os PDFs do Portal do Aluno (matriz, histórico e turmas abertas) e gera grades de horário sem conflito, tudo no navegador.",
-        "en": "Course planner for UTFPR students: it reads the student portal PDFs (curriculum, transcript, and open classes) and generates conflict-free schedules, all in the browser."
-      },
-      "cvSummary": {
-        "pt": "Em desenvolvimento: lê os PDFs do Portal do Aluno da UTFPR e gera grades de horário sem conflito.",
-        "en": "In progress: reads UTFPR student portal PDFs and generates conflict-free class schedules."
-      },
-      "details": {
-        "intro": {
-          "pt": "Ferramenta web que transforma os PDFs do Portal do Aluno em um plano de semestre, processando tudo localmente, sem enviar dados a servidores. Ainda em desenvolvimento e não lançado para os alunos.",
-          "en": "A web tool that turns the student portal PDFs into a semester plan, processing everything locally without sending data to any server. Still in development and not yet launched to students."
-        },
-        "features": [
-          {
-            "pt": "Leitura dos três PDFs (matriz curricular, histórico escolar e turmas abertas) com PDF.js.",
-            "en": "Parsing of the three PDFs (curriculum, transcript, and open classes) with PDF.js."
-          },
-          {
-            "pt": "Etapa de resolução de divergências entre os documentos antes do planejamento.",
-            "en": "A step to resolve inconsistencies between the documents before planning."
-          },
-          {
-            "pt": "Motor de alocação que monta grades sem conflito de horário e considera a carga horária de trabalho informada.",
-            "en": "An allocation engine that builds conflict-free schedules and takes the declared working hours into account."
-          },
-          {
-            "pt": "Preferências ajustáveis, comparação de grades e cópia do plano escolhido.",
-            "en": "Adjustable preferences, schedule comparison, and copying of the chosen plan."
-          },
-          {
-            "pt": "Deploy no GitHub Pages e análise de código com CodeQL via GitHub Actions.",
-            "en": "Deployed to GitHub Pages, with CodeQL code analysis via GitHub Actions."
-          }
-        ]
-      },
-      "links": {
-        "github": "https://github.com/danisommer/compass-plus",
-        "demo": "https://danisommer.github.io/compass-plus/"
-      }
-    },
-    {
       "id": "hxtra-editor",
       "title": "HXtra Editor",
       "icon": "fas fa-guitar",
@@ -336,6 +113,229 @@
       }
     },
     {
+      "id": "compass-plus",
+      "cv": 3,
+      "title": "Compass+",
+      "image": "images/projects/compass-plus.png",
+      "status": "in-progress",
+      "media": {
+        "video": "videos/compass-plus-demo.mp4",
+        "preview": "videos/compass-plus-preview.mp4",
+        "poster": "videos/compass-plus-poster.jpg"
+      },
+      "tags": ["TypeScript", "Vite", "PDF.js", "GitHub Actions"],
+      "summary": {
+        "pt": "Planejador acadêmico para alunos da UTFPR: lê os PDFs do Portal do Aluno (matriz, histórico e turmas abertas) e gera grades de horário sem conflito, tudo no navegador.",
+        "en": "Course planner for UTFPR students: it reads the student portal PDFs (curriculum, transcript, and open classes) and generates conflict-free schedules, all in the browser."
+      },
+      "cvSummary": {
+        "pt": "Em desenvolvimento: lê os PDFs do Portal do Aluno da UTFPR e gera grades de horário sem conflito.",
+        "en": "In progress: reads UTFPR student portal PDFs and generates conflict-free class schedules."
+      },
+      "details": {
+        "intro": {
+          "pt": "Ferramenta web que transforma os PDFs do Portal do Aluno em um plano de semestre, processando tudo localmente, sem enviar dados a servidores. Ainda em desenvolvimento e não lançado para os alunos.",
+          "en": "A web tool that turns the student portal PDFs into a semester plan, processing everything locally without sending data to any server. Still in development and not yet launched to students."
+        },
+        "features": [
+          {
+            "pt": "Leitura dos três PDFs (matriz curricular, histórico escolar e turmas abertas) com PDF.js.",
+            "en": "Parsing of the three PDFs (curriculum, transcript, and open classes) with PDF.js."
+          },
+          {
+            "pt": "Etapa de resolução de divergências entre os documentos antes do planejamento.",
+            "en": "A step to resolve inconsistencies between the documents before planning."
+          },
+          {
+            "pt": "Motor de alocação que monta grades sem conflito de horário e considera a carga horária de trabalho informada.",
+            "en": "An allocation engine that builds conflict-free schedules and takes the declared working hours into account."
+          },
+          {
+            "pt": "Preferências ajustáveis, comparação de grades e cópia do plano escolhido.",
+            "en": "Adjustable preferences, schedule comparison, and copying of the chosen plan."
+          },
+          {
+            "pt": "Deploy no GitHub Pages e análise de código com CodeQL via GitHub Actions.",
+            "en": "Deployed to GitHub Pages, with CodeQL code analysis via GitHub Actions."
+          }
+        ]
+      },
+      "links": {
+        "github": "https://github.com/danisommer/compass-plus",
+        "demo": "https://danisommer.github.io/compass-plus/"
+      }
+    },
+    {
+      "id": "event-driven-ecommerce",
+      "cv": 1,
+      "title": {
+        "pt": "E-commerce Orientado a Eventos",
+        "en": "Event-Driven E-commerce"
+      },
+      "image": "images/projects/event-driven-ecommerce.png",
+      "media": {
+        "video": "videos/ecommerce-demo.mp4",
+        "preview": "videos/ecommerce-preview.mp4",
+        "poster": "videos/ecommerce-poster.jpg"
+      },
+      "status": "in-progress",
+      "tags": ["Go", "RabbitMQ", "Microservices", "SSE", "SQLite", "RSA"],
+      "summary": {
+        "pt": "Loja virtual em microsserviços Go: o frontend fala com um API Gateway por REST e SSE, e os serviços se coordenam por eventos no RabbitMQ assinados com RSA, com pagamento por webhook e promoções por e-mail.",
+        "en": "Online store built as Go microservices: the frontend talks to an API gateway over REST and SSE, and the services coordinate through RSA-signed RabbitMQ events, with webhook payments and email promotions."
+      },
+      "cvSummary": {
+        "pt": "Microsserviços Go com API Gateway REST/SSE e eventos RabbitMQ assinados com RSA.",
+        "en": "Go microservices with a REST/SSE API gateway and RSA-signed RabbitMQ events."
+      },
+      "details": {
+        "intro": {
+          "pt": "Loja virtual completa, com catálogo, carrinho, pedidos acompanhados em tempo real e inscrição em promoções. Os serviços de domínio se coordenam por eventos, e o REST só aparece nas bordas: navegador e Gateway, consulta de preço no Estoque e provedor de pagamento. A fundamentação teórica veio da disciplina de Sistemas Distribuídos.",
+          "en": "A complete online store with a catalog, a cart, real-time order tracking, and promotion sign-ups. Domain services coordinate through events, and REST only appears at the edges: browser and gateway, price lookups in Inventory, and the payment provider. The theoretical foundation came from the Distributed Systems course."
+        },
+        "features": [
+          {
+            "pt": "API Gateway em Go só com a biblioteca padrão: REST para o frontend e Server-Sent Events que levam cada mudança de status do pedido ao navegador, sem recarregar a página.",
+            "en": "API gateway in standard-library Go: REST for the frontend and Server-Sent Events that push every order status change to the browser without a page reload."
+          },
+          {
+            "pt": "Cinco serviços em Go ligados por uma exchange direct do RabbitMQ, com fila durável por serviço; todo evento é assinado com RSA e descartado por quem consome se a assinatura não bater.",
+            "en": "Five Go services connected by a RabbitMQ direct exchange, with one durable queue per service; every event is RSA-signed and dropped by its consumer if the signature doesn't match."
+          },
+          {
+            "pt": "Pagamento por um provedor externo simulado em Python (Flask): o serviço cria a cobrança, o comprador aprova ou recusa no checkout e o resultado volta por webhook.",
+            "en": "Payments through a simulated external provider in Python (Flask): the service creates the charge, the buyer approves or declines at checkout, and the result comes back via webhook."
+          },
+          {
+            "pt": "Estoque e inscrições em SQLite. A reserva acontece numa transação, e pedido recusado ou cancelado devolve o que estava reservado.",
+            "en": "Inventory and sign-ups stored in SQLite. Reservations happen in a transaction, and a declined or cancelled order returns what was reserved."
+          },
+          {
+            "pt": "Promoções por categoria: o serviço sorteia um desconto, o Estoque, dono do preço, passa a cobrá-lo, e só então os inscritos recebem o e-mail pela API da Resend.",
+            "en": "Promotions by category: the service draws a discount, Inventory, which owns prices, starts charging it, and only then do subscribers get the email through the Resend API."
+          },
+          {
+            "pt": "Idempotência: evento reentregue ou webhook repetido não reserva, não cobra e não publica duas vezes, e pedido encerrado ignora eventos atrasados.",
+            "en": "Idempotency: a redelivered event or a repeated webhook never reserves, charges, or publishes twice, and a closed order ignores late events."
+          }
+        ],
+        "outro": {
+          "pt": "O RabbitMQ sobe via Docker Compose e cada processo com um comando make. Os testes usam go test, com httptest e SQLite temporário, e unittest no provedor simulado; cada serviço recebe as dependências por interface, trocadas por versões falsas nos testes.",
+          "en": "RabbitMQ runs via Docker Compose and each process starts with a make command. Tests use go test, with httptest and temporary SQLite databases, and unittest for the simulated provider; each service receives its dependencies through interfaces, swapped for fakes in tests."
+        }
+      },
+      "links": {
+        "github": "https://github.com/danisommer/event-driven-ecommerce"
+      }
+    },
+    {
+      "id": "distributed-data-replication",
+      "title": {
+        "pt": "Replicação de Dados com Eleição de Líder",
+        "en": "Data Replication with Leader Election"
+      },
+      "icon": "fas fa-server",
+      "media": {
+        "video": "videos/replication-demo.mp4",
+        "preview": "videos/replication-preview.mp4",
+        "poster": "videos/replication-poster.jpg"
+      },
+      "tags": ["Python", "gRPC", "Protocol Buffers", "Raft", "Multithreading"],
+      "summary": {
+        "pt": "Cluster de 4 nós em Python com gRPC: eleição de líder no estilo Raft, replicação por pull e commit por quórum de 3, sem perder o que já foi confirmado quando o líder cai.",
+        "en": "Four-node Python cluster over gRPC: Raft-style leader election, pull-based replication, and commits by a quorum of 3, without losing confirmed writes when the leader goes down."
+      },
+      "cvSummary": {
+        "pt": "Cluster de 4 nós com gRPC: eleição de líder estilo Raft, replicação por pull e commit por quórum de 3.",
+        "en": "Four-node gRPC cluster: Raft-style leader election, pull-based replication, and quorum commits (3 of 4)."
+      },
+      "details": {
+        "intro": {
+          "pt": "Quatro nós idênticos e um cliente de linha de comando, com os contratos definidos em Protocol Buffers. A pergunta do projeto: o que acontece com os dados quando o líder cai, o quórum some ou uma réplica volta atrasada?",
+          "en": "Four identical nodes and a command-line client, with contracts defined in Protocol Buffers. The project's question: what happens to the data when the leader fails, the quorum is lost, or a replica comes back behind?"
+        },
+        "features": [
+          {
+            "pt": "Eleição com termos, voto persistido, timeouts aleatórios e checagem de log atualizado: derrubar o líder elege outro sem perder o que já foi confirmado.",
+            "en": "Elections with terms, persisted votes, randomized timeouts, and up-to-date log checks: taking the leader down elects a new one without losing confirmed writes."
+          },
+          {
+            "pt": "Replicação por pull: o seguidor busca as entradas no líder em lotes de até 100, e o líder usa essas buscas para saber quem está vivo.",
+            "en": "Pull-based replication: followers fetch entries from the leader in batches of up to 100, and the leader uses those fetches to know who is alive."
+          },
+          {
+            "pt": "Commit por quórum de 3 de 4: sem quórum, a escrita é recusada na hora em vez de fingir sucesso, e o cliente só recebe OK depois do commit.",
+            "en": "Commits by a quorum of 3 out of 4: without a quorum, writes are rejected right away instead of faking success, and the client only gets an OK after the commit."
+          },
+          {
+            "pt": "Uma réplica que volta com dados nunca confirmados descarta esse trecho do log até o ponto em comum e segue o novo líder; leituras só veem dados comitados.",
+            "en": "A replica that comes back with never-confirmed data truncates its log back to the common point and follows the new leader; reads only see committed data."
+          },
+          {
+            "pt": "Estado, log (JSONL) e banco persistidos com escrita atômica e fsync.",
+            "en": "State, log (JSONL), and database persisted with atomic writes and fsync."
+          }
+        ],
+        "outro": {
+          "pt": "Cenários documentados: queda do líder, perda de quórum, réplica atrasada, truncamento de log e isolamento de dados não comitados. Limites conhecidos: sem pré-voto, e reenviar uma escrita pode duplicar a entrada no log.",
+          "en": "Documented scenarios: leader failure, quorum loss, a lagging replica, log truncation, and isolation of uncommitted data. Known limits: no pre-vote, and resending a write can duplicate the log entry."
+        }
+      },
+      "links": {
+        "github": "https://github.com/danisommer/distributed-data-replication"
+      }
+    },
+    {
+      "id": "cg-image-reconstruction",
+      "cv": 2,
+      "title": {
+        "pt": "Reconstrução de Imagens: Python × Go",
+        "en": "Image Reconstruction: Python vs Go"
+      },
+      "icon": "fas fa-wave-square",
+      "media": {
+        "video": "videos/cg-image-reconstruction-demo.mp4",
+        "preview": "videos/cg-image-reconstruction-preview.mp4",
+        "poster": "videos/cg-image-reconstruction-poster.jpg"
+      },
+      "tags": ["Go", "Python", "CGNE/CGNR", "HTTP", "Benchmark"],
+      "summary": {
+        "pt": "Reconstrói imagens a partir de sinais com os métodos de gradiente conjugado CGNE e CGNR, implementados em um servidor Python e em outro em Go, ambos só com a biblioteca padrão, para comparar desempenho.",
+        "en": "Reconstructs images from signal data with the CGNE and CGNR conjugate-gradient methods, implemented in a Python server and a Go server, both using only the standard library, to compare performance."
+      },
+      "cvSummary": {
+        "pt": "Solvers CGNE/CGNR em Python e Go só com a biblioteca padrão, comparando tempo, CPU e memória.",
+        "en": "CGNE/CGNR solvers in standard-library-only Python and Go servers, compared on time, CPU, and memory."
+      },
+      "details": {
+        "intro": {
+          "pt": "O mesmo problema numérico resolvido em uma linguagem interpretada e em uma compilada: um cliente envia sequências de sinais em intervalos aleatórios e cada servidor devolve a imagem reconstruída. A fundamentação teórica veio da disciplina de Desenvolvimento Integrado de Sistemas.",
+          "en": "The same numerical problem solved in an interpreted and a compiled language: a client sends signal sequences at random intervals and each server returns the reconstructed image. The theoretical foundation came from the Integrated Systems Development course."
+        },
+        "features": [
+          {
+            "pt": "CGNE e CGNR implementados do zero em Python e em Go, com parada por erro (ε < 1e-4) ou limite de iterações.",
+            "en": "CGNE and CGNR implemented from scratch in Python and Go, stopping on error (ε < 1e-4) or an iteration limit."
+          },
+          {
+            "pt": "Servidores HTTP e encoder PNG próprios, sem dependências externas, com os metadados da reconstrução gravados no próprio PNG.",
+            "en": "Custom HTTP servers and PNG encoder with no external dependencies, writing the reconstruction metadata into the PNG itself."
+          },
+          {
+            "pt": "Medição de CPU e pico de memória em cada reconstrução.",
+            "en": "CPU time and peak memory measured for every reconstruction."
+          },
+          {
+            "pt": "Cliente que reexecuta a mesma sequência contra os dois servidores e gera relatórios em PDF com tempos, speedup e reconstruções por segundo.",
+            "en": "A client that replays the same sequence against both servers and generates PDF reports with timings, speedup, and reconstructions per second."
+          }
+        ]
+      },
+      "links": {
+        "github": "https://github.com/danisommer/cg-image-reconstruction"
+      }
+    },
+    {
       "id": "knights-quest",
       "title": "Knight's Quest",
       "image": "images/projects/platform-game.jpg",
@@ -390,51 +390,6 @@
       }
     },
     {
-      "id": "tsp-metaheuristics",
-      "title": {
-        "pt": "Caixeiro Viajante: Têmpera Simulada × Genético",
-        "en": "Traveling Salesman: Simulated Annealing vs Genetic"
-      },
-      "image": "images/projects/tsp-metaheuristics.png",
-      "media": {
-        "video": "videos/tsp-metaheuristics-demo.mp4",
-        "preview": "videos/tsp-metaheuristics-preview.mp4",
-        "poster": "videos/tsp-metaheuristics-poster.jpg"
-      },
-      "tags": ["Python", "NumPy", "Matplotlib", "Metaheuristics"],
-      "summary": {
-        "pt": "Compara têmpera simulada e algoritmo genético no problema do caixeiro viajante, com experimentos de 20 a 100 cidades e gráficos de convergência.",
-        "en": "Compares simulated annealing and a genetic algorithm on the traveling salesman problem, with experiments from 20 to 100 cities and convergence charts."
-      },
-      "cvSummary": {
-        "pt": "Têmpera simulada × algoritmo genético no caixeiro viajante, com experimentos de 20 a 100 cidades.",
-        "en": "Simulated annealing vs a genetic algorithm on the traveling salesman problem, from 20 to 100 cities."
-      },
-      "details": {
-        "intro": {
-          "pt": "Pacote Python para estudar metaheurísticas no problema do caixeiro viajante, com execuções reprodutíveis e figuras para artigo. A fundamentação teórica veio da disciplina de Sistemas Inteligentes.",
-          "en": "A Python package for studying metaheuristics on the traveling salesman problem, with reproducible runs and figures for a paper. The theoretical foundation came from the Intelligent Systems course."
-        },
-        "features": [
-          {
-            "pt": "Têmpera simulada e algoritmo genético implementados do zero, com a heurística do vizinho mais próximo como referência.",
-            "en": "Simulated annealing and a genetic algorithm implemented from scratch, with the nearest-neighbor heuristic as a baseline."
-          },
-          {
-            "pt": "Experimentos com 20, 50 e 100 cidades e análise de sensibilidade de parâmetros.",
-            "en": "Experiments with 20, 50, and 100 cities and parameter sensitivity analysis."
-          },
-          {
-            "pt": "Visualização da evolução da melhor rota, da convergência da população e comparativo entre os métodos.",
-            "en": "Visualization of the best route's evolution, population convergence, and a comparison between the methods."
-          }
-        ]
-      },
-      "links": {
-        "github": "https://github.com/danisommer/tsp-metaheuristics"
-      }
-    },
-    {
       "id": "grafo-quest",
       "title": "GrafoQuest",
       "icon": "fas fa-project-diagram",
@@ -475,6 +430,55 @@
       "links": {
         "github": "https://github.com/danisommer/grafo-quest",
         "demo": "https://danisommer.github.io/grafo-quest/"
+      }
+    },
+    {
+      "id": "portfolio",
+      "title": {
+        "pt": "Portfólio pessoal",
+        "en": "Personal Portfolio"
+      },
+      "icon": "fas fa-id-card",
+      "media": {
+        "video": "videos/portfolio-demo.mp4",
+        "preview": "videos/portfolio-preview.mp4",
+        "poster": "videos/portfolio-poster.jpg"
+      },
+      "tags": ["JavaScript", "JSON Schema", "Ajv", "GitHub Actions", "Cloudflare Workers", "Resend"],
+      "summary": {
+        "pt": "Este site, em JavaScript puro e sem framework: bilíngue, com o conteúdo em JSON validado antes de cada deploy, currículos em PDF gerados dos mesmos dados e formulário de contato num Cloudflare Worker.",
+        "en": "This site, in plain JavaScript with no framework: bilingual, with JSON content validated before every deploy, PDF résumés generated from the same data, and a contact form on a Cloudflare Worker."
+      },
+      "details": {
+        "intro": {
+          "pt": "Feito em HTML, CSS e JavaScript puros, com módulos nativos do navegador e sem framework. O HTML é só o esqueleto: os módulos leem o conteúdo em JSON e montam cada seção no idioma escolhido.",
+          "en": "Built with plain HTML, CSS, and JavaScript, using native browser modules and no framework. The HTML is just a skeleton: the modules read the JSON content and build each section in the chosen language."
+        },
+        "features": [
+          {
+            "pt": "Português e inglês, com o idioma inicial vindo do navegador, e tema claro ou escuro; as duas escolhas ficam salvas no navegador.",
+            "en": "Portuguese and English, with the initial language taken from the browser, and a light or dark theme; both choices are saved in the browser."
+          },
+          {
+            "pt": "Conteúdo (perfil, experiências, projetos e habilidades) em arquivos JSON, com os dois idiomas lado a lado e um JSON Schema para cada arquivo.",
+            "en": "Content (profile, experience, projects, and skills) in JSON files, with both languages side by side and a JSON Schema for each file."
+          },
+          {
+            "pt": "Validação com Ajv no GitHub Actions antes de cada deploy no GitHub Pages, incluindo checagens que o schema sozinho não cobre, como ids repetidos e imagens que faltam.",
+            "en": "Validation with Ajv in GitHub Actions before every GitHub Pages deploy, including checks the schema alone doesn't cover, such as duplicate ids and missing images."
+          },
+          {
+            "pt": "Currículos em PDF, em português e inglês, gerados no deploy a partir dos mesmos dados: uma página própria monta o currículo e o Chrome headless a imprime.",
+            "en": "PDF résumés in Portuguese and English, generated at deploy time from the same data: a dedicated page builds the résumé and headless Chrome prints it."
+          },
+          {
+            "pt": "Formulário de contato num Cloudflare Worker, que aceita só envios com a origem do site, descarta quem preenche um campo-armadilha escondido, valida os campos e envia a mensagem pelo Resend, sem expor a chave da API no navegador.",
+            "en": "Contact form on a Cloudflare Worker that only accepts submissions from the site's origin, discards anyone who fills in a hidden honeypot field, validates the fields, and sends the message through Resend without exposing the API key in the browser."
+          }
+        ]
+      },
+      "links": {
+        "github": "https://github.com/danisommer/danisommer.github.io"
       }
     },
     {
@@ -524,6 +528,51 @@
       },
       "links": {
         "github": "https://github.com/danisommer/llama-text-to-sql"
+      }
+    },
+    {
+      "id": "tsp-metaheuristics",
+      "title": {
+        "pt": "Caixeiro Viajante: Têmpera Simulada × Genético",
+        "en": "Traveling Salesman: Simulated Annealing vs Genetic"
+      },
+      "image": "images/projects/tsp-metaheuristics.png",
+      "media": {
+        "video": "videos/tsp-metaheuristics-demo.mp4",
+        "preview": "videos/tsp-metaheuristics-preview.mp4",
+        "poster": "videos/tsp-metaheuristics-poster.jpg"
+      },
+      "tags": ["Python", "NumPy", "Matplotlib", "Metaheuristics"],
+      "summary": {
+        "pt": "Compara têmpera simulada e algoritmo genético no problema do caixeiro viajante, com experimentos de 20 a 100 cidades e gráficos de convergência.",
+        "en": "Compares simulated annealing and a genetic algorithm on the traveling salesman problem, with experiments from 20 to 100 cities and convergence charts."
+      },
+      "cvSummary": {
+        "pt": "Têmpera simulada × algoritmo genético no caixeiro viajante, com experimentos de 20 a 100 cidades.",
+        "en": "Simulated annealing vs a genetic algorithm on the traveling salesman problem, from 20 to 100 cities."
+      },
+      "details": {
+        "intro": {
+          "pt": "Pacote Python para estudar metaheurísticas no problema do caixeiro viajante, com execuções reprodutíveis e figuras para artigo. A fundamentação teórica veio da disciplina de Sistemas Inteligentes.",
+          "en": "A Python package for studying metaheuristics on the traveling salesman problem, with reproducible runs and figures for a paper. The theoretical foundation came from the Intelligent Systems course."
+        },
+        "features": [
+          {
+            "pt": "Têmpera simulada e algoritmo genético implementados do zero, com a heurística do vizinho mais próximo como referência.",
+            "en": "Simulated annealing and a genetic algorithm implemented from scratch, with the nearest-neighbor heuristic as a baseline."
+          },
+          {
+            "pt": "Experimentos com 20, 50 e 100 cidades e análise de sensibilidade de parâmetros.",
+            "en": "Experiments with 20, 50, and 100 cities and parameter sensitivity analysis."
+          },
+          {
+            "pt": "Visualização da evolução da melhor rota, da convergência da população e comparativo entre os métodos.",
+            "en": "Visualization of the best route's evolution, population convergence, and a comparison between the methods."
+          }
+        ]
+      },
+      "links": {
+        "github": "https://github.com/danisommer/tsp-metaheuristics"
       }
     },
     {
@@ -667,55 +716,6 @@
       },
       "links": {
         "github": "https://github.com/danisommer/system-monitor-dashboard"
-      }
-    },
-    {
-      "id": "portfolio",
-      "title": {
-        "pt": "Portfólio pessoal",
-        "en": "Personal Portfolio"
-      },
-      "icon": "fas fa-id-card",
-      "media": {
-        "video": "videos/portfolio-demo.mp4",
-        "preview": "videos/portfolio-preview.mp4",
-        "poster": "videos/portfolio-poster.jpg"
-      },
-      "tags": ["JavaScript", "JSON Schema", "Ajv", "GitHub Actions", "Cloudflare Workers", "Resend"],
-      "summary": {
-        "pt": "Este site, em JavaScript puro e sem framework: bilíngue, com o conteúdo em JSON validado antes de cada deploy, currículos em PDF gerados dos mesmos dados e formulário de contato num Cloudflare Worker.",
-        "en": "This site, in plain JavaScript with no framework: bilingual, with JSON content validated before every deploy, PDF résumés generated from the same data, and a contact form on a Cloudflare Worker."
-      },
-      "details": {
-        "intro": {
-          "pt": "Feito em HTML, CSS e JavaScript puros, com módulos nativos do navegador e sem framework. O HTML é só o esqueleto: os módulos leem o conteúdo em JSON e montam cada seção no idioma escolhido.",
-          "en": "Built with plain HTML, CSS, and JavaScript, using native browser modules and no framework. The HTML is just a skeleton: the modules read the JSON content and build each section in the chosen language."
-        },
-        "features": [
-          {
-            "pt": "Português e inglês, com o idioma inicial vindo do navegador, e tema claro ou escuro; as duas escolhas ficam salvas no navegador.",
-            "en": "Portuguese and English, with the initial language taken from the browser, and a light or dark theme; both choices are saved in the browser."
-          },
-          {
-            "pt": "Conteúdo (perfil, experiências, projetos e habilidades) em arquivos JSON, com os dois idiomas lado a lado e um JSON Schema para cada arquivo.",
-            "en": "Content (profile, experience, projects, and skills) in JSON files, with both languages side by side and a JSON Schema for each file."
-          },
-          {
-            "pt": "Validação com Ajv no GitHub Actions antes de cada deploy no GitHub Pages, incluindo checagens que o schema sozinho não cobre, como ids repetidos e imagens que faltam.",
-            "en": "Validation with Ajv in GitHub Actions before every GitHub Pages deploy, including checks the schema alone doesn't cover, such as duplicate ids and missing images."
-          },
-          {
-            "pt": "Currículos em PDF, em português e inglês, gerados no deploy a partir dos mesmos dados: uma página própria monta o currículo e o Chrome headless a imprime.",
-            "en": "PDF résumés in Portuguese and English, generated at deploy time from the same data: a dedicated page builds the résumé and headless Chrome prints it."
-          },
-          {
-            "pt": "Formulário de contato num Cloudflare Worker, que aceita só envios com a origem do site, descarta quem preenche um campo-armadilha escondido, valida os campos e envia a mensagem pelo Resend, sem expor a chave da API no navegador.",
-            "en": "Contact form on a Cloudflare Worker that only accepts submissions from the site's origin, discards anyone who fills in a hidden honeypot field, validates the fields, and sends the message through Resend without exposing the API key in the browser."
-          }
-        ]
-      },
-      "links": {
-        "github": "https://github.com/danisommer/danisommer.github.io"
       }
     },
     {
