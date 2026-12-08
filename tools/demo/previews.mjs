@@ -14,7 +14,7 @@ const STARTS = {
   "tcp-chat": 10,
   "udp-file-transfer": 5,
   "system-monitor-dashboard": 20,
-  portfolio: 5,
+  portfolio: 10,
   "smart-metronome": 10,
 };
 const USAGE = "Uso: node tools/demo/previews.mjs [id do projeto...]";
