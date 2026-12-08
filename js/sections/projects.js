@@ -97,14 +97,18 @@ function renderFeature(project) {
 
 function renderFeatureMedia(project, title) {
   if (project.media?.preview) return renderFeaturePreview(project);
-  if (project.image) {
-    return h(
-      "figure",
-      { class: "project-feature-figure" },
-      h("img", { src: project.image, alt: title, loading: "lazy", decoding: "async" })
-    );
-  }
-  return null;
+
+  const still = stillImage(project);
+  if (!still) return null;
+  return h(
+    "figure",
+    { class: "project-feature-figure" },
+    h("img", { src: still, alt: title, loading: "lazy", decoding: "async" })
+  );
+}
+
+function stillImage({ image, media }) {
+  return image ?? media?.poster;
 }
 
 function renderFeaturePreview({ id, media }) {
@@ -250,11 +254,13 @@ function renderRow(project, number) {
 }
 
 function renderThumb(project) {
+  const still = stillImage(project);
+
   return h(
     "div",
-    { class: project.image ? "project-row-thumb" : "project-row-thumb is-icon" },
-    project.image
-      ? h("img", { src: project.image, alt: "", loading: "lazy", decoding: "async" })
+    { class: still ? "project-row-thumb" : "project-row-thumb is-icon" },
+    still
+      ? h("img", { src: still, alt: "", loading: "lazy", decoding: "async" })
       : icon(project.icon ?? DEFAULT_ICON),
     project.media &&
       h(

@@ -36,7 +36,7 @@ O site carrega os JSON com `fetch`, que não funciona abrindo o `index.html` dir
 - **Texto que muda entre idiomas** → objeto com os dois: `{ "pt": "Olá", "en": "Hello" }`.
 - **Texto igual nos dois idiomas** → string simples: `"Elixir"`.
 - **Datas** → `"AAAA-MM"` (`"2025-07"`) ou só `"AAAA"` (`"2022"`). O site e o currículo mostram `07/2025`. Sem data de fim, aparece "Presente".
-- **Ordem** → a ordem dos itens no arquivo é a ordem na página, e o primeiro tem destaque: o primeiro `"work"` de `data/experience.json` sai com o primeiro tópico em corpo grande e os demais numerados em duas colunas; o primeiro projeto de `data/projects.json` sai com imagem e ficha técnica, e os outros formam o índice.
+- **Ordem** → a ordem dos itens no arquivo é a ordem na página e no currículo, com uma exceção no destaque do site: o `"work"` marcado com `"featured": true` em `data/experience.json` (sem nenhum marcado, o primeiro `"work"`) sobe para o topo da lista e sai com o primeiro tópico em corpo grande e os demais numerados em duas colunas; no currículo ele fica na posição do arquivo. O primeiro projeto de `data/projects.json` sai com imagem e ficha técnica, e os outros formam o índice.
 - **Topo** → os blocos "Agora", "Antes" e "Formação" saem de `data/experience.json` (o item atual de `"work"` ou `"junior-enterprise"`, o primeiro `"work"` encerrado e a formação); "Base" sai de `location`.
 
 ### O VS Code ajuda enquanto você edita
@@ -53,20 +53,67 @@ Cada JSON aponta para um schema em `data/schemas/` (linha `"$schema"` no topo). 
 
 1. Em `data/projects.json`, dentro de `"items"`, coloque o cursor na posição de relevância do projeto (mais relevantes no topo) e use **Ctrl+Espaço → Novo projeto**.
 2. `"links"` aceita `"github"`, `"demo"`, `"video"` (vídeo hospedado fora do site, ex.: YouTube) e `"download"` (executável ou release para baixar). Os que existirem aparecem no índice, no destaque, no modal e no currículo, sempre nessa ordem, qualquer que seja a ordem no JSON.
-3. Se tiver uma imagem real do projeto (diagrama ou tela), salve em `images/projects/` e aponte em `"image"`. Ela aparece inteira no destaque e no modal, e recortada (pelo centro) na miniatura do índice, que tem a altura do texto ao lado. Sem imagem, a miniatura mostra o ícone de `"icon"`, uma classe do [Font Awesome 6 free](https://fontawesome.com/search?ic=free), ex.: `"fas fa-music"` (padrão: `"fas fa-code"`).
+3. Se tiver uma imagem real do projeto (diagrama ou tela), salve em `images/projects/` e aponte em `"image"`. Ela aparece inteira no destaque e no modal, e recortada (pelo centro) na miniatura do índice, que tem a altura do texto ao lado. A imagem fixa do destaque e da miniatura segue esta ordem:
+   1. `"image"`;
+   2. sem ela, o `"poster"` de `"media"` (item 4), um quadro do vídeo;
+   3. sem os dois, o ícone de `"icon"`, uma classe do [Font Awesome 6 free](https://fontawesome.com/search?ic=free), ex.: `"fas fa-music"` (padrão: `"fas fa-code"`).
+
+   No destaque, o `"preview"` de `"media"` vem antes de todos eles. O modal não usa o poster como imagem: ele já aparece no próprio vídeo, e a `"image"`, se houver, vem abaixo.
 4. Para um vídeo hospedado no próprio site, salve os arquivos em `videos/` e preencha `"media"` (no lugar de `links.video`; o validador acusa os dois juntos):
    - `"video"`: o vídeo completo. Aparece no topo do modal, com controles, e só é baixado quando o visitante dá play. O "Vídeo" do destaque, do índice e do modal vira um botão que abre o modal já tocando, a miniatura do índice ganha um ícone de play e o currículo mostra o link "Vídeo" com o endereço completo (`https://danisommer.github.io/videos/...`).
-   - `"poster"`: imagem mostrada antes do vídeo carregar (um quadro do vídeo, em JPG).
+   - `"poster"`: imagem mostrada antes do vídeo carregar (um quadro do vídeo, em JPG). Sem `"image"`, também é a miniatura do índice e a imagem do destaque (item 3).
    - `"preview"` (opcional, só vale para o projeto em destaque): trecho curto e sem som que toca em loop no lugar da imagem enquanto pelo menos metade dele está na tela. Com "reduzir movimento" ativado no sistema, fica parado no poster com um botão de play. Clicar no vídeo abre o modal tocando o vídeo completo.
 
-   Use H.264 com `yuv420p` e `-movflags +faststart` (o vídeo começa a tocar antes de baixar inteiro). Ex.: prévia de 8 a 10 s, sem som, em 960x540, e poster de um quadro dela:
+   Para gravar o vídeo e o poster, use o kit da próxima receita. Se for montar à mão, use H.264 com `yuv420p` e `-movflags +faststart` (o vídeo começa a tocar antes de baixar inteiro). Ex.: prévia de 8 a 10 s, sem som, em 960x540, e poster em 1280x720 de um quadro do vídeo:
 
    ```bash
    ffmpeg -ss 20 -t 9 -i videos/projeto-demo.mp4 -an -vf scale=960:540,format=yuv420p -c:v libx264 -crf 28 -preset veryslow -movflags +faststart videos/projeto-preview.mp4
-   ffmpeg -ss 25 -i videos/projeto-demo.mp4 -frames:v 1 -vf scale=960:540 -q:v 3 videos/projeto-poster.jpg
+   ffmpeg -ss 25 -i videos/projeto-demo.mp4 -frames:v 1 -vf scale=1280:720 -q:v 3 videos/projeto-poster.jpg
    ```
 
 `image`, `icon`, `media`, `details` e `status` são opcionais. Sem `details`, o modal mostra o resumo; `"status": "in-progress"` exibe "Em andamento" no destaque, ao lado do número no índice e no modal.
+
+### Como gravar a demo de um projeto
+
+O kit em `tools/demo/` grava o projeto rodando de verdade e entrega o vídeo e o poster no padrão dos que já estão em `videos/`: fundo escuro, janelas com a barra de três pontos e legendas curtas em inglês. Ele só ajusta o ritmo (encurta esperas e corta o início); toda saída, número e tela do vídeo vem da execução real.
+
+**Instalar** (uma vez, no Linux ou WSL, com Node 18+ e `ffmpeg`):
+
+```bash
+cd tools/demo
+npm install
+npx playwright install --with-deps chromium   # no WSL, instala também libnss3 e as outras libs do Chromium (pede sudo)
+```
+
+**Gravar:** escreva um cenário em `tools/demo/scenarios/<projeto>.mjs` e rode, da raiz do site:
+
+```bash
+node tools/demo/demo.mjs tools/demo/scenarios/<projeto>.mjs
+node tools/demo/demo.mjs tools/demo/scenarios/<projeto>.mjs --render-only   # refaz só o vídeo a partir da última captura
+```
+
+O kit clona o `"repo"` do cenário em `~/demos/<repositório>` (outra pasta: variável `DEMO_WORK`), roda o `"setup"` só quando clona, o `"reset"` antes de cada gravação e o `"cleanup"` no fim, mesmo se der erro. A captura bruta fica em `~/demos/.captures/<id>.*`; com `--render-only`, dá para ajustar o visual (`tools/demo/lib/stage.css`), o ritmo (`maxIdle`) ou o poster sem rodar o projeto de novo; mudar legendas ou passos do roteiro exige gravar outra vez. Se um passo esperado não acontece (o texto não aparece, a janela não abre), a gravação para com erro e mostra as últimas linhas de cada janela, em vez de seguir com um vídeo incompleto.
+
+**Saída** (o kit confere e avisa no fim): MP4 H.264 1280x720, 30 fps, sem som, `yuv420p`, `+faststart`; poster JPG 1280x720. Mire em 20 a 70 s e menos de 3 MB. Os arquivos vão em `videos/<projeto>-demo.mp4` e `videos/<projeto>-poster.jpg`; depois preencha `"media"` no `projects.json` (receita anterior, item 4).
+
+Todo cenário exporta um objeto com estes campos comuns:
+
+| Campo | O que é |
+|---|---|
+| `id` | nome da captura em `~/demos/.captures/` |
+| `mode` | `"terminal"`, `"browser"` ou `"desktop"` |
+| `repo` | URL do GitHub do projeto; sem ele, o kit usa a raiz deste site |
+| `setup`, `reset`, `cleanup` | listas de comandos bash, rodados na pasta do projeto |
+| `env(dir)` | variáveis extras para os comandos e janelas (ex.: o `PATH` de um venv) |
+| `output` | `{ video, poster }`, relativos à raiz do site |
+| `poster` | quadro do poster: `{ at: 12 }` (segundos), `{ at: -1 }` (contando do fim) ou `{ caption: 2 }` (meio da 3ª legenda); padrão: meio da última legenda |
+| `run(ctx)` | o roteiro; `ctx.caption(texto)` troca a legenda naquele momento |
+
+Os modos:
+
+- **Terminal** (`"mode": "terminal"`): para programas de linha de comando. Cada janela é um bash interativo real; o roteiro digita os comandos caractere a caractere e espera a saída de verdade antes do próximo passo, e o kit desenha as janelas e a legenda em faixa azul centralizada. Campos: `windows: [{ id, title, rect: [x, y, largura, altura], fontSize }]` e `maxIdle` (pausa máxima sem nada acontecendo, padrão 1,5 s). No `ctx`: `run(janela, comando, { waitFor: /regex/ })` (digita, aperta Enter e devolve o trecho encontrado), `waitFor(janelas, /regex/, { after })`, `checkpoint()`, `type`, `press(janela, "enter" | "ctrl-c")`, `interrupt(janela)` (Ctrl+C e espera o prompt) e `sleep(ms)`. Exemplo completo: `scenarios/distributed-data-replication.mjs`.
+- **Navegador** (`"mode": "browser"`): para sites e apps web. Grava a aba com o Playwright em 1280x720, com um cursor visível, e põe a legenda escura no canto inferior esquerdo. Campos: `serve: { root, port }` (opcional, sobe um `python3 -m http.server` na pasta do projeto) e `context` (opções extras do Playwright, ex.: `colorScheme`). No `ctx`: `page` (a página do Playwright), `url` (do servidor local), `begin()` (o vídeo começa aqui, cortando o carregamento), `move(seletor)`, `click(seletor)`, `type(seletor, texto)` e `sleep(ms)`.
+- **App desktop** (`"mode": "desktop"`): para apps com janela própria. Grava só a janela pelo título, com o `ffmpeg`, e a encaixa centralizada no fundo padrão com a barra desenhada, sem mostrar a área de trabalho nem outras janelas. Campos: `launch` (comando que abre o app; opcional se você abrir à mão), `window` (título exato da janela), `title` (texto da barra; padrão: `window`), `grabber` (`"x11grab"` no Linux/WSLg, o padrão quando há `DISPLAY`; `"gdigrab"` para apps Windows, que precisa do ffmpeg do Windows: `winget install Gyan.FFmpeg`, ou aponte `DEMO_FFMPEG_WINDOWS`), `scale` (zoom da janela; padrão: tamanho real, reduzido se não couber) e `chrome: false` (sem a barra desenhada, para apps que já têm a sua). Para o roteiro, use `run(ctx)` (com `caption`, `begin` e `sleep`) se o app anda sozinho; se for preciso clicar ou digitar, troque o `run` por `captions: [{ at: 3, text: "..." }]` e `duration` (segundos) ou nada (a gravação para com Enter) e use o app à mão enquanto grava. Para ver os títulos das janelas no Linux: `xwininfo -root -tree`.
 
 ### Adicionar uma experiência, formação ou curso
 
@@ -167,6 +214,7 @@ js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de e
 js/sections/          um módulo por seção: setup() liga os eventos uma vez; render() monta o HTML
                       e roda de novo quando o idioma muda
 scripts/              validação do conteúdo e geração dos PDFs, usadas pelo workflow
+tools/demo/           kit que grava os vídeos de demo dos projetos (fora do site e do workflow)
 worker/               Cloudflare Worker do formulário de contato (envia pelo Resend); deploy à parte
 ```
 

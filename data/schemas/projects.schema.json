@@ -9,7 +9,7 @@
     "$schema": { "type": "string" },
     "items": {
       "type": "array",
-      "description": "Projetos em ordem de relevância: o primeiro sai em destaque, com imagem e ficha técnica; os demais formam o índice, nesta ordem, cada um com uma miniatura (a imagem recortada ou o ícone).",
+      "description": "Projetos em ordem de relevância: o primeiro sai em destaque, com imagem e ficha técnica; os demais formam o índice, nesta ordem, cada um com uma miniatura (a imagem recortada, o poster do vídeo ou o ícone, nessa ordem).",
       "items": { "$ref": "#/definitions/project" }
     }
   },
@@ -41,7 +41,7 @@
           "$ref": "common.schema.json#/definitions/imagePath"
         },
         "icon": {
-          "description": "Ícone da miniatura do índice quando o projeto não tem imagem. Opcional (padrão: \"fas fa-code\").",
+          "description": "Ícone da miniatura do índice quando o projeto não tem imagem nem media.poster. Opcional (padrão: \"fas fa-code\").",
           "$ref": "common.schema.json#/definitions/icon"
         },
         "media": {
@@ -59,7 +59,7 @@
               "$ref": "common.schema.json#/definitions/videoPath"
             },
             "poster": {
-              "description": "Imagem mostrada antes do vídeo carregar, no destaque e no modal.",
+              "description": "Imagem mostrada antes do vídeo carregar, no destaque e no modal. Sem \"image\", também é a miniatura do índice e a imagem do destaque.",
               "$ref": "common.schema.json#/definitions/posterPath"
             }
           }

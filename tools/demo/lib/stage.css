@@ -1,0 +1,139 @@
+:root {
+    --background: #0a0b12;
+    --window: #0c0f18;
+    --titlebar: #181d25;
+    --titlebar-line: #080b14;
+    --border: #2f323d;
+    --border-active: #4a5f84;
+    --muted: #8a90a0;
+    --caption: #1e58b4;
+    --caption-overlay: #323945;
+    --dot-red: #ff5e4c;
+    --dot-yellow: #f2b518;
+    --dot-green: #2fc238;
+}
+
+html,
+body {
+    width: 1280px;
+    height: 720px;
+    margin: 0;
+    overflow: hidden;
+}
+
+body {
+    position: relative;
+    background:
+        radial-gradient(ellipse 70% 60% at 50% 42%, #0c0d16 0%, transparent 100%),
+        linear-gradient(180deg, #0a0a12 0%, #080b10 100%);
+}
+
+body.is-transparent {
+    background: transparent;
+}
+
+.window {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--window);
+}
+
+.window.is-active {
+    border-color: var(--border-active);
+}
+
+.window--frame {
+    border-radius: 8px 8px 0 0;
+    background-color: #000;
+}
+
+.titlebar {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 29px;
+    border-bottom: 1px solid var(--titlebar-line);
+    background-color: var(--titlebar);
+}
+
+.dots {
+    display: flex;
+    gap: 6px;
+    margin-left: 12px;
+}
+
+.dots span {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+}
+
+.dots span:nth-child(1) {
+    background-color: var(--dot-red);
+}
+
+.dots span:nth-child(2) {
+    background-color: var(--dot-yellow);
+}
+
+.dots span:nth-child(3) {
+    background-color: var(--dot-green);
+}
+
+.title {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font: 400 12px/1 "JetBrains Mono", monospace;
+    white-space: nowrap;
+}
+
+.screen {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 12px;
+}
+
+.screen .xterm-viewport {
+    overflow: hidden !important;
+    background-color: var(--window) !important;
+}
+
+.screen .xterm-scrollable-element > .scrollbar,
+.screen .xterm-scrollable-element > .shadow {
+    display: none !important;
+}
+
+.caption {
+    position: absolute;
+    bottom: 23px;
+    max-width: 1180px;
+    padding: 0 18px;
+    border-radius: 6px;
+    color: #fff;
+    font: 600 19px/42px "Inter", sans-serif;
+    white-space: nowrap;
+}
+
+.caption[hidden] {
+    display: none;
+}
+
+.caption--band {
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--caption);
+}
+
+.caption--overlay {
+    left: 24px;
+    background-color: var(--caption-overlay);
+}

@@ -116,6 +116,10 @@
         "en": "Data Replication with Leader Election"
       },
       "icon": "fas fa-server",
+      "media": {
+        "video": "videos/replication-demo.mp4",
+        "poster": "videos/replication-poster.jpg"
+      },
       "tags": ["Python", "gRPC", "Protocol Buffers", "Raft", "Multithreading"],
       "summary": {
         "pt": "Cluster de 4 nós em Python com gRPC: eleição de líder no estilo Raft, replicação por pull e commit por quórum de 3, sem perder o que já foi confirmado quando o líder cai.",
