@@ -112,13 +112,14 @@ function schedule() {
 
 function update() {
   frame = null;
+  settleStates();
   const top = header.offsetHeight;
   const boxes = windows.map(({ section }) => ({ top: section.getBoundingClientRect().top, height: section.offsetHeight }));
 
   windows.forEach((win, index) => {
     const box = boxes[index];
     const nextTop = boxes[index + 1]?.top ?? Infinity;
-    const covered = Math.min(1, Math.max(0, (window.innerHeight - nextTop) / window.innerHeight));
+    const covered = coverage(nextTop);
     const scale = 1 - covered * DEPTH.scale;
     const hidden = Math.max(0, box.height - (nextTop - box.top) / scale);
 
@@ -126,8 +127,18 @@ function update() {
     win.section.style.setProperty("--window-job-top", `${(Math.max(0, -box.top) + top + DEPTH.jobGap) / scale}px`);
     win.section.style.transform = covered > 0 ? `scale(${scale.toFixed(4)})` : "";
     win.section.style.clipPath = hidden > 0 ? `inset(0 0 ${hidden.toFixed(1)}px 0)` : "";
-    setState(win, stateOf(covered, nextTop));
   });
+}
+
+function settleStates() {
+  for (let index = windows.length - 1; index >= 0; index -= 1) {
+    const nextTop = windows[index + 1]?.section.getBoundingClientRect().top ?? Infinity;
+    setState(windows[index], stateOf(coverage(nextTop), nextTop));
+  }
+}
+
+function coverage(nextTop) {
+  return Math.min(1, Math.max(0, (window.innerHeight - nextTop) / window.innerHeight));
 }
 
 function stateOf(covered, nextTop) {
