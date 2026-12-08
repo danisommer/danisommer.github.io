@@ -9,6 +9,7 @@ import { posterTime } from "./captions.mjs";
 import { FPS, probe, report, run, writePoster } from "./media.mjs";
 import { composeVideo } from "./overlay.mjs";
 import { capturePath, repoPath } from "./paths.mjs";
+import { waitForWindow } from "./pointer.mjs";
 import { prepareProject, runCommands } from "./project.mjs";
 import { renderBackground } from "./stage.mjs";
 
@@ -78,6 +79,9 @@ async function captureDesktop(scenario, raw, file) {
   let end = 0;
 
   try {
+    const manual = !scenario.run && !scenario.duration;
+    if (manual) await askEnter("Deixe o app pronto e aperte Enter para começar a gravar. ");
+    if (scenario.prepare) await scenario.prepare({ sleep, dir });
     const recorder = await startRecorder(scenario.grabber ?? defaultGrabber(), scenario.window, raw);
     const now = () => (performance.now() - recorder.startedAt) / 1000;
 
@@ -130,6 +134,7 @@ async function startRecorder(grabber, title, output) {
       return recordWith("ffmpeg", ["-f", "x11grab", "-framerate", String(FPS), "-window_id", id, "-i", process.env.DISPLAY], output);
     }
     case "gdigrab": {
+      await waitForWindow(title);
       const target = process.platform === "linux" ? (await run("wslpath", ["-w", output])).trim() : output;
       return recordWith(
         process.env.DEMO_FFMPEG_WINDOWS ?? "ffmpeg.exe",
@@ -219,8 +224,12 @@ async function waitForStop(duration) {
     await sleep(duration * 1000);
     return;
   }
-  if (!process.stdin.isTTY) throw new Error('Sem "run" nem "duration", a gravação para com Enter; rode num terminal interativo.');
+  await askEnter("Gravando. Use o app e aperte Enter para parar. ");
+}
+
+async function askEnter(question) {
+  if (!process.stdin.isTTY) throw new Error('Sem "run" nem "duration", a gravação começa e para com Enter; rode num terminal interativo.');
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  await prompt.question("Gravando. Use o app e aperte Enter para parar. ");
+  await prompt.question(question);
   prompt.close();
 }
