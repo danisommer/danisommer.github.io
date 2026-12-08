@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="css/sections/skills.css">
     <link rel="stylesheet" href="css/sections/about.css">
     <link rel="stylesheet" href="css/sections/contact.css">
+    <link rel="stylesheet" href="css/sections/cv-viewer.css">
     <link rel="stylesheet" href="css/terminal.css">
     <script type="module" src="js/main.js"></script>
 </head>
@@ -230,6 +231,22 @@
         <div class="modal-content">
             <button type="button" class="close-modal" data-i18n="nav.close" data-i18n-aria-label="projects.close" autofocus></button>
             <div class="project-details"></div>
+        </div>
+    </dialog>
+
+    <dialog class="modal cv-viewer" id="cv-viewer" aria-labelledby="cv-viewer-title">
+        <div class="cv-viewer-panel">
+            <div class="cv-viewer-bar">
+                <p class="cv-viewer-title" id="cv-viewer-title" data-i18n="cv.viewer.title"></p>
+                <div class="language-toggle" role="group" data-i18n-aria-label="cv.viewer.language">
+                    <button type="button" data-cv-lang="pt" lang="pt-BR" title="Português">PT</button>
+                    <span aria-hidden="true">/</span>
+                    <button type="button" data-cv-lang="en" lang="en" title="English">EN</button>
+                </div>
+                <a class="btn cv-viewer-download" href="cv/pt.pdf" data-i18n="cv.viewer.download"></a>
+                <button type="button" class="cv-viewer-close" data-i18n="nav.close" data-i18n-aria-label="cv.viewer.close"></button>
+            </div>
+            <iframe class="cv-viewer-frame"></iframe>
         </div>
     </dialog>
 </body>

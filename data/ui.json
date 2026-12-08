@@ -31,7 +31,14 @@
     "education": { "pt": "Formação", "en": "Education" },
     "projects": { "pt": "Projetos", "en": "Projects" },
     "skills": { "pt": "Habilidades", "en": "Skills" },
-    "demo": { "pt": "Demo", "en": "Demo" }
+    "demo": { "pt": "Demo", "en": "Demo" },
+    "viewer": {
+      "title": { "pt": "currículo", "en": "résumé" },
+      "language": { "pt": "Idioma do currículo", "en": "Résumé language" },
+      "download": { "pt": "Baixar PDF", "en": "Download PDF" },
+      "close": { "pt": "Fechar currículo", "en": "Close résumé" },
+      "frame": { "pt": "Currículo de {name}", "en": "{name}'s résumé" }
+    }
   },
   "skills": {
     "title": { "pt": "Competências", "en": "Skills" },
@@ -135,7 +142,7 @@
       "help": { "pt": "esta lista", "en": "this list" },
       "open": { "pt": "vai até uma seção", "en": "go to a section" },
       "openProject": { "pt": "abre os detalhes de um projeto", "en": "open a project's details" },
-      "cat": { "pt": "baixa o currículo em PDF", "en": "download the résumé (PDF)" },
+      "cat": { "pt": "abre o currículo", "en": "open the résumé" },
       "ls": { "pt": "competências, destacando os projetos de uma tecnologia", "en": "skills, highlighting the projects of a technology" },
       "theme": { "pt": "troca o tema", "en": "switch the theme" },
       "lang": { "pt": "troca o idioma", "en": "switch the language" },

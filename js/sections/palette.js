@@ -1,6 +1,6 @@
 import { h } from "../core/dom.js";
 import { label } from "../core/i18n.js";
-import { cvLink } from "../core/links.js";
+import { openCvViewer } from "../core/cv-viewer.js";
 import { setTheme } from "../core/theme.js";
 import { record } from "../core/visit.js";
 import { openProjectById } from "./projects.js";
@@ -34,7 +34,7 @@ const act = (action) => ({ action });
 const COMMANDS = {
   help: () => print(...HELP.map(([usage, key]) => `${usage.padEnd(26)}${label(`palette.help.${key}`)}`)),
   open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
-  cat: ([file = ""]) => (file === "cv" ? act(downloadCv) : fail(`cat: ${file}: No such file or directory`)),
+  cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
   ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
   theme: ([value]) => (THEMES.includes(value) ? act(() => setTheme(value)) : fail("theme: expected dark or light")),
   lang: ([value]) => (LANGUAGES.includes(value) ? act(() => palette.context.changeLanguage(value)) : fail("lang: expected pt or en")),
@@ -231,10 +231,6 @@ function listSkills(option) {
   });
 }
 
-function downloadCv() {
-  const link = cvLink(palette.context.content.profile);
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
+function openCv() {
+  openCvViewer(palette.context.content.profile);
 }

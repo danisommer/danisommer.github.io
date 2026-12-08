@@ -1,17 +1,19 @@
+import { openCvViewer } from "./cv-viewer.js";
 import { h } from "./dom.js";
 import { getLanguage, label, t } from "./i18n.js";
-import { record } from "./visit.js";
 
-/** Link de download do currículo em PDF no idioma atual (cv/pt.pdf ou cv/en.pdf). */
+/**
+ * Link do currículo no idioma atual: o clique abre o visualizador dentro do site; clique do meio ou com
+ * Ctrl/Cmd/Shift/Alt segue o href e abre o PDF (cv/pt.pdf ou cv/en.pdf).
+ */
 export function cvLink(profile, className) {
   const language = getLanguage();
-  const link = h(
-    "a",
-    { class: className, href: `cv/${language}.pdf`, download: label("cv.fileName", { name: profile.name }) },
-    label("cv.download"),
-    arrow("↓")
-  );
-  link.addEventListener("click", () => record("cv.download", { lang: language }));
+  const link = h("a", { class: className, href: `cv/${language}.pdf` }, label("cv.download"), arrow("→"));
+  link.addEventListener("click", (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openCvViewer(profile, language);
+  });
   return link;
 }
 
