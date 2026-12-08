@@ -50,21 +50,35 @@
         },
         "highlights": {
           "type": "array",
-          "description": "Tópicos da lista do card (e do currículo, para \"work\" e \"junior-enterprise\").",
-          "items": { "$ref": "common.schema.json#/definitions/text" }
+          "description": "Tópicos do item. Em \"work\", cada um é um commit (ver logEntry): o site lista os assuntos e mostra o texto do selecionado. Nos demais tipos, é um texto simples. Entram no currículo os de \"work\" (menos os com \"cv\": false) e os de \"junior-enterprise\"."
         },
         "featured": {
           "type": "boolean",
           "description": "Só para \"work\": true faz este item sair em destaque no site, no topo da lista de experiência. Opcional; sem nenhum marcado, o primeiro \"work\" sai em destaque. Não muda a ordem no currículo."
         }
       },
-      "if": {
-        "required": ["featured"],
-        "properties": { "featured": { "const": true } }
-      },
-      "then": {
-        "properties": { "type": { "const": "work" } }
-      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["featured"],
+            "properties": { "featured": { "const": true } }
+          },
+          "then": {
+            "properties": { "type": { "const": "work" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "work" } }
+          },
+          "then": {
+            "properties": { "highlights": { "items": { "$ref": "#/definitions/logEntry" } } }
+          },
+          "else": {
+            "properties": { "highlights": { "items": { "$ref": "common.schema.json#/definitions/text" } } }
+          }
+        }
+      ],
       "defaultSnippets": [
         {
           "label": "Nova experiência",
@@ -75,11 +89,44 @@
             "organization": "${3:Empresa}",
             "start": "${4:2026-01}",
             "highlights": [
-              { "pt": "${5:O que você fez}", "en": "${6:What you did}" }
+              {
+                "type": "${5|feat,fix,perf,refactor,chore|}",
+                "scope": "${6:área}",
+                "subject": { "pt": "${7:Resumo em uma linha}", "en": "${8:One-line summary}" },
+                "text": { "pt": "${9:O que você fez}", "en": "${10:What you did}" }
+              }
             ]
           }
         }
       ]
+    },
+    "logEntry": {
+      "type": "object",
+      "description": "Tópico de \"work\" no formato de commit: a lista do site mostra \"type(scope)\" e o assunto; o painel ao lado (ou abaixo, no celular) mostra o texto completo do selecionado.",
+      "required": ["type", "scope", "subject", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "Tipo do commit, como no Conventional Commits.",
+          "enum": ["feat", "fix", "perf", "refactor", "chore"]
+        },
+        "scope": {
+          "description": "Área do trabalho, curta (ex.: \"ccs\", \"lib\").",
+          "$ref": "common.schema.json#/definitions/text"
+        },
+        "subject": {
+          "description": "Assunto em uma linha, como o título de um commit.",
+          "$ref": "common.schema.json#/definitions/text"
+        },
+        "text": {
+          "description": "Texto completo do tópico: aparece no painel do site e no currículo.",
+          "$ref": "common.schema.json#/definitions/text"
+        },
+        "cv": {
+          "type": "boolean",
+          "description": "false tira o tópico do currículo em PDF (continua no site), para o currículo caber em uma página. Opcional."
+        }
+      }
     }
   }
 }

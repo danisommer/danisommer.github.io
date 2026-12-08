@@ -80,13 +80,13 @@ function section(title, children) {
 }
 
 function renderEntry(item) {
-  const highlights = item.highlights ?? [];
+  const highlights = (item.highlights ?? []).filter((highlight) => highlight.cv !== false);
 
   return h(
     "article",
     { class: "cv-entry" },
     entryHead(item),
-    highlights.length > 0 && h("ul", {}, highlights.map((highlight) => h("li", {}, t(highlight))))
+    highlights.length > 0 && h("ul", {}, highlights.map((highlight) => h("li", {}, t(highlight.text ?? highlight))))
   );
 }
 

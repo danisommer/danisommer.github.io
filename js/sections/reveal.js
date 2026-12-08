@@ -9,7 +9,7 @@ const COMMANDS = {
   contact: "$ curl -X POST /contact",
 };
 const ITEMS = {
-  experience: ".job-meta, .job-role, .job-lead, .job-points li, .job-stack, .experience-group-title, .experience-row",
+  experience: ".job-meta, .job-role, .log-caption, .log-list > li, .log-show, .job-stack, .experience-group-title, .experience-row",
   projects:
     ".project-feature-figure, .project-feature-index, .project-feature-title, .project-feature-summary, .project-feature .spec, .project-feature-links, .project-index-head, .project-row",
   skills: ".skills-row, .skills-query",

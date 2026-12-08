@@ -50,6 +50,15 @@
     "groups": {
       "education": { "pt": "Empresa júnior e formação", "en": "Junior enterprise and education" },
       "other": { "pt": "Voluntariado e cursos", "en": "Volunteering and courses" }
+    },
+    "log": {
+      "caption": { "pt": "Destaques", "en": "Highlights" },
+      "count": {
+        "one": { "pt": "1 item", "en": "1 item" },
+        "other": { "pt": "{count} itens", "en": "{count} items" }
+      },
+      "list": { "pt": "Destaques em {org}", "en": "Highlights at {org}" },
+      "hint": { "pt": "↑ ↓ para navegar", "en": "↑ ↓ to browse" }
     }
   },
   "projects": {

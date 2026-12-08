@@ -12,8 +12,13 @@
       "note": { "pt": "Estágio · presencial", "en": "Internship · on-site" },
       "highlights": [
         {
-          "pt": "Empresa de saúde ocupacional em Curitiba. Atuo no suporte aos usuários e aos equipamentos de TI, com transição gradual para o desenvolvimento backend em C#, em sprints.",
-          "en": "Occupational health company in Curitiba. I work in user and IT equipment support, moving gradually into backend development in C#, working in sprints."
+          "type": "chore",
+          "scope": { "pt": "suporte", "en": "support" },
+          "subject": { "pt": "Suporte a usuários e equipamentos de TI, em transição para o backend em C#", "en": "User and IT support, moving into C# backend development" },
+          "text": {
+            "pt": "Empresa de saúde ocupacional em Curitiba. Atuo no suporte aos usuários e aos equipamentos de TI, com transição gradual para o desenvolvimento backend em C#, em sprints.",
+            "en": "Occupational health company in Curitiba. I work in user and IT equipment support, moving gradually into backend development in C#, working in sprints."
+          }
         }
       ]
     },
@@ -31,36 +36,80 @@
       "stack": ["Elixir", "Phoenix LiveView", "PostgreSQL", "ClickHouse", "Redis", "RedPanda/Kafka", "Docker", "Sentry"],
       "highlights": [
         {
-          "pt": "Corrigi o arquivo regulatório diário do CCS, enviado ao Bacen, com problema aberto havia cerca de dois anos: um único registro inválido derrubava o arquivo inteiro. Fiz engenharia reversa da validação externa, implementei as regras de contas encerradas e de fim de vínculo com representantes e recuperei os dados; o arquivo passou a ser aceito, sem novos erros relacionados.",
-          "en": "Fixed the daily CCS regulatory file sent to Brazil's Central Bank, an issue open for about two years: a single invalid record got the whole file rejected. Reverse-engineered the external validation, implemented the rules for closed accounts and ended links with legal representatives, and recovered the data; the file was then accepted with no further related errors."
+          "type": "fix",
+          "scope": "ccs",
+          "subject": { "pt": "Arquivo diário do CCS volta a ser aceito pelo Bacen, após ~2 anos de rejeição", "en": "Daily CCS file accepted by the Central Bank again, after ~2 years of rejections" },
+          "text": {
+            "pt": "Corrigi o arquivo regulatório diário do CCS, enviado ao Bacen, com problema aberto havia cerca de dois anos: um único registro inválido derrubava o arquivo inteiro. Fiz engenharia reversa da validação externa, implementei as regras de contas encerradas e de fim de vínculo com representantes e recuperei os dados; o arquivo passou a ser aceito, sem novos erros relacionados.",
+            "en": "Fixed the daily CCS regulatory file sent to Brazil's Central Bank, an issue open for about two years: a single invalid record got the whole file rejected. Reverse-engineered the external validation, implemented the rules for closed accounts and ended links with legal representatives, and recovered the data; the file was then accepted with no further related errors."
+          }
         },
         {
-          "pt": "Construí fluxos de conciliação com o Bacen para transações não conciliadas e jobs agendados de saldo da conta PI (conta de liquidação do Pix) e de correção, otimizados com índices de cobertura, cache e consultas paralelas em lotes.",
-          "en": "Built reconciliation flows against the Central Bank for unreconciled transactions, and scheduled jobs for the PI account balance (the Pix settlement account) and for corrections, optimized with covering indexes, caching, and parallel batched queries."
+          "type": "feat",
+          "scope": { "pt": "conciliação", "en": "reconciliation" },
+          "subject": { "pt": "Conciliação com o Bacen e jobs de saldo da conta PI", "en": "Reconciliation with the Central Bank and PI account balance jobs" },
+          "text": {
+            "pt": "Construí fluxos de conciliação com o Bacen para transações não conciliadas e jobs agendados de saldo da conta PI (conta de liquidação do Pix) e de correção, otimizados com índices de cobertura, cache e consultas paralelas em lotes.",
+            "en": "Built reconciliation flows against the Central Bank for unreconciled transactions, and scheduled jobs for the PI account balance (the Pix settlement account) and for corrections, optimized with covering indexes, caching, and parallel batched queries."
+          }
         },
         {
-          "pt": "Propus e implementei, numa biblioteca compartilhada, um helper de busca por trecho que ignora acentos e maiúsculas, adotado em 8 serviços, e padronizei a busca em dezenas de telas do backoffice usado por ~100 funcionários.",
-          "en": "Proposed and implemented, in a shared library, a partial-text search helper that ignores accents and case, adopted by 8 services, and standardized search across dozens of screens of a back office used by ~100 employees."
+          "type": "feat",
+          "scope": "lib",
+          "subject": { "pt": "Busca sem acento numa lib compartilhada, adotada por 8 serviços", "en": "Accent-insensitive search in a shared library, adopted by 8 services" },
+          "text": {
+            "pt": "Propus e implementei, numa biblioteca compartilhada, um helper de busca por trecho que ignora acentos e maiúsculas, adotado em 8 serviços, e padronizei a busca em dezenas de telas do backoffice usado por ~100 funcionários.",
+            "en": "Proposed and implemented, in a shared library, a partial-text search helper that ignores accents and case, adopted by 8 services, and standardized search across dozens of screens of a back office used by ~100 employees."
+          }
         },
         {
-          "pt": "No backoffice em Phoenix LiveView, o projeto principal (~360 commits), entreguei bloqueios de entrada e saída e retenções, conciliação de lançamentos, abertura e edição de contas, tarifas, transferências de tesouraria e troca de representante legal, com trilha de auditoria de sessão e rota em todas as ações.",
-          "en": "In the Phoenix LiveView back office, the main project (~360 commits), delivered inbound and outbound blocks and holds, entry reconciliation, account opening and editing, fees, treasury transfers, and legal representative replacement, with a session- and route-level audit trail on every action."
+          "type": "feat",
+          "scope": { "pt": "backoffice", "en": "back-office" },
+          "subject": { "pt": "Bloqueios, retenções, contas e tarifas, com trilha de auditoria", "en": "Blocks, holds, accounts and fees, with an audit trail" },
+          "text": {
+            "pt": "No backoffice em Phoenix LiveView, o projeto principal (~360 commits), entreguei bloqueios de entrada e saída e retenções, conciliação de lançamentos, abertura e edição de contas, tarifas, transferências de tesouraria e troca de representante legal, com trilha de auditoria de sessão e rota em todas as ações.",
+            "en": "In the Phoenix LiveView back office, the main project (~360 commits), delivered inbound and outbound blocks and holds, entry reconciliation, account opening and editing, fees, treasury transfers, and legal representative replacement, with a session- and route-level audit trail on every action."
+          }
         },
         {
-          "pt": "No MED do Pix (mecanismo de devolução em casos de fraude), implementei busca full-text em notificações de infração e pedidos de devolução, sincronização com o DICT (diretório de chaves Pix), fluxo de contestação e exportação em CSV.",
-          "en": "In Pix MED (the refund mechanism for fraud cases), implemented full-text search over infraction reports and refund requests, synchronization with DICT (the Pix key directory), a dispute flow, and CSV export."
+          "type": "feat",
+          "scope": "med",
+          "subject": { "pt": "Busca full-text, sincronização com o DICT e contestação no MED do Pix", "en": "Full-text search, DICT sync and disputes in Pix MED" },
+          "text": {
+            "pt": "No MED do Pix (mecanismo de devolução em casos de fraude), implementei busca full-text em notificações de infração e pedidos de devolução, sincronização com o DICT (diretório de chaves Pix), fluxo de contestação e exportação em CSV.",
+            "en": "In Pix MED (the refund mechanism for fraud cases), implemented full-text search over infraction reports and refund requests, synchronization with DICT (the Pix key directory), a dispute flow, and CSV export."
+          },
+          "cv": false
         },
         {
-          "pt": "No core bancário, criei endpoints de saldo bloqueado e disponível por conta e de períodos de conciliação com arquivos para download; nas contas virtuais, implementei o bloqueio de saldo e os saldos bloqueado e disponível.",
-          "en": "In core banking, built endpoints for per-account blocked and available balances and for reconciliation periods with downloadable files; in virtual accounts, implemented balance blocking and blocked and available balances."
+          "type": "feat",
+          "scope": "core",
+          "subject": { "pt": "Saldos bloqueado e disponível e períodos de conciliação", "en": "Blocked and available balances and reconciliation periods" },
+          "text": {
+            "pt": "No core bancário, criei endpoints de saldo bloqueado e disponível por conta e de períodos de conciliação com arquivos para download; nas contas virtuais, implementei o bloqueio de saldo e os saldos bloqueado e disponível.",
+            "en": "In core banking, built endpoints for per-account blocked and available balances and for reconciliation periods with downloadable files; in virtual accounts, implemented balance blocking and blocked and available balances."
+          },
+          "cv": false
         },
         {
-          "pt": "Implementei o processamento (ETL) das mensagens de rascunhos e de retenções de saída para o ClickHouse e mantive tabelas e migrations do banco analítico, incluindo a migração da tabela de contrapartes e a remoção de índices sem uso.",
-          "en": "Implemented the processing (ETL) of draft and outbound-hold messages into ClickHouse, and maintained the analytics database's tables and migrations, including migrating the counterparties table and removing unused indexes."
+          "type": "feat",
+          "scope": "etl",
+          "subject": { "pt": "Rascunhos e retenções de saída materializados no ClickHouse", "en": "Drafts and outbound holds materialized in ClickHouse" },
+          "text": {
+            "pt": "Implementei o processamento (ETL) das mensagens de rascunhos e de retenções de saída para o ClickHouse e mantive tabelas e migrations do banco analítico, incluindo a migração da tabela de contrapartes e a remoção de índices sem uso.",
+            "en": "Implemented the processing (ETL) of draft and outbound-hold messages into ClickHouse, and maintained the analytics database's tables and migrations, including migrating the counterparties table and removing unused indexes."
+          },
+          "cv": false
         },
         {
-          "pt": "Investiguei bugs entre serviços com testes, scripts de cenário e a auditoria do ClickHouse cruzada com o Postgres; corrigi na causa raiz, padronizei o código em módulos reutilizáveis e reforcei a estabilidade em produção com retry e filtros no Sentry.",
-          "en": "Investigated cross-service bugs with tests, scenario scripts, and ClickHouse audit data cross-checked against Postgres; fixed root causes, consolidated code into reusable modules, and improved production stability with retries and Sentry filters."
+          "type": "fix",
+          "scope": { "pt": "estabilidade", "en": "stability" },
+          "subject": { "pt": "Bugs entre serviços corrigidos na causa raiz, com retry e filtros no Sentry", "en": "Cross-service bugs fixed at the root, with retries and Sentry filters" },
+          "text": {
+            "pt": "Investiguei bugs entre serviços com testes, scripts de cenário e a auditoria do ClickHouse cruzada com o Postgres; corrigi na causa raiz, padronizei o código em módulos reutilizáveis e reforcei a estabilidade em produção com retry e filtros no Sentry.",
+            "en": "Investigated cross-service bugs with tests, scenario scripts, and ClickHouse audit data cross-checked against Postgres; fixed root causes, consolidated code into reusable modules, and improved production stability with retries and Sentry filters."
+          },
+          "cv": false
         }
       ]
     },
@@ -77,12 +126,22 @@
       "stack": ["SAP CPI", "Groovy", "SAP Business One", "XML", "JSON", "REST APIs", "FTP/SFTP", "Postman"],
       "highlights": [
         {
-          "pt": "Desenvolvi e mantive integrações no SAP CPI entre o ERP SAP Business One, uma loja PrestaShop, a Amazon e transportadoras, sincronizando pedidos, clientes, preços, faturas e status em vários países da Europa.",
-          "en": "Built and maintained SAP CPI integrations connecting the SAP Business One ERP to a PrestaShop store, Amazon, and shipping carriers, syncing orders, customers, prices, invoices, and statuses across several European countries."
+          "type": "feat",
+          "scope": "sap-cpi",
+          "subject": { "pt": "Integrações entre ERP, loja, Amazon e transportadoras na Europa", "en": "Integrations between ERP, store, Amazon and carriers across Europe" },
+          "text": {
+            "pt": "Desenvolvi e mantive integrações no SAP CPI entre o ERP SAP Business One, uma loja PrestaShop, a Amazon e transportadoras, sincronizando pedidos, clientes, preços, faturas e status em vários países da Europa.",
+            "en": "Built and maintained SAP CPI integrations connecting the SAP Business One ERP to a PrestaShop store, Amazon, and shipping carriers, syncing orders, customers, prices, invoices, and statuses across several European countries."
+          }
         },
         {
-          "pt": "Implementei em Groovy as regras de negócio desses fluxos (descontos em cascata com IVA, normalização de endereços por país e câmbio por data) e a troca de arquivos CSV via FTP/SFTP, e testei as integrações com Postman.",
-          "en": "Implemented the flows' business rules in Groovy (cascading discounts with VAT, per-country address normalization, and date-based exchange rates) and CSV file exchange over FTP/SFTP, and tested the integrations with Postman."
+          "type": "feat",
+          "scope": "groovy",
+          "subject": { "pt": "Descontos em cascata com IVA, endereços por país e câmbio por data", "en": "Cascading discounts with VAT, per-country addresses and dated exchange rates" },
+          "text": {
+            "pt": "Implementei em Groovy as regras de negócio desses fluxos (descontos em cascata com IVA, normalização de endereços por país e câmbio por data) e a troca de arquivos CSV via FTP/SFTP, e testei as integrações com Postman.",
+            "en": "Implemented the flows' business rules in Groovy (cascading discounts with VAT, per-country address normalization, and date-based exchange rates) and CSV file exchange over FTP/SFTP, and tested the integrations with Postman."
+          }
         }
       ]
     },
@@ -99,12 +158,23 @@
       "stack": ["Java", "Spring", "Docker"],
       "highlights": [
         {
-          "pt": "Mesmo estágio da Meisters, no mesmo período, junto com a equipe da Digiu na Espanha, em reuniões em inglês.",
-          "en": "Same internship as at Meisters, over the same period, alongside Digiu's team in Spain, in meetings held in English."
+          "type": "chore",
+          "scope": { "pt": "equipe", "en": "team" },
+          "subject": { "pt": "Mesmo estágio da Meisters, com a equipe da Digiu na Espanha, em inglês", "en": "Same internship as Meisters, with Digiu's team in Spain, in English" },
+          "text": {
+            "pt": "Mesmo estágio da Meisters, no mesmo período, junto com a equipe da Digiu na Espanha, em reuniões em inglês.",
+            "en": "Same internship as at Meisters, over the same period, alongside Digiu's team in Spain, in meetings held in English."
+          },
+          "cv": false
         },
         {
-          "pt": "Contribuí para o backend em Java (Spring) e Docker de um e-commerce do mesmo cliente, com foco em regras de negócio.",
-          "en": "Contributed to the Java (Spring) and Docker backend of the same client's e-commerce platform, mostly on business rules."
+          "type": "feat",
+          "scope": "e-commerce",
+          "subject": { "pt": "Backend em Java (Spring) e Docker de um e-commerce", "en": "Java (Spring) and Docker backend for an e-commerce platform" },
+          "text": {
+            "pt": "Contribuí para o backend em Java (Spring) e Docker de um e-commerce do mesmo cliente, com foco em regras de negócio.",
+            "en": "Contributed to the Java (Spring) and Docker backend of the same client's e-commerce platform, mostly on business rules."
+          }
         }
       ]
     },
