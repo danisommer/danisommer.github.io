@@ -12,7 +12,6 @@ const LINK_TYPES = {
 };
 const PREVIEW_VISIBLE_RATIO = 0.5;
 const MORPH_NAME = "project-media";
-const FLOAT = { offset: 24, width: 320, height: 200, edge: 16 };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 
@@ -47,7 +46,7 @@ export function setup({ content }) {
     const button = event.target.closest("[data-project]");
     if (button) openModal(dialog, state.find(button.dataset.project), button);
   });
-  setupFloatingPreview(section);
+  setupThumbPreviews(section);
 
   dialog.querySelector(".close-modal").addEventListener("click", () => closeModal(dialog));
   dialog.addEventListener("click", (event) => {
@@ -311,7 +310,7 @@ function renderThumb(project) {
 
   return h(
     "div",
-    { class: still ? "project-row-thumb" : "project-row-thumb is-icon" },
+    { class: still ? "project-row-thumb" : "project-row-thumb is-icon", "data-preview": project.media?.preview },
     still
       ? h("img", { src: still, alt: "", loading: "lazy", decoding: "async" })
       : icon(project.icon ?? DEFAULT_ICON),
@@ -410,46 +409,57 @@ function morph(from, to, update) {
   return transition.updateCallbackDone;
 }
 
-function setupFloatingPreview(section) {
-  const image = h("img", { alt: "", decoding: "async" });
-  const float = h("div", { class: "project-float", "aria-hidden": "true" }, image);
+function setupThumbPreviews(section) {
   let current = null;
 
-  const hide = () => {
-    float.classList.remove("is-visible");
+  const stop = () => {
+    if (current) stopThumbPreview(current);
     current = null;
   };
-  const place = ({ clientX, clientY }) => {
-    const x = Math.min(clientX + FLOAT.offset, window.innerWidth - FLOAT.width - FLOAT.edge);
-    const below = clientY + FLOAT.offset + FLOAT.height <= window.innerHeight - FLOAT.edge;
-    const y = below ? clientY + FLOAT.offset : clientY - FLOAT.offset - FLOAT.height;
-    float.style.transform = `translate(${x}px, ${y}px)`;
-  };
 
-  document.body.append(float);
-  section.addEventListener("pointerleave", hide);
-  section.addEventListener("pointerdown", hide);
-  section.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse" || !finePointer.matches) return;
-    const row = event.target.closest(".project-row");
-    const still = row && stillImage(state.find(row.dataset.id));
-    if (!still) {
-      hide();
-      return;
-    }
-    if (!float.classList.contains("is-visible")) {
-      float.style.transition = "none";
-      place(event);
-      float.getBoundingClientRect();
-      float.style.transition = "";
-    }
-    if (current !== row) {
-      image.src = still;
-      current = row;
-      float.classList.add("is-visible");
-    }
-    place(event);
+  section.addEventListener("pointerleave", stop);
+  section.addEventListener("pointerover", (event) => {
+    if (event.pointerType !== "mouse" || !finePointer.matches || reducedMotion.matches) return;
+    const thumb = event.target.closest(".project-row")?.querySelector(".project-row-thumb[data-preview]") ?? null;
+    if (thumb === current) return;
+    stop();
+    if (!thumb) return;
+    current = thumb;
+    playThumbPreview(thumb);
   });
+}
+
+function playThumbPreview(thumb) {
+  const video = thumb.querySelector("video") ?? thumb.appendChild(thumbVideo(thumb.dataset.preview));
+  video.play().catch((error) => onThumbPlayError(thumb, video, error));
+}
+
+function stopThumbPreview(thumb) {
+  const video = thumb.querySelector("video");
+  thumb.classList.remove("is-playing");
+  if (!video) return;
+  video.pause();
+  video.currentTime = 0;
+}
+
+function thumbVideo(src) {
+  const video = h("video", { src, muted: true, loop: true, playsinline: true, preload: "auto", tabindex: "-1", "aria-hidden": "true" });
+  video.muted = true;
+  video.addEventListener("playing", () => {
+    if (!video.paused) video.parentElement.classList.add("is-playing");
+  });
+  return video;
+}
+
+function onThumbPlayError(thumb, video, error) {
+  switch (error.name) {
+    case "AbortError":
+      return;
+    default:
+      delete thumb.dataset.preview;
+      video.remove();
+      console.error(`Não foi possível tocar a prévia "${video.getAttribute("src")}":`, error);
+  }
 }
 
 function playModalVideo(dialog) {

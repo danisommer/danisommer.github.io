@@ -55,7 +55,7 @@
               "$ref": "common.schema.json#/definitions/videoPath"
             },
             "preview": {
-              "description": "Trecho curto e sem som que toca em loop no lugar da imagem do destaque (só vale para o primeiro projeto). Opcional.",
+              "description": "Trecho curto e sem som que toca em loop: no lugar da imagem do destaque (primeiro projeto) e na miniatura do índice enquanto o mouse está sobre a linha. Gere com tools/demo/previews.mjs. Opcional.",
               "$ref": "common.schema.json#/definitions/videoPath"
             },
             "poster": {
