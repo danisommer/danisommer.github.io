@@ -89,7 +89,7 @@
 }
 
 .js-motion [data-reveal="running"] .reveal-item {
-    animation: reveal-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--reveal-at) + var(--i) * 50ms) both;
+    animation: reveal-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--reveal-at) + var(--i) * var(--reveal-gap)) both;
 }
 
 .js-motion [data-intro="running"] .typed-layer {

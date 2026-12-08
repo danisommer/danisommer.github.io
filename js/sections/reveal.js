@@ -9,14 +9,15 @@ const COMMANDS = {
   contact: "$ curl -X POST /contact",
 };
 const ITEMS = {
-  experience: ".job, .experience-group-title, .experience-row",
-  projects: ".project-feature, .project-index-head, .project-row",
+  experience: ".job-meta, .job-role, .job-lead, .job-points li, .job-stack, .experience-group-title, .experience-row",
+  projects:
+    ".project-feature-figure, .project-feature-index, .project-feature-title, .project-feature-summary, .project-feature .spec, .project-feature-links, .project-index-head, .project-row",
   skills: ".skills-row, .skills-query",
   about: ".about-text p, .about-actions",
-  contact: ".contact-email, .contact-list li, .contact-form",
+  contact: ".contact-email, .contact-list li, .contact-form-title, .contact-form .form-group, .form-btn",
 };
 const TYPING = { step: 25, budget: 560, introBudget: 480 };
-const CASCADE = { gap: 50, last: 12, duration: 420 };
+const CASCADE = { gap: 35, last: 20, duration: 420 };
 const TITLE_DECODE_MS = 400;
 const INTRO_MS = 1200;
 const COUNT_MS = 900;
@@ -103,6 +104,7 @@ function reveal(section) {
 
   orderCascade(section.querySelectorAll(".reveal-item"));
   section.style.setProperty("--reveal-at", `${start}ms`);
+  section.style.setProperty("--reveal-gap", `${CASCADE.gap}ms`);
   section.dataset.reveal = "running";
   decodeNodes([...title.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE), { duration: TITLE_DECODE_MS });
   waveFrom(title);
