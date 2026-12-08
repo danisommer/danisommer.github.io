@@ -334,6 +334,11 @@
       "id": "knights-quest",
       "title": "Knight's Quest",
       "image": "images/projects/platform-game.jpg",
+      "media": {
+        "video": "videos/knights-quest-demo.mp4",
+        "preview": "videos/knights-quest-preview.mp4",
+        "poster": "videos/knights-quest-poster.jpg"
+      },
       "tags": ["C++", "SFML", "OOP", "CMake"],
       "summary": {
         "pt": "Jogo de plataforma 2D em C++ com SFML: co-op local, inimigos, chefão, sistema de combate, árvore de habilidades, save e ranking.",
