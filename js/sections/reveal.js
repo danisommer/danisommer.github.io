@@ -13,7 +13,7 @@ const ITEMS = {
   projects:
     ".project-feature-figure, .project-feature-index, .project-feature-title, .project-feature-summary, .project-feature .spec, .project-feature-links, .project-index-head, .project-row",
   skills: ".skills-row, .skills-query",
-  about: ".about-text p, .about-actions",
+  about: ".about-tabs, .about-files, .about-actions",
   contact: ".contact-email, .contact-list li, .contact-form-title, .contact-form .form-group, .form-btn",
 };
 const TYPING = { step: 25, budget: 560, introBudget: 480 };

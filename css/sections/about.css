@@ -3,6 +3,59 @@
     grid-column: 4 / span 7;
 }
 
+.about-tabs {
+    display: flex;
+    gap: 4px 26px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-line);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    scrollbar-width: none;
+}
+
+.about-tab {
+    position: relative;
+    flex: none;
+    padding-block: 4px 12px;
+    color: var(--color-text-3);
+    transition: color 0.15s ease;
+}
+
+.about-tab::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background-color: var(--color-accent-mark);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.about-tab:hover,
+.about-tab[aria-selected="true"] {
+    color: var(--color-text);
+}
+
+.about-tab[aria-selected="true"]::after {
+    transform: scaleX(1);
+}
+
+.about-files {
+    display: grid;
+    margin-top: 28px;
+}
+
+.about-file {
+    grid-area: 1 / 1;
+}
+
+.about-file[inert] {
+    visibility: hidden;
+}
+
 .about-text p {
     max-width: 68ch;
     color: var(--color-text-2);

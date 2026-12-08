@@ -18,7 +18,8 @@
     "metrics": { "pt": "Em números", "en": "In numbers" }
   },
   "about": {
-    "title": { "pt": "Sobre", "en": "About" }
+    "title": { "pt": "Sobre", "en": "About" },
+    "files": { "pt": "Arquivos", "en": "Files" }
   },
   "cv": {
     "download": { "pt": "Currículo em PDF", "en": "Résumé (PDF)" },

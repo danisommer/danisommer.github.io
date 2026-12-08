@@ -56,15 +56,31 @@
     },
     "about": {
       "type": "object",
-      "description": "Seção \"Sobre\".",
-      "required": ["paragraphs"],
+      "description": "Seção \"Sobre\", em abas como arquivos (\"$ cat about.md\").",
+      "required": ["files"],
       "additionalProperties": false,
       "properties": {
-        "paragraphs": {
+        "files": {
           "type": "array",
-          "description": "Parágrafos, na ordem em que aparecem; o primeiro sai em destaque.",
+          "description": "Abas, na ordem em que aparecem; a primeira abre de início.",
           "minItems": 1,
-          "items": { "$ref": "common.schema.json#/definitions/text" }
+          "items": {
+            "type": "object",
+            "required": ["name", "paragraphs"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "Nome da aba, como um arquivo (ex.: \"trio.md\").",
+                "$ref": "common.schema.json#/definitions/text"
+              },
+              "paragraphs": {
+                "type": "array",
+                "description": "Parágrafos da aba; o primeiro sai em destaque.",
+                "minItems": 1,
+                "items": { "$ref": "common.schema.json#/definitions/text" }
+              }
+            }
+          }
         }
       }
     },
