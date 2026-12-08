@@ -40,6 +40,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build CV PDFs
         run: bash scripts/build-cv.sh
+      - name: Version JS and CSS URLs
+        run: |
+          version="${GITHUB_SHA::7}"
+          mv js "js-$version"
+          sed -i -e "s#src=\"js/#src=\"js-$version/#" -e "s#href=\"css/\([^\"]*\)\"#href=\"css/\1?v=$version\"#" index.html cv.html
+          grep -q "src=\"js-$version/main.js\"" index.html
+          grep -q "src=\"js-$version/cv.js\"" cv.html
+          ! grep -q -e 'src="js/' -e 'href="css/[^"]*\.css"' index.html cv.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
