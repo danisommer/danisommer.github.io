@@ -3,7 +3,7 @@ import { relative } from "node:path";
 import { ffmpeg, probe } from "./lib/media.mjs";
 import { REPO_ROOT, repoPath } from "./lib/paths.mjs";
 
-const CLIP = { seconds: 8, width: 384, height: 216, fps: 24, crf: 30 };
+const CLIP = { seconds: 8, width: 1280, height: 720, fps: 24, crf: 28 };
 const STARTS = {
   "cg-image-reconstruction": 17,
   "distributed-data-replication": 6,
