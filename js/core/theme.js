@@ -3,7 +3,7 @@ import { record } from "./visit.js";
 
 const STORAGE_KEY = "theme";
 const THEMES = ["dark", "light"];
-const SPREAD_MS = 560;
+const SPREAD = { duration: 750, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.9)" };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
@@ -52,7 +52,7 @@ function spread(apply, origin) {
   transition.ready.then(() =>
     root.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-      { duration: SPREAD_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" }
+      { ...SPREAD, pseudoElement: "::view-transition-new(root)" }
     )
   );
   transition.finished.finally(() => root.classList.remove("is-theme-switching"));

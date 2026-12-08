@@ -323,6 +323,12 @@
     mix-blend-mode: normal;
 }
 
+.is-theme-switching *,
+.is-theme-switching *::before,
+.is-theme-switching *::after {
+    transition: none !important;
+}
+
 .visit-log {
     position: fixed;
     right: 16px;
