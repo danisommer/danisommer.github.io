@@ -16,8 +16,9 @@ import * as projects from "./sections/projects.js";
 import * as reveal from "./sections/reveal.js";
 import * as skills from "./sections/skills.js";
 import * as visitLog from "./sections/visit-log.js";
+import * as windows from "./sections/windows.js";
 
-const sections = [navigation, hero, experience, projects, skills, about, contact, footer, visitLog, palette, reveal];
+const sections = [navigation, hero, experience, projects, skills, about, contact, footer, visitLog, palette, reveal, windows];
 
 initTheme();
 const dotField = initDotField();
@@ -49,7 +50,7 @@ async function start() {
 
 function renderPage(content) {
   translateDocument();
-  sections.forEach((section) => section.render(content));
+  sections.forEach((section) => section.render?.(content));
 }
 
 function showLoadError(error) {

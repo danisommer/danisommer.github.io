@@ -70,22 +70,28 @@ function setupMobileMenu() {
   });
 }
 
+/**
+ * A seção atual é a última cujo topo já passou do meio da tela: com as seções empilhadas, a da frente vence as que
+ * estão presas atrás dela. Recalcula sempre que alguma seção cruza o meio da tela, em qualquer direção.
+ */
 function setupActiveLink() {
   const links = document.querySelectorAll(".nav-links a, .mobile-links a");
+  const sections = [...document.querySelectorAll("main > section[id]")];
+  let current = null;
 
   const observer = new IntersectionObserver(
-    (entries) => {
-      entries
-        .filter((entry) => entry.isIntersecting)
-        .forEach((entry) => {
-          markCurrent(links, `#${entry.target.id}`);
-          record("visitor.scroll", { section: entry.target.id });
-        });
+    () => {
+      const middle = window.innerHeight / 2;
+      const section = sections.findLast((item) => item.getBoundingClientRect().top <= middle);
+      if (!section || section === current) return;
+      current = section;
+      markCurrent(links, `#${section.id}`);
+      record("visitor.scroll", { section: section.id });
     },
     { rootMargin: "-50% 0px -50% 0px" }
   );
 
-  document.querySelectorAll("main > section[id]").forEach((section) => observer.observe(section));
+  sections.forEach((section) => observer.observe(section));
 }
 
 function markCurrent(links, hash) {

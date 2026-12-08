@@ -1,0 +1,130 @@
+.has-windows main > section[id] {
+    position: sticky;
+    top: var(--window-stick, 0px);
+    transform-origin: 50% 0;
+}
+
+.has-windows main > section[id][data-window="behind"] {
+    position: relative;
+    top: 0;
+}
+
+.has-windows main > section[id] + section[id] {
+    box-shadow: 0 -18px 40px -14px rgba(0, 0, 0, 0.6);
+}
+
+.has-windows[data-theme="light"] main > section[id] + section[id] {
+    box-shadow: 0 -12px 28px -14px rgba(60, 50, 30, 0.22);
+}
+
+.has-windows main > section[id] > :is(.wrap, .window-bar) {
+    opacity: calc(1 - var(--window-covered, 0) * 0.7);
+}
+
+.window-bar {
+    display: none;
+}
+
+.has-windows .window-bar {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: block;
+    height: 30px;
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-raised);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 30px;
+    color: var(--color-text-2);
+}
+
+.window-bar .wrap {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.window-state::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background-color: var(--color-accent);
+    vertical-align: 1px;
+}
+
+[data-window="stopped"] .window-state::before,
+[data-window="behind"] .window-state::before {
+    background-color: var(--color-text-3);
+}
+
+.window-job {
+    display: none;
+}
+
+.has-windows .window-job {
+    position: absolute;
+    top: var(--window-job-top, 0px);
+    right: 0;
+    left: 0;
+    z-index: 2;
+    display: block;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.has-windows [data-window="stopped"] > .window-job {
+    opacity: 1;
+}
+
+.window-job p {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 4.5em;
+    max-width: 100%;
+    padding: 4px 10px;
+    border: 1px solid var(--color-line-strong);
+    background-color: var(--color-raised);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-text);
+}
+
+.window-job b {
+    font-weight: 400;
+    color: var(--color-accent-text);
+}
+
+@media (max-width: 820px) {
+    .has-windows .window-bar {
+        font-size: 11px;
+    }
+
+    .window-job p {
+        gap: 0 1.5em;
+        font-size: 12px;
+    }
+}
+
+@media print {
+    .has-windows main > section[id] {
+        position: static;
+        box-shadow: none;
+        transform: none !important;
+        clip-path: none !important;
+    }
+
+    .has-windows main > section[id] > :is(.wrap, .window-bar) {
+        opacity: 1;
+    }
+
+    .has-windows :is(.window-bar, .window-job) {
+        display: none;
+    }
+}

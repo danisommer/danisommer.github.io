@@ -1,7 +1,7 @@
 import { decodeNodes } from "../core/decode.js";
 import { h } from "../core/dom.js";
 
-const COMMANDS = {
+export const COMMANDS = {
   experience: '$ git log --author="Daniel" --oneline',
   projects: "> SELECT name, stack FROM projects ORDER BY relevance;",
   skills: "> SELECT skill, context FROM skills;",

@@ -6,6 +6,7 @@ import { record } from "../core/visit.js";
 import { openProjectById } from "./projects.js";
 import { clearSkillFilter, selectSkillByTag, skillTags } from "./skills.js";
 import { showVisitLog } from "./visit-log.js";
+import { scrollToSection } from "./windows.js";
 
 const SECTIONS = ["experience", "projects", "skills", "about", "contact"];
 const THEMES = ["dark", "light"];
@@ -205,7 +206,7 @@ function write(text, error, className = "") {
 
 function openSection(target = "") {
   if (!SECTIONS.includes(target)) return fail(`open: no such section: ${target} (${SECTIONS.join(", ")})`);
-  return act(() => document.getElementById(target).scrollIntoView());
+  return act(() => scrollToSection(target));
 }
 
 function openProject(id) {
@@ -218,7 +219,7 @@ function listSkills(option) {
   if (!option) {
     return act(() => {
       clearSkillFilter();
-      document.getElementById("skills").scrollIntoView();
+      scrollToSection("skills");
     });
   }
 
@@ -227,7 +228,7 @@ function listSkills(option) {
   if (!skillTags().some((known) => known.toLowerCase() === tag.toLowerCase())) return fail(`ls: no skill matches '${tag}'`);
   return act(() => {
     selectSkillByTag(tag);
-    document.getElementById("skills").scrollIntoView();
+    scrollToSection("skills");
   });
 }
 
