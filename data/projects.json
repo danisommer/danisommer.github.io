@@ -464,7 +464,6 @@
     },
     {
       "id": "text-to-sql",
-      "cv": 4,
       "title": {
         "pt": "Text-to-SQL com Llama",
         "en": "Text-to-SQL with Llama"
