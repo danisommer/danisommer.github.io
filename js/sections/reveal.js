@@ -17,7 +17,8 @@ const ITEMS = {
   contact: ".contact-email, .contact-list li, .contact-form-title, .contact-form .form-group, .form-btn",
 };
 const TYPING = { step: 25, budget: 560, introBudget: 480 };
-const CASCADE = { gap: 35, last: 20, duration: 420 };
+const CASCADE = { gap: 45, last: 12 };
+const HEAD_MS = 640;
 const TITLE_DECODE_MS = 400;
 const INTRO_MS = 1200;
 const COUNT_MS = 900;
@@ -25,13 +26,16 @@ const ENTRY_MARGIN = "0px 0px -12% 0px";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const typedMs = new Map();
+const readyAt = new Map();
 let dotField = null;
 let introStarted = false;
+let itemObserver = null;
 
 /**
  * Comandos acima dos títulos (decorativos, em `COMMANDS`) e animações de entrada: ao entrar na tela, cada seção
- * digita o comando, embaralha e resolve o título e mostra os itens (`ITEMS`) em cascata; o topo tem a própria
- * abertura. Todo o texto real fica no DOM desde o início; com movimento reduzido, tudo aparece no estado final.
+ * digita o comando e embaralha e resolve o título; cada item (`ITEMS`) surge quando ele próprio entra na tela, em
+ * cascata com os que entram junto. O topo tem a própria abertura. Todo o texto real fica no DOM desde o início;
+ * com movimento reduzido, tudo aparece no estado final.
  */
 export function setup({ dotField: field }) {
   dotField = field;
@@ -56,6 +60,7 @@ export function setup({ dotField: field }) {
     },
     { rootMargin: ENTRY_MARGIN }
   );
+  itemObserver = new IntersectionObserver(showItems, { rootMargin: ENTRY_MARGIN });
 
   for (const id of Object.keys(COMMANDS)) {
     const section = document.getElementById(id);
@@ -66,12 +71,7 @@ export function setup({ dotField: field }) {
 }
 
 export function render() {
-  for (const [id, selector] of Object.entries(ITEMS)) {
-    document
-      .getElementById(id)
-      .querySelectorAll(selector)
-      .forEach((item) => item.classList.add("reveal-item"));
-  }
+  if (itemObserver) armItems();
 
   if (introStarted) return;
   introStarted = true;
@@ -98,28 +98,57 @@ function typedChars(text, step) {
   return [...text].map((char, index) => h("span", { class: "typed-char", style: `--d: ${Math.round(index * step)}ms` }, char));
 }
 
+function armItems() {
+  itemObserver.disconnect();
+
+  for (const [id, selector] of Object.entries(ITEMS)) {
+    const section = document.getElementById(id);
+    const pending = section.dataset.reveal === "pending";
+
+    for (const item of section.querySelectorAll(selector)) {
+      if (item.classList.contains("is-revealed")) continue;
+      if (!pending && item.getBoundingClientRect().top < window.innerHeight) {
+        item.classList.remove("reveal-item");
+        continue;
+      }
+      item.classList.add("reveal-item");
+      itemObserver.observe(item);
+    }
+  }
+}
+
+function showItems(entries) {
+  entries
+    .filter((entry) => entry.isIntersecting)
+    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+    .forEach(({ target }, index) => {
+      itemObserver.unobserve(target);
+      showItem(target, Math.min(index, CASCADE.last));
+    });
+}
+
+function showItem(item, order) {
+  const section = item.closest("[data-reveal]");
+  reveal(section);
+
+  const wait = Math.max(0, readyAt.get(section) - performance.now());
+  item.style.setProperty("--reveal-delay", `${Math.round(wait + order * CASCADE.gap)}ms`);
+  item.classList.add("is-revealed");
+}
+
 function reveal(section) {
+  if (section.dataset.reveal !== "pending") return;
+
   const title = section.querySelector(".section-title");
   const start = title.getBoundingClientRect().bottom > 0 ? typedMs.get(section.id) : 0;
 
-  orderCascade(section.querySelectorAll(".reveal-item"));
-  section.style.setProperty("--reveal-at", `${start}ms`);
-  section.style.setProperty("--reveal-gap", `${CASCADE.gap}ms`);
+  readyAt.set(section, performance.now() + start);
   section.dataset.reveal = "running";
   decodeNodes([...title.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE), { duration: TITLE_DECODE_MS });
   waveFrom(title);
   setTimeout(() => {
     section.dataset.reveal = "done";
-  }, start + CASCADE.last * CASCADE.gap + CASCADE.duration);
-}
-
-function orderCascade(items) {
-  let order = 0;
-  for (const item of items) {
-    const above = item.getBoundingClientRect().bottom <= 0;
-    item.style.setProperty("--i", above ? 0 : Math.min(order, CASCADE.last));
-    if (!above) order += 1;
-  }
+  }, start + HEAD_MS);
 }
 
 function waveFrom(element) {
