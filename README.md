@@ -17,15 +17,17 @@ O site carrega os JSON com `fetch`, que não funciona abrindo o `index.html` dir
 
 | Quero mudar… | Arquivo |
 |---|---|
-| Nome, linha de cima, texto, lista "Experiência com" e retrato do topo, números de destaque (`metrics`, ainda não exibidos), "Sobre", contatos, frase do rodapé | `data/profile.json` |
+| Nome, linha de cima, texto, lista "Experiência com" e retrato do topo, painel "Em números" (`metrics`), "Sobre", contatos, frase do rodapé | `data/profile.json` |
 | Experiência, empresa júnior, formação, voluntariado, cursos | `data/experience.json` |
 | Competências (uma linha por categoria) e nomes dos níveis | `data/skills.json` |
 | Projetos (destaque, índice e modal) | `data/projects.json` |
-| Textos fixos da interface: menu, botões, títulos das seções, mensagens do formulário | `data/ui.json` |
+| Textos fixos da interface: menu, botões, títulos das seções, mensagens do formulário, dicas e respostas da linha de comando, registro da visita | `data/ui.json` |
+| Comandos acima dos títulos das seções (`$ git log …`, `> SELECT …`), quais itens entram em cascata e os tempos das animações de entrada | constantes no início de `js/sections/reveal.js` |
+| Comandos da linha de comando (aberta com `/` ou Ctrl/Cmd+K) | `COMMANDS` e `HELP` em `js/sections/palette.js` (descrições em `palette.help` do `data/ui.json`) |
 | Título da aba, descrição e imagem do preview de link (LinkedIn, WhatsApp) | `<head>` do `index.html` |
 | Ícone da aba | `images/favicon.svg` (a marca "D/", com as letras em Schibsted Grotesk convertidas em contorno); `images/favicon.png` (48 px) e `images/apple-touch-icon.png` (180 px) são versões em PNG dela, para navegadores sem SVG e para a tela inicial do iPhone |
 | Cores dos temas claro e escuro (e do topo, que é sempre preto) | `css/tokens.css` |
-| Fundo animado de pontos (site inteiro): espaçamento, tamanho e brilho dos pontos no topo e no resto da página, raio do cursor, tamanho, frequência e duração dos "toques", frequência, profundidade, ritmo e preferência pela borda das pulsações, que só apagam um pouco o ponto (`pulse` e `PULSE`), e a folga desenhada acima e abaixo da janela para a rolagem não alcançar a borda do desenho (`OVERSCAN`) | constantes no início de `js/core/dot-field.js` |
+| Fundo animado de pontos (site inteiro): espaçamento, tamanho e brilho dos pontos no topo e no resto da página, raio do cursor, tamanho, frequência e duração dos "toques", frequência, profundidade, ritmo e preferência pela borda das pulsações, que só apagam um pouco o ponto (`pulse` e `PULSE`), a folga desenhada acima e abaixo da janela para a rolagem não alcançar a borda do desenho (`OVERSCAN`), a onda que sai do título de cada seção (`WAVE`), o "calor" que o cursor deixa nos pontos (`HEAT`) e os pacotes que percorrem linhas e colunas (`PACKET`) | constantes no início de `js/core/dot-field.js` |
 | Visual de uma seção | `css/sections/<seção>.css` |
 | Estrutura ou comportamento de uma seção | `js/sections/<seção>.js` |
 | Layout do currículo em PDF | `cv.html`, `css/cv.css`, `js/cv.js` |
@@ -125,6 +127,8 @@ Em `data/experience.json`, dentro de `"items"`, use **Ctrl+Espaço → Nova expe
 
 Em `data/skills.json`, cada item de `"categories"` é uma linha da seção Competências (e do currículo). Uma habilidade é `{ "name": "Elixir" }`. O `level` é opcional e vira uma etiqueta ao lado do nome (hoje só os idiomas usam); quando existe, precisa ser uma das chaves de `"levels"` no topo do arquivo (`basic`, `intermediate`, `advanced`, `fluent`, `professional`, `native`). Para criar um nível novo, adicione a chave em `"levels"` com o nome em pt e en.
 
+No site, uma habilidade vira um botão sublinhado que destaca projetos quando algum projeto de `data/projects.json` tem uma tag igual ao nome dela (sem diferença de maiúsculas). Nomes com "/" valem por partes (`"gRPC / Protocol Buffers"` liga `gRPC` e `Protocol Buffers`) e nomes traduzidos usam o texto em inglês (`Microsserviços` liga a tag `Microservices`). Sem tag correspondente, a habilidade aparece como texto comum.
+
 ### Virar o semestre
 
 O semestre aparece em três textos, nos dois idiomas:
@@ -208,11 +212,14 @@ css/tokens.css        cores, fontes e medidas (tema escuro padrão e tema claro)
 css/base.css          reset, grid de 12 colunas, tipografia, links, botão, cabeçalho de seção
 css/layout.css        header, menu mobile, rodapé
 css/sections/         um arquivo por seção
+css/terminal.css      camada "terminal": comandos, animações de entrada, métricas, registro, linha de comando
 js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),
-                      links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js)
+                      links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js),
+                      eventos desta visita, só na memória da página (visit.js)
 js/sections/          um módulo por seção: setup() liga os eventos uma vez; render() monta o HTML
-                      e roda de novo quando o idioma muda
+                      e roda de novo quando o idioma muda; reveal.js (animações de entrada), visit-log.js
+                      (registro da visita) e palette.js (linha de comando) seguem o mesmo formato
 scripts/              validação do conteúdo e geração dos PDFs, usadas pelo workflow
 tools/demo/           kit que grava os vídeos de demo dos projetos (fora do site e do workflow)
 worker/               Cloudflare Worker do formulário de contato (envia pelo Resend); deploy à parte

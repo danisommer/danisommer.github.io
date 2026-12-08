@@ -3,8 +3,8 @@
   "name": "Daniel Zaki Sommer",
   "shortName": "Daniel Z. Sommer",
   "headline": {
-    "pt": "Desenvolvedor Backend · Elixir · Pix e sistemas financeiros",
-    "en": "Backend Developer · Elixir · Payments and financial systems"
+    "pt": "Backend e Dados",
+    "en": "Backend & Data"
   },
   "location": {
     "pt": "Curitiba, PR, Brasil",
@@ -15,10 +15,16 @@
     "en": "Backend developer with about 15 months of production experience as a trainee at Trio, a banking-as-a-service platform with Pix instant payments: about 900 commits across 18 Elixir repositories. 8th-semester Information Systems student at UTFPR."
   },
   "focus": [
-    { "pt": "Reporte regulatório ao Bacen", "en": "Central Bank regulatory reporting" },
     { "pt": "Conciliação de transações", "en": "Transaction reconciliation" },
-    { "pt": "Pix, MED e DICT", "en": "Pix, MED, and DICT" },
+    { "pt": "Pipelines de dados (ETL) e banco analítico", "en": "Data pipelines (ETL) and analytics database" },
+    { "pt": "Reporte regulatório ao Bacen", "en": "Central Bank regulatory reporting" },
     { "pt": "Integração de sistemas", "en": "Systems integration" }
+  ],
+  "metrics": [
+    { "value": "~900", "label": { "pt": "commits em produção", "en": "production commits" } },
+    { "value": "18", "label": { "pt": "repositórios Elixir", "en": "Elixir repositories" } },
+    { "value": "8", "label": { "pt": "serviços usando a busca que criei", "en": "services using the search I built" } },
+    { "value": "~100", "label": { "pt": "funcionários usando o backoffice", "en": "employees using the back office" } }
   ],
   "portrait": {
     "src": "images/retrato.jpg",
@@ -52,8 +58,8 @@
     ]
   },
   "footerNote": {
-    "pt": "Desenvolvedor backend com experiência em Pix, sistemas financeiros e integrações.",
-    "en": "Backend developer with experience in payments, financial systems, and integrations."
+    "pt": "Desenvolvedor backend e de dados, com experiência em Pix, sistemas financeiros e integrações.",
+    "en": "Backend and data developer with experience in payments, financial systems, and integrations."
   },
   "contacts": [
     {

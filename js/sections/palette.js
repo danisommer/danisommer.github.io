@@ -1,0 +1,240 @@
+import { h } from "../core/dom.js";
+import { label } from "../core/i18n.js";
+import { cvLink } from "../core/links.js";
+import { setTheme } from "../core/theme.js";
+import { record } from "../core/visit.js";
+import { openProjectById } from "./projects.js";
+import { clearSkillFilter, selectSkillByTag, skillTags } from "./skills.js";
+import { showVisitLog } from "./visit-log.js";
+
+const SECTIONS = ["experience", "projects", "skills", "about", "contact"];
+const THEMES = ["dark", "light"];
+const LANGUAGES = ["pt", "en"];
+const HELP = [
+  ["help", "help"],
+  ["open <section>", "open"],
+  ["open project <id>", "openProject"],
+  ["cat cv", "cat"],
+  ["ls skills [--tag=<tech>]", "ls"],
+  ["theme <dark|light>", "theme"],
+  ["lang <pt|en>", "lang"],
+  ["whoami", "whoami"],
+  ["log", "log"],
+  ["sudo …", "sudo"],
+];
+const MAX_OPTIONS = 8;
+const OUTPUT_LINES = 14;
+
+const palette = { dialog: null, input: null, options: null, output: null, matches: [], active: -1, context: null };
+
+const print = (...lines) => ({ lines });
+const fail = (line) => ({ lines: [line], error: true });
+const act = (action) => ({ action });
+
+const COMMANDS = {
+  help: () => print(...HELP.map(([usage, key]) => `${usage.padEnd(26)}${label(`palette.help.${key}`)}`)),
+  open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
+  cat: ([file = ""]) => (file === "cv" ? act(downloadCv) : fail(`cat: ${file}: No such file or directory`)),
+  ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
+  theme: ([value]) => (THEMES.includes(value) ? act(() => setTheme(value)) : fail("theme: expected dark or light")),
+  lang: ([value]) => (LANGUAGES.includes(value) ? act(() => palette.context.changeLanguage(value)) : fail("lang: expected pt or en")),
+  whoami: () => print(label("palette.whoami", { name: palette.context.content.profile.name })),
+  log: () => act(showVisitLog),
+  sudo: () => print(label("palette.sudo")),
+};
+
+/**
+ * Linha de comando aberta por "/" ou Ctrl/Cmd+K (e pela dica no cabeçalho): autocompletar com setas, Tab, Enter e
+ * Esc. Comandos em `COMMANDS`; "help" lista todos. O menu normal continua igual.
+ */
+export function setup(context) {
+  palette.context = context;
+  palette.input = h("input", {
+    type: "text",
+    class: "palette-input",
+    role: "combobox",
+    "aria-autocomplete": "list",
+    "aria-controls": "palette-options",
+    "aria-expanded": "false",
+    autocomplete: "off",
+    autocapitalize: "off",
+    spellcheck: "false",
+  });
+  palette.options = h("ul", { class: "palette-options", id: "palette-options", role: "listbox" });
+  palette.output = h("div", { class: "palette-output", role: "log" });
+  palette.dialog = h(
+    "dialog",
+    { class: "palette" },
+    h(
+      "div",
+      { class: "palette-box" },
+      h("div", { class: "palette-line" }, h("span", { class: "palette-prompt", "aria-hidden": "true" }, "$"), palette.input),
+      palette.options,
+      palette.output
+    )
+  );
+  document.body.append(palette.dialog);
+
+  palette.input.addEventListener("input", refresh);
+  palette.input.addEventListener("keydown", onInputKey);
+  palette.options.addEventListener("click", (event) => {
+    const option = event.target.closest("[role=option]");
+    if (option) run(option.textContent);
+  });
+  palette.dialog.addEventListener("click", (event) => {
+    if (event.target === palette.dialog) palette.dialog.close();
+  });
+  document.addEventListener("keydown", onGlobalKey);
+  document.querySelectorAll("[data-palette-open]").forEach((button) => button.addEventListener("click", open));
+}
+
+export function render() {
+  palette.input.setAttribute("aria-label", label("palette.input"));
+  palette.input.placeholder = label("palette.placeholder");
+}
+
+function onGlobalKey(event) {
+  const shortcut = event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey);
+  const slash = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && !isEditable(event.target);
+  if (!shortcut && !slash) return;
+  if (palette.dialog.open) {
+    if (shortcut) {
+      event.preventDefault();
+      palette.dialog.close();
+    }
+    return;
+  }
+  if (document.querySelector("dialog[open]") || document.body.classList.contains("is-locked")) return;
+  event.preventDefault();
+  open();
+}
+
+function isEditable(target) {
+  return target instanceof Element && Boolean(target.closest("input, textarea, select, [contenteditable]"));
+}
+
+function open() {
+  palette.input.value = "";
+  refresh();
+  palette.dialog.showModal();
+  palette.input.focus();
+}
+
+function onInputKey(event) {
+  const count = palette.matches.length;
+
+  switch (event.key) {
+    case "ArrowDown":
+    case "ArrowUp":
+      if (count === 0) return;
+      event.preventDefault();
+      setActive((palette.active + (event.key === "ArrowDown" ? 1 : -1) + count) % count);
+      return;
+    case "Tab":
+      if (palette.active < 0) return;
+      event.preventDefault();
+      palette.input.value = palette.matches[palette.active];
+      refresh();
+      return;
+    case "Enter":
+      event.preventDefault();
+      run(palette.active >= 0 ? palette.matches[palette.active] : palette.input.value);
+      return;
+    default:
+      return;
+  }
+}
+
+function refresh() {
+  const query = palette.input.value.trimStart().toLowerCase();
+  palette.matches = query ? candidates().filter((candidate) => candidate.toLowerCase().startsWith(query)).slice(0, MAX_OPTIONS) : [];
+  palette.options.replaceChildren(
+    ...palette.matches.map((match, index) => h("li", { role: "option", id: `palette-option-${index}`, "aria-selected": "false" }, match))
+  );
+  palette.input.setAttribute("aria-expanded", String(palette.matches.length > 0));
+  setActive(palette.matches.length > 0 ? 0 : -1);
+}
+
+function setActive(index) {
+  palette.active = index;
+  [...palette.options.children].forEach((option, position) => option.setAttribute("aria-selected", String(position === index)));
+  if (index >= 0) palette.input.setAttribute("aria-activedescendant", `palette-option-${index}`);
+  else palette.input.removeAttribute("aria-activedescendant");
+}
+
+function candidates() {
+  const ids = palette.context.content.projects.items.map((project) => project.id);
+  return [
+    "help",
+    ...SECTIONS.map((section) => `open ${section}`),
+    ...ids.map((id) => `open project ${id}`),
+    "cat cv",
+    "ls skills",
+    ...skillTags().map((tag) => `ls skills --tag=${tag}`),
+    ...THEMES.map((theme) => `theme ${theme}`),
+    ...LANGUAGES.map((language) => `lang ${language}`),
+    "whoami",
+    "log",
+  ];
+}
+
+function run(text) {
+  const line = text.trim();
+  if (!line) return;
+
+  const [name, ...args] = line.split(/\s+/);
+  const result = Object.hasOwn(COMMANDS, name) ? COMMANDS[name](args) : fail(`${name}: command not found (try help)`);
+  record("command.run", { input: `"${line}"` });
+
+  palette.input.value = "";
+  refresh();
+  if (result.action) {
+    palette.dialog.close();
+    result.action();
+    return;
+  }
+  write(`$ ${line}`, false, "palette-echo");
+  result.lines.forEach((output) => write(output, result.error));
+}
+
+function write(text, error, className = "") {
+  palette.output.append(h("p", { class: [className, error && "is-error"].filter(Boolean).join(" ") || null }, text));
+  while (palette.output.children.length > OUTPUT_LINES) palette.output.firstElementChild.remove();
+  palette.output.scrollTop = palette.output.scrollHeight;
+}
+
+function openSection(target = "") {
+  if (!SECTIONS.includes(target)) return fail(`open: no such section: ${target} (${SECTIONS.join(", ")})`);
+  return act(() => document.getElementById(target).scrollIntoView());
+}
+
+function openProject(id) {
+  if (!id) return fail("open: missing project id");
+  if (!palette.context.content.projects.items.some((project) => project.id === id)) return fail(`open: no such project: ${id}`);
+  return act(() => openProjectById(id));
+}
+
+function listSkills(option) {
+  if (!option) {
+    return act(() => {
+      clearSkillFilter();
+      document.getElementById("skills").scrollIntoView();
+    });
+  }
+
+  const tag = /^--tag=(.+)$/.exec(option)?.[1];
+  if (!tag) return fail(`ls: unrecognized option '${option}'`);
+  if (!skillTags().some((known) => known.toLowerCase() === tag.toLowerCase())) return fail(`ls: no skill matches '${tag}'`);
+  return act(() => {
+    selectSkillByTag(tag);
+    document.getElementById("skills").scrollIntoView();
+  });
+}
+
+function downloadCv() {
+  const link = cvLink(palette.context.content.profile);
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}

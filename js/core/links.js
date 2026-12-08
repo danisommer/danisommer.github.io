@@ -1,14 +1,18 @@
 import { h } from "./dom.js";
 import { getLanguage, label, t } from "./i18n.js";
+import { record } from "./visit.js";
 
 /** Link de download do currículo em PDF no idioma atual (cv/pt.pdf ou cv/en.pdf). */
 export function cvLink(profile, className) {
-  return h(
+  const language = getLanguage();
+  const link = h(
     "a",
-    { class: className, href: `cv/${getLanguage()}.pdf`, download: label("cv.fileName", { name: profile.name }) },
+    { class: className, href: `cv/${language}.pdf`, download: label("cv.fileName", { name: profile.name }) },
     label("cv.download"),
     arrow("↓")
   );
+  link.addEventListener("click", () => record("cv.download", { lang: language }));
+  return link;
 }
 
 /** Contatos marcados com "featured": topo, seção Contato e rodapé. */

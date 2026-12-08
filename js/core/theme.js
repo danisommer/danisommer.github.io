@@ -1,6 +1,10 @@
 import { savePreference } from "./storage.js";
+import { record } from "./visit.js";
 
 const STORAGE_KEY = "theme";
+const THEMES = ["dark", "light"];
+const SPREAD_MS = 560;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
  * Liga os botões [data-theme-toggle]. O tema inicial já foi aplicado pelo script do <head>:
@@ -8,17 +12,54 @@ const STORAGE_KEY = "theme";
  */
 export function initTheme() {
   for (const button of document.querySelectorAll("[data-theme-toggle]")) {
-    button.addEventListener("click", toggleTheme);
+    button.addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark", button));
   }
 
   syncToggles();
 }
 
-function toggleTheme() {
-  const next = currentTheme() === "dark" ? "light" : "dark";
+/**
+ * Aplica e salva o tema ("dark" ou "light"). Com View Transitions, o novo tema se espalha em círculo a partir de
+ * `origin` (ou do botão de tema visível); sem elas, ou com movimento reduzido, a troca é imediata.
+ */
+export function setTheme(next, origin = visibleToggle()) {
+  if (!THEMES.includes(next)) throw new Error(`Tema não suportado: ${next}`);
+  if (next === currentTheme()) return;
+
+  const apply = () => {
+    document.documentElement.dataset.theme = next;
+    syncToggles();
+  };
+
   savePreference(STORAGE_KEY, next);
-  document.documentElement.dataset.theme = next;
-  syncToggles();
+  record("theme.change", { value: next });
+  if (!document.startViewTransition || reducedMotion.matches) {
+    apply();
+    return;
+  }
+  spread(apply, origin);
+}
+
+function spread(apply, origin) {
+  const root = document.documentElement;
+  const box = origin?.getBoundingClientRect();
+  const x = box ? box.left + box.width / 2 : window.innerWidth / 2;
+  const y = box ? box.top + box.height / 2 : 0;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+  root.classList.add("is-theme-switching");
+  const transition = document.startViewTransition(apply);
+  transition.ready.then(() =>
+    root.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: SPREAD_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" }
+    )
+  );
+  transition.finished.finally(() => root.classList.remove("is-theme-switching"));
+}
+
+function visibleToggle() {
+  return [...document.querySelectorAll("[data-theme-toggle]")].find((button) => button.offsetParent !== null) ?? null;
 }
 
 function currentTheme() {

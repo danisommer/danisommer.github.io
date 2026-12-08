@@ -1,21 +1,26 @@
 import { loadContent } from "./core/content.js";
+import { decodeChanged, visibleTexts } from "./core/decode.js";
 import { initDotField } from "./core/dot-field.js";
 import { h } from "./core/dom.js";
-import { setDictionary, setLanguage, translateDocument } from "./core/i18n.js";
+import { getLanguage, setDictionary, setLanguage, translateDocument } from "./core/i18n.js";
 import { initTheme } from "./core/theme.js";
+import { record } from "./core/visit.js";
 import * as about from "./sections/about.js";
 import * as contact from "./sections/contact.js";
 import * as experience from "./sections/experience.js";
 import * as footer from "./sections/footer.js";
 import * as hero from "./sections/hero.js";
 import * as navigation from "./sections/navigation.js";
+import * as palette from "./sections/palette.js";
 import * as projects from "./sections/projects.js";
+import * as reveal from "./sections/reveal.js";
 import * as skills from "./sections/skills.js";
+import * as visitLog from "./sections/visit-log.js";
 
-const sections = [navigation, hero, experience, projects, skills, about, contact, footer];
+const sections = [navigation, hero, experience, projects, skills, about, contact, footer, visitLog, palette, reveal];
 
 initTheme();
-initDotField();
+const dotField = initDotField();
 start();
 
 async function start() {
@@ -28,13 +33,17 @@ async function start() {
   }
 
   setDictionary(content.ui);
+  record("page.load", { lang: getLanguage(), theme: document.documentElement.dataset.theme });
 
   const changeLanguage = (language) => {
+    const previous = visibleTexts();
     setLanguage(language);
+    record("lang.change", { value: language });
     renderPage(content);
+    decodeChanged(previous);
   };
 
-  sections.forEach((section) => section.setup?.({ content, changeLanguage }));
+  sections.forEach((section) => section.setup?.({ content, changeLanguage, dotField }));
   renderPage(content);
 }
 

@@ -14,7 +14,8 @@
     "now": { "pt": "Agora", "en": "Now" },
     "before": { "pt": "Antes", "en": "Previously" },
     "education": { "pt": "Formação", "en": "Education" },
-    "base": { "pt": "Base", "en": "Based in" }
+    "base": { "pt": "Base", "en": "Based in" },
+    "metrics": { "pt": "Em números", "en": "In numbers" }
   },
   "about": {
     "title": { "pt": "Sobre", "en": "About" }
@@ -32,7 +33,16 @@
     "demo": { "pt": "Demo", "en": "Demo" }
   },
   "skills": {
-    "title": { "pt": "Competências", "en": "Skills" }
+    "title": { "pt": "Competências", "en": "Skills" },
+    "hint": {
+      "pt": "Passe o mouse, foque ou toque numa tecnologia sublinhada para ver os projetos que a usam.",
+      "en": "Hover, focus, or tap an underlined technology to see the projects that use it."
+    },
+    "match": {
+      "one": { "pt": "1 projeto com {skill}:", "en": "1 project with {skill}:" },
+      "other": { "pt": "{count} projetos com {skill}:", "en": "{count} projects with {skill}:" }
+    },
+    "seeProjects": { "pt": "ver em Projetos", "en": "see in Projects" }
   },
   "experience": {
     "title": { "pt": "Experiência", "en": "Experience" },
@@ -51,6 +61,8 @@
     "details": { "pt": "Detalhes", "en": "Details" },
     "featuresIntro": { "pt": "Recursos incluem:", "en": "Features include:" },
     "close": { "pt": "Fechar detalhes do projeto", "en": "Close project details" },
+    "filter": { "pt": "Destacando: {skill}", "en": "Highlighting: {skill}" },
+    "clearFilter": { "pt": "limpar", "en": "clear" },
     "status": {
       "in-progress": { "pt": "Em andamento", "en": "In progress" }
     },
@@ -90,6 +102,36 @@
     "copyright": {
       "pt": "© {year} {name}",
       "en": "© {year} {name}"
+    }
+  },
+  "log": {
+    "label": { "pt": "Registro desta visita", "en": "Log of this visit" },
+    "note": { "pt": "só local · nada é enviado", "en": "local only · nothing is sent" },
+    "close": { "pt": "Fechar registro", "en": "Close log" }
+  },
+  "palette": {
+    "hint": { "pt": "pressione / para rodar um comando", "en": "press / to run a command" },
+    "input": { "pt": "Comando", "en": "Command" },
+    "placeholder": { "pt": "digite help e Enter", "en": "type help and press Enter" },
+    "whoami": {
+      "pt": "{name} · backend e dados. Construo os sistemas por onde os dados passam e garanto que eles batem.",
+      "en": "{name} · backend and data. I build the systems data flows through and make sure the numbers add up."
+    },
+    "sudo": {
+      "pt": "visitante não está no arquivo sudoers. Este incidente não será reportado: nada sai desta página.",
+      "en": "visitor is not in the sudoers file. This incident will not be reported: nothing leaves this page."
+    },
+    "help": {
+      "help": { "pt": "esta lista", "en": "this list" },
+      "open": { "pt": "vai até uma seção", "en": "go to a section" },
+      "openProject": { "pt": "abre os detalhes de um projeto", "en": "open a project's details" },
+      "cat": { "pt": "baixa o currículo em PDF", "en": "download the résumé (PDF)" },
+      "ls": { "pt": "competências, destacando os projetos de uma tecnologia", "en": "skills, highlighting the projects of a technology" },
+      "theme": { "pt": "troca o tema", "en": "switch the theme" },
+      "lang": { "pt": "troca o idioma", "en": "switch the language" },
+      "whoami": { "pt": "quem sou, em uma linha", "en": "who I am, in one line" },
+      "log": { "pt": "reabre o registro desta visita", "en": "reopen the log of this visit" },
+      "sudo": { "pt": "tente", "en": "try it" }
     }
   },
   "a11y": {

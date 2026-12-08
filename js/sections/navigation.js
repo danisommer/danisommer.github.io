@@ -1,4 +1,5 @@
 import { getLanguage } from "../core/i18n.js";
+import { record } from "../core/visit.js";
 
 const desktopLayout = window.matchMedia("(min-width: 993px)");
 
@@ -76,7 +77,10 @@ function setupActiveLink() {
     (entries) => {
       entries
         .filter((entry) => entry.isIntersecting)
-        .forEach((entry) => markCurrent(links, `#${entry.target.id}`));
+        .forEach((entry) => {
+          markCurrent(links, `#${entry.target.id}`);
+          record("visitor.scroll", { section: entry.target.id });
+        });
     },
     { rootMargin: "-50% 0px -50% 0px" }
   );

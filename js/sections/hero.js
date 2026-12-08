@@ -16,7 +16,33 @@ export function render({ profile, experience }) {
     cvLink(profile, "btn"),
     ...featuredContacts(profile).map((contact) => contactLink(contact, "link"))
   );
+  renderMetrics(hero.querySelector(".hero-metrics"), profile.metrics);
   hero.querySelector(".hero-facts").replaceChildren(...facts(profile, experience.items));
+}
+
+function renderMetrics(container, metrics = []) {
+  container.hidden = metrics.length === 0;
+  container.querySelector("dl").replaceChildren(...metrics.map(metric));
+}
+
+function metric({ value, label: text }) {
+  const [, approximate, count] = /^(~?)(\d+)$/.exec(value);
+
+  return h(
+    "div",
+    { class: "metric" },
+    h("dt", { class: "metric-label" }, t(text)),
+    h(
+      "dd",
+      { class: "metric-value" },
+      h("span", { class: "metric-real" }, value),
+      h("span", {
+        class: "metric-count",
+        "aria-hidden": "true",
+        style: `--metric-to: ${count}; --metric-prefix: "${approximate}"`,
+      })
+    )
+  );
 }
 
 function renderPortrait(container, portrait) {

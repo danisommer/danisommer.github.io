@@ -1,6 +1,7 @@
 import { h, icon } from "../core/dom.js";
 import { label, t } from "../core/i18n.js";
 import { arrow, externalLink } from "../core/links.js";
+import { record } from "../core/visit.js";
 
 const DEFAULT_ICON = "fas fa-code";
 const LINK_TYPES = {
@@ -10,13 +11,20 @@ const LINK_TYPES = {
   download: "projects.links.download",
 };
 const PREVIEW_VISIBLE_RATIO = 0.5;
+const MORPH_NAME = "project-media";
+const FLOAT = { offset: 24, width: 320, height: 200, edge: 16 };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 
 const state = {
   openProject: null,
   trigger: null,
   closing: false,
   preview: null,
+  dialog: null,
+  find: () => undefined,
+  filter: null,
+  onClearFilter: null,
 };
 
 const previewObserver = new IntersectionObserver(onPreviewIntersection, { threshold: [0, PREVIEW_VISIBLE_RATIO] });
@@ -24,16 +32,22 @@ const previewObserver = new IntersectionObserver(onPreviewIntersection, { thresh
 export function setup({ content }) {
   const section = document.getElementById("projects");
   const dialog = document.getElementById("project-modal");
-  const findProject = (id) => content.projects.items.find((project) => project.id === id);
+  state.dialog = dialog;
+  state.find = (id) => content.projects.items.find((project) => project.id === id);
 
   section.addEventListener("click", (event) => {
     if (event.target.closest(".project-feature-play")) {
       startPreviewOnRequest();
       return;
     }
+    if (event.target.closest(".project-filter-clear")) {
+      state.onClearFilter?.();
+      return;
+    }
     const button = event.target.closest("[data-project]");
-    if (button) openModal(dialog, findProject(button.dataset.project), button);
+    if (button) openModal(dialog, state.find(button.dataset.project), button);
   });
+  setupFloatingPreview(section);
 
   dialog.querySelector(".close-modal").addEventListener("click", () => closeModal(dialog));
   dialog.addEventListener("click", (event) => {
@@ -66,9 +80,42 @@ export function render({ projects }) {
     .querySelector(".projects-index")
     .replaceChildren(...(others.length > 0 ? [renderIndexHead(), ...others.map((project, index) => renderRow(project, index + 2))] : []));
 
+  applyFilter(section);
+
   if (state.openProject) {
     renderModal(document.getElementById("project-modal"), state.openProject);
   }
+}
+
+/**
+ * Destaca os projetos de `filter.ids` e esmaece os demais; `null` volta ao normal. Com `filter.pinned`, mostra
+ * "Destacando: {name}" com um botão que chama `onClear`.
+ */
+export function highlightProjects(filter, onClear) {
+  state.filter = filter;
+  state.onClearFilter = onClear;
+  applyFilter(document.getElementById("projects"));
+}
+
+/** Abre os detalhes do projeto pelo id; false se o id não existe. */
+export function openProjectById(id) {
+  const project = state.find(id);
+  if (!project) return false;
+  openModal(state.dialog, project, document.querySelector(`#projects button[data-project="${CSS.escape(id)}"]:not([data-play-video])`));
+  return true;
+}
+
+function applyFilter(section) {
+  const { filter } = state;
+  const status = section.querySelector(".project-filter");
+
+  section.classList.toggle("is-filtered", Boolean(filter));
+  for (const item of section.querySelectorAll("[data-id]")) {
+    item.classList.toggle("is-match", Boolean(filter?.ids.includes(item.dataset.id)));
+  }
+  if (!status) return;
+  status.hidden = !filter?.pinned;
+  status.firstElementChild.textContent = filter ? label("projects.filter", { skill: filter.name }) : "";
 }
 
 function renderFeature(project) {
@@ -76,7 +123,7 @@ function renderFeature(project) {
 
   return h(
     "article",
-    { class: "grid project-feature" },
+    { class: "grid project-feature", "data-id": project.id },
     renderFeatureMedia(project, title),
     h(
       "div",
@@ -226,15 +273,21 @@ function specRow(term, description) {
 function renderIndexHead() {
   return h(
     "div",
-    { class: "grid project-index-head", "aria-hidden": "true" },
-    h("p", { class: "label" }, label("projects.project"))
+    { class: "grid project-index-head" },
+    h("p", { class: "label", "aria-hidden": "true" }, label("projects.project")),
+    h(
+      "p",
+      { class: "label project-filter", hidden: true },
+      h("span", {}),
+      h("button", { type: "button", class: "project-filter-clear" }, label("projects.clearFilter"))
+    )
   );
 }
 
 function renderRow(project, number) {
   return h(
     "article",
-    { class: "grid project-row" },
+    { class: "grid project-row", "data-id": project.id },
     renderThumb(project),
     h(
       "div",
@@ -313,14 +366,90 @@ function playVideoButton(project, text, className) {
 function openModal(dialog, project, trigger) {
   state.openProject = project;
   state.trigger = trigger;
+  record("project.open", { id: project.id });
 
-  renderModal(dialog, project);
-  document.body.classList.add("is-locked");
-  dialog.showModal();
-  dialog.querySelector(".modal-content").scrollTop = 0;
-  syncPreview();
+  morph(mediaOf(trigger), dialog.querySelector(".modal-content"), () => {
+    renderModal(dialog, project);
+    document.body.classList.add("is-locked");
+    dialog.showModal();
+    dialog.querySelector(".modal-content").scrollTop = 0;
+    syncPreview();
+    if (trigger.hasAttribute("data-play-video")) playModalVideo(dialog);
+  });
+}
 
-  if (trigger.hasAttribute("data-play-video")) playModalVideo(dialog);
+function mediaOf(trigger) {
+  return (
+    trigger.closest(".project-row")?.querySelector(".project-row-thumb") ??
+    trigger.closest(".project-feature")?.querySelector(".project-feature-figure") ??
+    null
+  );
+}
+
+function canMorph(element) {
+  if (!element || !document.startViewTransition || reducedMotion.matches) return false;
+  const box = element.getBoundingClientRect();
+  return box.bottom > 0 && box.top < window.innerHeight;
+}
+
+function morph(from, to, update) {
+  if (!canMorph(from)) {
+    update();
+    return Promise.resolve();
+  }
+
+  from.style.viewTransitionName = MORPH_NAME;
+  const transition = document.startViewTransition(() => {
+    from.style.viewTransitionName = "";
+    update();
+    to.style.viewTransitionName = MORPH_NAME;
+  });
+  transition.finished.finally(() => {
+    to.style.viewTransitionName = "";
+  });
+  return transition.updateCallbackDone;
+}
+
+function setupFloatingPreview(section) {
+  const image = h("img", { alt: "", decoding: "async" });
+  const float = h("div", { class: "project-float", "aria-hidden": "true" }, image);
+  let current = null;
+
+  const hide = () => {
+    float.classList.remove("is-visible");
+    current = null;
+  };
+  const place = ({ clientX, clientY }) => {
+    const x = Math.min(clientX + FLOAT.offset, window.innerWidth - FLOAT.width - FLOAT.edge);
+    const below = clientY + FLOAT.offset + FLOAT.height <= window.innerHeight - FLOAT.edge;
+    const y = below ? clientY + FLOAT.offset : clientY - FLOAT.offset - FLOAT.height;
+    float.style.transform = `translate(${x}px, ${y}px)`;
+  };
+
+  document.body.append(float);
+  section.addEventListener("pointerleave", hide);
+  section.addEventListener("pointerdown", hide);
+  section.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || !finePointer.matches) return;
+    const row = event.target.closest(".project-row");
+    const still = row && stillImage(state.find(row.dataset.id));
+    if (!still) {
+      hide();
+      return;
+    }
+    if (!float.classList.contains("is-visible")) {
+      float.style.transition = "none";
+      place(event);
+      float.getBoundingClientRect();
+      float.style.transition = "";
+    }
+    if (current !== row) {
+      image.src = still;
+      current = row;
+      float.classList.add("is-visible");
+    }
+    place(event);
+  });
 }
 
 function playModalVideo(dialog) {
@@ -344,11 +473,15 @@ async function closeModal(dialog) {
   if (!dialog.open || state.closing) return;
   state.closing = true;
 
-  if (!reducedMotion.matches) {
-    await dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-in" }).finished;
+  const target = state.trigger && mediaOf(state.trigger);
+  if (canMorph(target)) {
+    await morph(dialog.querySelector(".modal-content"), target, () => dialog.close());
+  } else {
+    if (!reducedMotion.matches) {
+      await dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-in" }).finished;
+    }
+    dialog.close();
   }
-
-  dialog.close();
   state.closing = false;
 }
 
@@ -364,8 +497,9 @@ function renderModal(dialog, project) {
       h("span", {}, project.tags.join(" · "))
     ),
     ...(project.media ? [renderModalVideo(project, title)] : []),
-    project.image &&
-      h("div", { class: "project-details-img" }, h("img", { src: project.image, alt: title, decoding: "async" })),
+    ...(project.image
+      ? [h("div", { class: "project-details-img" }, h("img", { src: project.image, alt: title, decoding: "async" }))]
+      : []),
     h("div", { class: "project-details-desc" }, renderDescription(project)),
     h("div", { class: "project-details-links" }, renderLinks(project, "link", playVideoButton))
   );

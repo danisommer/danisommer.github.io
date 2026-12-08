@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="css/sections/skills.css">
     <link rel="stylesheet" href="css/sections/about.css">
     <link rel="stylesheet" href="css/sections/contact.css">
+    <link rel="stylesheet" href="css/terminal.css">
     <script type="module" src="js/main.js"></script>
 </head>
 
@@ -70,6 +71,10 @@
                 <a href="#contact" data-i18n="nav.contact"></a>
             </nav>
             <div class="header-tools">
+                <button type="button" class="palette-hint" data-palette-open data-i18n-aria-label="palette.hint" aria-keyshortcuts="/ Control+K Meta+K">
+                    <kbd aria-hidden="true">/</kbd>
+                    <span data-i18n="palette.hint"></span>
+                </button>
                 <div class="language-toggle" role="group" data-i18n-aria-label="a11y.language">
                     <button type="button" data-lang="pt" lang="pt-BR" title="Português">PT</button>
                     <span aria-hidden="true">/</span>
@@ -119,6 +124,10 @@
                         <ul></ul>
                     </div>
                     <div class="hero-actions"></div>
+                    <div class="hero-metrics" hidden>
+                        <p class="label" data-i18n="hero.metrics"></p>
+                        <dl></dl>
+                    </div>
                 </div>
                 <dl class="grid hero-facts"></dl>
             </div>
@@ -152,6 +161,7 @@
                     <h2 class="section-title" data-i18n="skills.title"></h2>
                 </header>
                 <dl class="skills-list"></dl>
+                <p class="skills-query" aria-live="polite"></p>
             </div>
         </section>
 
