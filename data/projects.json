@@ -72,6 +72,10 @@
         "en": "Image Reconstruction: Python vs Go"
       },
       "icon": "fas fa-wave-square",
+      "media": {
+        "video": "videos/cg-image-reconstruction-demo.mp4",
+        "poster": "videos/cg-image-reconstruction-poster.jpg"
+      },
       "tags": ["Go", "Python", "CGNE/CGNR", "HTTP", "Benchmark"],
       "summary": {
         "pt": "Reconstrói imagens a partir de sinais com os métodos de gradiente conjugado CGNE e CGNR, implementados em um servidor Python e em outro em Go, ambos só com a biblioteca padrão, para comparar desempenho.",
@@ -370,6 +374,10 @@
         "en": "Traveling Salesman: Simulated Annealing vs Genetic"
       },
       "image": "images/projects/tsp-metaheuristics.png",
+      "media": {
+        "video": "videos/tsp-metaheuristics-demo.mp4",
+        "poster": "videos/tsp-metaheuristics-poster.jpg"
+      },
       "tags": ["Python", "NumPy", "Matplotlib", "Metaheuristics"],
       "summary": {
         "pt": "Compara têmpera simulada e algoritmo genético no problema do caixeiro viajante, com experimentos de 20 a 100 cidades e gráficos de convergência.",

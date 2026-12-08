@@ -8,7 +8,7 @@ const STAGE_URL = pathToFileURL(join(KIT_DIR, "lib", "stage.html")).href;
 
 /** Abre o palco (stage.html) em 1280x720 e devolve a página e as colunas/linhas de cada terminal. */
 export async function openStage(config) {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ["--allow-file-access-from-files"] });
   const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error));

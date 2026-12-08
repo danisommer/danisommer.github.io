@@ -1,3 +1,6 @@
+import { copyFile, mkdir, readFile, rm } from "node:fs/promises";
+import { connect } from "node:net";
+import { basename, extname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { loadCapture, saveCapture } from "./capture.mjs";
 import { captionAt, captionTimes, posterTime } from "./captions.mjs";
@@ -10,9 +13,11 @@ import { openStage } from "./stage.mjs";
 const TYPE_DELAY_MS = 45;
 const ENTER_PAUSE_MS = 300;
 const DEFAULT_TIMEOUT_MS = 20_000;
+const PORT_POLL_MS = 100;
 const MAX_IDLE_S = 1.5;
 const END_HOLD_S = 2.5;
 const KEYS = { enter: "\r", "ctrl-c": "\x03" };
+const VIEWER_TYPES = { ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 
 /** Modo terminal: roda o cenário em terminais reais, salva a captura e renderiza o vídeo e o poster. */
 export async function recordTerminal(scenario, { renderOnly }) {
@@ -39,15 +44,17 @@ async function captureTerminal(scenario, file) {
   const events = [];
   const startedAt = performance.now();
   const now = () => (performance.now() - startedAt) / 1000;
+  const files = capturePath(scenario, "files");
+  await rm(files, { recursive: true, force: true });
   const sessions = new Map(
-    scenario.windows.map(({ id }) => [
-      id,
+    scenario.windows.filter(isTerminal).map((window) => [
+      window.id,
       new TerminalSession({
-        id,
-        cwd: dir,
+        id: window.id,
+        cwd: windowDir(dir, window),
         env,
-        ...dims[id],
-        onOutput: (data) => events.push({ t: now(), type: "output", window: id, data }),
+        ...dims[window.id],
+        onOutput: (data) => events.push({ t: now(), type: "output", window: window.id, data }),
       }),
     ])
   );
@@ -55,7 +62,7 @@ async function captureTerminal(scenario, file) {
   try {
     for (const session of sessions.values()) session.start();
     await Promise.all([...sessions.values()].map((session) => session.waitFor(PROMPT, { timeout: 10_000 })));
-    await scenario.run(createContext(sessions, events, now));
+    await scenario.run(createContext({ sessions, viewers: viewerIds(scenario), dir, files, events, now }));
   } catch (error) {
     for (const session of sessions.values()) console.error(`\n--- ${session.id} (últimas linhas)\n${session.tail()}`);
     throw new Error(`O roteiro de "${scenario.id}" parou: ${error.message}`, { cause: error });
@@ -70,16 +77,48 @@ async function captureTerminal(scenario, file) {
   return capture;
 }
 
-function createContext(sessions, events, now) {
+/** Espera um servidor aceitar conexões TCP em `port` (o log de "iniciando" pode sair antes de a porta abrir). */
+async function waitForPort(port, { host = "127.0.0.1", timeout = DEFAULT_TIMEOUT_MS } = {}) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const open = await new Promise((resolvePromise) => {
+      const socket = connect({ port, host });
+      socket.once("connect", () => {
+        socket.end();
+        resolvePromise(true);
+      });
+      socket.once("error", () => resolvePromise(false));
+    });
+    if (open) return;
+    await sleep(PORT_POLL_MS);
+  }
+  throw new Error(`A porta ${host}:${port} não abriu em ${timeout / 1000} s`);
+}
+
+function isTerminal(window) {
+  return (window.kind ?? "terminal") === "terminal";
+}
+
+/** Pasta onde o bash da janela abre: `cwd` da janela, relativo à pasta do projeto. */
+function windowDir(dir, window) {
+  return resolve(dir, window.cwd ?? ".");
+}
+
+function viewerIds(scenario) {
+  return new Set(scenario.windows.filter((window) => window.kind === "viewer").map(({ id }) => id));
+}
+
+function createContext({ sessions, viewers, dir, files, events, now }) {
   let focused = null;
+  let shown = 0;
 
   const session = (id) => {
     const found = sessions.get(id);
-    if (!found) throw new Error(`Janela "${id}" não existe no cenário`);
+    if (!found) throw new Error(`Terminal "${id}" não existe no cenário`);
     return found;
   };
   const focus = (id) => {
-    session(id);
+    if (!sessions.has(id) && !viewers.has(id)) throw new Error(`Janela "${id}" não existe no cenário`);
     if (focused === id) return;
     focused = id;
     events.push({ t: now(), type: "focus", window: id });
@@ -121,8 +160,14 @@ function createContext(sessions, events, now) {
 
   return {
     sleep,
+    /** Pausa para o público ver a tela (ex.: um gráfico no viewer); ao contrário de `sleep`, o vídeo mantém a duração inteira. */
+    async hold(ms) {
+      events.push({ t: now(), type: "hold", seconds: ms / 1000 });
+      await sleep(ms);
+    },
     checkpoint,
     waitFor,
+    waitForPort,
     caption(text) {
       events.push({ t: now(), type: "caption", text });
     },
@@ -144,28 +189,59 @@ function createContext(sessions, events, now) {
       press(id, "ctrl-c");
       await waitFor([id], PROMPT, { after: before, timeout: 10_000 });
     },
+    /**
+     * Abre na janela viewer `id` um arquivo gerado pela execução (PNG/JPG ou PDF), relativo à pasta do projeto.
+     * Opções: `page` (PDF), `fit` ("width", o padrão, ou "contain": o arquivo inteiro, centralizado),
+     * `top` (px a pular do topo, com fit "width") e `pixelated` (imagem pequena ampliada sem borrar).
+     */
+    async show(id, file, { page = 1, fit = "width", top = 0, pixelated = false } = {}) {
+      if (!viewers.has(id)) throw new Error(`Janela "${id}" não é um viewer`);
+      const source = resolve(dir, file);
+      const copy = join(files, `${++shown}-${basename(source)}`);
+      await mkdir(files, { recursive: true });
+      await copyFile(source, copy);
+      events.push({ t: now(), type: "show", window: id, file: copy, title: basename(source), page, fit, top, pixelated });
+      focus(id);
+    },
   };
 }
 
-/** Tempo do vídeo de cada evento: igual ao real, mas cada pausa sem nenhum evento fica com no máximo `maxIdle` s. */
+/**
+ * Tempo do vídeo de cada evento: igual ao real, mas cada pausa sem nenhum evento fica com no máximo `maxIdle` s,
+ * exceto o trecho coberto por um `hold`, que fica inteiro.
+ */
 function buildTimeline(captured, maxIdle) {
   const sorted = [...captured].sort((a, b) => a.t - b.t);
   let previous = 0;
   let videoTime = 0;
+  let holdUntil = 0;
   const events = sorted.map((event) => {
-    videoTime += Math.min(event.t - previous, maxIdle);
+    const gap = event.t - previous;
+    const held = Math.min(Math.max(holdUntil - previous, 0), gap);
+    videoTime += held + Math.min(gap - held, maxIdle);
     previous = event.t;
+    if (event.type === "hold") holdUntil = Math.max(holdUntil, event.t + event.seconds);
     return { ...event, vt: videoTime };
   });
-  return { events, end: videoTime + END_HOLD_S };
+  const tail = Math.max(holdUntil - previous, 0);
+  return { events, end: videoTime + Math.max(tail, END_HOLD_S) };
 }
 
 function stageConfig(scenario, dir) {
-  const path = tildePath(dir);
+  const titled = (window) => ({ ...window, title: `${window.title} · ${tildePath(windowDir(dir, window))}` });
   return {
     captionVariant: "band",
-    windows: scenario.windows.map((window) => ({ ...window, title: `${window.title} · ${path}` })),
+    windows: scenario.windows.map((window) => (isTerminal(window) ? titled(window) : window)),
   };
+}
+
+async function viewerFile({ file, title, page, fit, top, pixelated }) {
+  const extension = extname(file).toLowerCase();
+  if (!Object.hasOwn(VIEWER_TYPES, extension)) {
+    throw new Error(`O viewer não abre "${extension}" (${file}); use ${Object.keys(VIEWER_TYPES).join(", ")}`);
+  }
+  const data = (await readFile(file)).toString("base64");
+  return { title, type: VIEWER_TYPES[extension], data, page, fit, top, pixelated };
 }
 
 async function renderTerminal(scenario, capture, timeline, output) {
@@ -188,18 +264,21 @@ async function renderTerminal(scenario, capture, timeline, output) {
     for (let index = 0; index <= totalFrames; index++) {
       const time = index / FPS;
       const writes = new Map();
+      const shows = [];
       let focus;
       while (next < timeline.events.length && timeline.events[next].vt <= time) {
         const event = timeline.events[next++];
         if (event.type === "output") writes.set(event.window, (writes.get(event.window) ?? "") + event.data);
         if (event.type === "focus") focus = event.window;
+        if (event.type === "show") shows.push([event.window, await viewerFile(event)]);
       }
 
       const caption = captionAt(captions, time);
       const captionChanged = caption.text !== shownCaption?.text || caption.opacity !== shownCaption?.opacity;
-      if (frame === null || writes.size > 0 || focus !== undefined || captionChanged) {
+      if (frame === null || writes.size > 0 || shows.length > 0 || focus !== undefined || captionChanged) {
         await stage.page.evaluate((update) => window.stage.apply(update), {
           writes: [...writes],
+          shows,
           focus,
           caption: captionChanged ? caption : undefined,
         });

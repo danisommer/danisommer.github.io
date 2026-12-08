@@ -102,6 +102,29 @@ body.is-transparent {
     padding: 8px 12px;
 }
 
+.window[hidden] {
+    display: none;
+}
+
+.viewer {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--window);
+}
+
+.viewer > * {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+}
+
+.viewer > img.is-pixelated {
+    image-rendering: pixelated;
+}
+
 .screen .xterm-viewport {
     overflow: hidden !important;
     background-color: var(--window) !important;

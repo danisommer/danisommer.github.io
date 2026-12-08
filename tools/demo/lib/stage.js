@@ -26,25 +26,32 @@ window.stage = (() => {
     brightWhite: "#ffffff",
   };
   const TERMINAL_LINE_HEIGHT = 1.06;
+  const WINDOW_KINDS = { terminal: createTerminalWindow, viewer: createViewerWindow };
 
-  const terminals = new Map();
+  const windows = new Map();
   let caption = null;
 
-  async function setup({ windows = [], frame = null, captionVariant = "band", transparent = false }) {
+  async function setup({ windows: configs = [], frame = null, captionVariant = "band", transparent = false }) {
     await loadFonts();
     document.body.classList.toggle("is-transparent", transparent);
     if (frame) document.body.append(createFrame(frame));
-    for (const config of windows) terminals.set(config.id, createTerminalWindow(config));
+    for (const config of configs) {
+      const create = WINDOW_KINDS[config.kind ?? "terminal"];
+      if (!create) throw new Error(`Janela "${config.id}": kind "${config.kind}" não existe (use terminal ou viewer)`);
+      windows.set(config.id, create(config));
+    }
 
     caption = element("div", `caption caption--${captionVariant}`);
     caption.hidden = true;
     document.body.append(caption);
 
     return Object.fromEntries(
-      [...terminals].map(([id, { term, fit }]) => {
-        fit.fit();
-        return [id, { cols: term.cols, rows: term.rows }];
-      })
+      [...windows]
+        .filter(([, entry]) => entry.term)
+        .map(([id, { term, fit }]) => {
+          fit.fit();
+          return [id, { cols: term.cols, rows: term.rows }];
+        })
     );
   }
 
@@ -85,6 +92,72 @@ window.stage = (() => {
     return { id, root, term, fit };
   }
 
+  function createViewerWindow({ id, title, rect }) {
+    const root = createWindowShell("window", title, rect);
+    const view = element("div", "viewer");
+    root.append(view);
+    root.hidden = true;
+    document.body.append(root);
+    return { id, root, view };
+  }
+
+  const FITS = {
+    width: (box, size, top) => ({ scale: 1, x: 0, y: -top }),
+    contain: (box, size) => {
+      const scale = Math.min(1, box.height / size.height);
+      return { scale, x: (box.width - size.width * scale) / 2, y: (box.height - size.height * scale) / 2 };
+    },
+  };
+
+  /**
+   * Mostra um arquivo real numa janela viewer: imagem ou uma página de PDF.
+   * `fit: "width"` ocupa a largura da janela a partir de `top` px; `fit: "contain"` mostra o arquivo inteiro, centralizado.
+   */
+  async function show(id, { title, type, data, page = 1, top = 0, fit = "width", pixelated = false }) {
+    const entry = windowFor(id);
+    if (!entry.view) throw new Error(`Janela "${id}" não é um viewer`);
+    const place = FITS[fit];
+    if (!place) throw new Error(`fit "${fit}" não existe (use ${Object.keys(FITS).join(" ou ")})`);
+    entry.root.querySelector(".title").textContent = title ?? "";
+    entry.root.hidden = false;
+    const box = { width: entry.view.clientWidth, height: entry.view.clientHeight };
+    const content =
+      type === "application/pdf" ? await renderPdfPage(data, page, box.width) : await loadImage(type, data, box.width);
+    const { scale, x, y } = place(box, content.size, top);
+    content.node.classList.toggle("is-pixelated", pixelated);
+    content.node.style.width = `${content.size.width * scale}px`;
+    content.node.style.transform = `translate(${x}px, ${y}px)`;
+    entry.view.replaceChildren(content.node);
+  }
+
+  async function renderPdfPage(base64, pageNumber, width) {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const pdf = await pdfjsLib.getDocument({
+      data: bytes,
+      isEvalSupported: false,
+      useSystemFonts: false,
+      standardFontDataUrl: new URL("../node_modules/pdfjs-dist/standard_fonts/", document.baseURI).href,
+    }).promise;
+    try {
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+      const canvas = element("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      return { node: canvas, size: { width: canvas.width, height: canvas.height } };
+    } finally {
+      await pdf.destroy();
+    }
+  }
+
+  async function loadImage(type, base64, width) {
+    const image = element("img");
+    image.src = `data:${type};base64,${base64}`;
+    await image.decode();
+    return { node: image, size: { width, height: (image.naturalHeight * width) / image.naturalWidth } };
+  }
+
   function createFrame({ rect, title }) {
     return createWindowShell("window window--frame", title, rect);
   }
@@ -102,24 +175,32 @@ window.stage = (() => {
     return root;
   }
 
-  /** Aplica um quadro: texto novo de cada terminal, janela ativa e legenda; resolve depois de desenhar. */
-  async function apply({ writes = [], focus, caption: captionState }) {
+  /** Aplica um quadro: texto novo de cada terminal, arquivos dos viewers, janela ativa e legenda; resolve depois de desenhar. */
+  async function apply({ writes = [], shows = [], focus, caption: captionState }) {
     await Promise.all(writes.map(([id, data]) => new Promise((done) => terminalFor(id).term.write(data, done))));
+    for (const [id, file] of shows) await show(id, file);
     if (focus !== undefined) setFocus(focus);
     if (captionState !== undefined) setCaption(captionState);
     await nextPaint();
   }
 
+  function windowFor(id) {
+    const entry = windows.get(id);
+    if (!entry) throw new Error(`Janela "${id}" não existe no palco`);
+    return entry;
+  }
+
   function terminalFor(id) {
-    const terminal = terminals.get(id);
-    if (!terminal) throw new Error(`Janela "${id}" não existe no palco`);
-    return terminal;
+    const entry = windowFor(id);
+    if (!entry.term) throw new Error(`Janela "${id}" não é um terminal`);
+    return entry;
   }
 
   function setFocus(focusedId) {
-    for (const [id, { root, term }] of terminals) {
+    for (const [id, { root, term }] of windows) {
       const active = id === focusedId;
       root.classList.toggle("is-active", active);
+      if (!term) continue;
       term.options.cursorInactiveStyle = active ? "block" : "none";
       term.refresh(0, term.rows - 1);
     }
