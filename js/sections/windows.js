@@ -3,7 +3,7 @@ import { COMMANDS } from "./reveal.js";
 
 const SESSION = "portfolio";
 const PROMPT_PROCESS = { $: null, ">": "psql" };
-const DEPTH = { scale: 0.05, fade: 0.7, stoppedAt: 0.12, jobGap: 18 };
+const DEPTH = { fade: 0.7, stoppedAt: 0.12, jobGap: 18 };
 const STATE_LABEL = { running: "running", stopped: "stopped", behind: "stopped" };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -14,8 +14,8 @@ let active = false;
 
 /**
  * Seções como janelas de terminal empilhadas: cada uma fica presa ao chegar ao fim e a seguinte, opaca, sobe por
- * cima; a de baixo recua, esmaece e mostra a linha de job suspenso do shell, e volta à frente quando se rola para
- * cima. Seções totalmente encobertas voltam ao fluxo normal. Com movimento reduzido, nada disso é ativado.
+ * cima; a de baixo esmaece e mostra a linha de job suspenso do shell, e volta à frente quando se rola para cima.
+ * Seções totalmente encobertas voltam ao fluxo normal. Com movimento reduzido, nada disso é ativado.
  */
 export function setup() {
   if (reducedMotion.matches) return;
@@ -123,14 +123,12 @@ function update() {
 
   windows.forEach((win, index) => {
     const covered = coverage(tops[index + 1] ?? Infinity);
-    const scale = 1 - covered * DEPTH.scale;
     const opacity = covered > 0 ? (1 - covered * DEPTH.fade).toFixed(3) : "";
 
     win.faded.forEach((element) => {
       element.style.opacity = opacity;
     });
-    if (win.job) win.job.style.transform = `translateY(${(Math.max(0, -tops[index]) + top + DEPTH.jobGap) / scale}px)`;
-    win.section.style.transform = covered > 0 ? `scale(${scale.toFixed(4)})` : "";
+    if (win.job) win.job.style.transform = `translateY(${Math.max(0, -tops[index]) + top + DEPTH.jobGap}px)`;
   });
 }
 
@@ -163,7 +161,6 @@ function disable() {
   document.documentElement.classList.remove("has-windows");
   for (const { section, job, faded } of windows) {
     section.removeAttribute("data-window");
-    section.style.removeProperty("transform");
     job?.style.removeProperty("transform");
     faded.forEach((element) => element.style.removeProperty("opacity"));
   }

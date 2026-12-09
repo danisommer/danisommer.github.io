@@ -2,7 +2,6 @@
     position: sticky;
     top: var(--window-stick, 0px);
     background-color: var(--color-bg);
-    transform-origin: 50% 0;
 }
 
 .has-windows main > section[id][data-window="behind"] {
@@ -113,7 +112,6 @@
     .has-windows main > section[id] {
         position: static;
         box-shadow: none;
-        transform: none !important;
     }
 
     .has-windows main > section[id] > :is(.wrap, .window-bar) {

@@ -213,7 +213,6 @@ function createLayer(element) {
     left: 0,
     top: 0,
     height: 0,
-    scale: 1,
     live: { top: 0, bottom: 0 },
     draw: null,
     drops: [],
@@ -237,8 +236,7 @@ function resetLayer(layer) {
 
 function frameOf(element) {
   const box = element.getBoundingClientRect();
-  const height = element.offsetHeight;
-  return { left: box.left, top: box.top, height, scale: height > 0 ? box.height / height : 1 };
+  return { left: box.left, top: box.top, height: box.height };
 }
 
 function layerAt(layers, y) {
@@ -250,11 +248,11 @@ function layerAt(layers, y) {
 }
 
 function localX(layer, x) {
-  return (x - layer.left) / layer.scale;
+  return x - layer.left;
 }
 
 function localY(layer, y) {
-  return (y - layer.top) / layer.scale;
+  return y - layer.top;
 }
 
 function measure(field) {
@@ -264,7 +262,7 @@ function measure(field) {
     const layer = field.layers[index];
     Object.assign(layer, frameOf(layer.element));
 
-    const boxBottom = layer.top + layer.height * layer.scale;
+    const boxBottom = layer.top + layer.height;
     const top = Math.max(layer.top, field.top);
     const bottom = Math.min(boxBottom, cover);
     const drawTop = Math.max(layer.top, top - field.margin);
@@ -325,11 +323,11 @@ function stepLayer(field, layer, now, frames, scroll) {
   for (const drop of field.clicks) {
     const y = drop.y - scroll;
     if (atApex(drop) && inside(y, layer.live) && happens(DROP.pulse.rate, frames)) {
-      addPulse(field, layer, localX(layer, drop.x), localY(layer, y), drop.radius / layer.scale, DROP.pulse, now);
+      addPulse(field, layer, localX(layer, drop.x), localY(layer, y), drop.radius, DROP.pulse, now);
     }
   }
   if (cursor.strength >= PULSE.apex && inside(cursor.y, layer.live) && happens(CURSOR.pulse.rate, frames)) {
-    addPulse(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), CURSOR.radius / layer.scale, CURSOR.pulse, now);
+    addPulse(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), CURSOR.radius, CURSOR.pulse, now);
   }
   updatePulses(layer.pulses, now);
 
@@ -353,15 +351,14 @@ function rowsWithin(top, bottom) {
 }
 
 function addHeat(field, layer, x, y, amount, now) {
-  const radius = HEAT.radius / layer.scale;
-  const reach = Math.ceil(radius / SPACING);
+  const reach = Math.ceil(HEAT.radius / SPACING);
   const centerColumn = Math.round((x - field.offsetX) / SPACING);
   const centerRow = Math.round((y - SPACING / 2) / SPACING);
   const [firstRow, lastRow] = rowsWithin(localY(layer, layer.live.top), localY(layer, layer.live.bottom));
 
   for (let row = Math.max(firstRow, centerRow - reach); row <= Math.min(lastRow, centerRow + reach); row += 1) {
     for (let column = Math.max(0, centerColumn - reach); column <= Math.min(field.columns - 1, centerColumn + reach); column += 1) {
-      const weight = falloff(field.offsetX + column * SPACING, row * SPACING + SPACING / 2, x, y, radius);
+      const weight = falloff(field.offsetX + column * SPACING, row * SPACING + SPACING / 2, x, y, HEAT.radius);
       if (weight === 0) continue;
       const key = row * field.columns + column;
       layer.heat.set(key, { value: Math.min(HEAT.max, heatAt(layer.heat, key, now) + amount * weight), at: now });
@@ -500,7 +497,8 @@ function allocate(field, layer) {
   const { canvas, context } = layer;
   canvas.width = Math.round(field.width * field.ratio);
   canvas.height = Math.round(field.canvasHeight * field.ratio);
-  canvas.style.height = `${field.canvasHeight}px`;
+  canvas.style.width = `${canvas.width / field.ratio}px`;
+  canvas.style.height = `${canvas.height / field.ratio}px`;
   context.setTransform(field.ratio, 0, 0, field.ratio, 0, 0);
   layer.allocated = true;
   layer.canvasTop = null;
@@ -546,7 +544,8 @@ function paint(field) {
 function drawLayer(field, layer, scroll) {
   const { context, look, canvasTop, pulses, heat, lit } = layer;
   const { size, alpha } = look;
-  const { columns, offsetX, width, canvasHeight, now } = field;
+  const { columns, offsetX, width, canvasHeight, now, ratio } = field;
+  const snap = (value) => Math.round(value * ratio) / ratio;
   const from = Math.max(localY(layer, layer.draw.top), canvasTop);
   const to = Math.min(localY(layer, layer.draw.bottom), canvasTop + canvasHeight);
   const [firstRow, lastRow] = rowsWithin(from - SPACING / 2, to + SPACING / 2);
@@ -556,14 +555,15 @@ function drawLayer(field, layer, scroll) {
 
   for (let row = firstRow; row <= lastRow; row += 1) {
     const y = row * SPACING + SPACING / 2;
-    const screenY = layer.top + y * layer.scale;
+    const screenY = layer.top + y;
+    const drawY = snap(y - canvasTop);
 
     for (let column = 0; column < columns; column += 1) {
       const x = offsetX + column * SPACING;
       const key = row * columns + column;
       const dim = pulses.get(key)?.dim ?? 0;
       const glow =
-        sharedGlow(field, layer.left + x * layer.scale, screenY, scroll) +
+        sharedGlow(field, layer.left + x, screenY, scroll) +
         ownGlow(layer, x, y, now) +
         heatAt(heat, key, now) +
         (lit.get(key) ?? 0);
@@ -571,7 +571,7 @@ function drawLayer(field, layer, scroll) {
 
       context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
       context.beginPath();
-      context.arc(x, y - canvasTop, (size[0] + (size[1] - size[0]) * level) / 2, 0, Math.PI * 2);
+      context.arc(snap(x), drawY, (size[0] + (size[1] - size[0]) * level) / 2, 0, Math.PI * 2);
       context.fill();
     }
   }
