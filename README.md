@@ -55,7 +55,7 @@ Cada JSON aponta para um schema em `data/schemas/` (linha `"$schema"` no topo). 
 
 1. Em `data/projects.json`, dentro de `"items"`, coloque o cursor na posição de relevância do projeto (mais relevantes no topo) e use **Ctrl+Espaço → Novo projeto**.
 2. `"links"` aceita `"github"`, `"demo"`, `"video"` (vídeo hospedado fora do site, ex.: YouTube) e `"download"` (executável ou release para baixar). Os que existirem aparecem no índice, no destaque, no modal e no currículo, sempre nessa ordem, qualquer que seja a ordem no JSON.
-3. Se tiver uma imagem real do projeto (diagrama ou tela), salve em `images/projects/` e aponte em `"image"`. Ela aparece inteira no destaque e no modal, e recortada (pelo centro) na miniatura do índice, que tem a altura do texto ao lado. A imagem fixa do destaque e da miniatura segue esta ordem:
+3. Se tiver uma imagem real do projeto (diagrama ou tela), salve em `images/projects/` (de preferência em WebP, que costuma sair com metade do tamanho de um JPG ou PNG) e aponte em `"image"`. Ela aparece inteira no destaque e no modal, e recortada (pelo centro) na miniatura do índice, que tem a altura do texto ao lado. A imagem fixa do destaque e da miniatura segue esta ordem:
    1. `"image"`;
    2. sem ela, o `"poster"` de `"media"` (item 4), um quadro do vídeo;
    3. sem os dois, o ícone de `"icon"`, uma classe do [Font Awesome 6 free](https://fontawesome.com/search?ic=free), ex.: `"fas fa-music"` (padrão: `"fas fa-code"`).
@@ -63,14 +63,14 @@ Cada JSON aponta para um schema em `data/schemas/` (linha `"$schema"` no topo). 
    No destaque, o `"preview"` de `"media"` vem antes de todos eles. O modal não usa o poster como imagem: ele já aparece no próprio vídeo, e a `"image"`, se houver, vem abaixo.
 4. Para um vídeo hospedado no próprio site, salve os arquivos em `videos/` e preencha `"media"` (no lugar de `links.video`; o validador acusa os dois juntos):
    - `"video"`: o vídeo completo. Aparece no topo do modal, com controles, e só é baixado quando o visitante dá play. O "Vídeo" do destaque, do índice e do modal vira um botão que abre o modal já tocando, a miniatura do índice ganha um ícone de play e o currículo mostra o link "Vídeo" com o endereço completo (`https://danisommer.github.io/videos/...`).
-   - `"poster"`: imagem mostrada antes do vídeo carregar (um quadro do vídeo, em JPG). Sem `"image"`, também é a miniatura do índice e a imagem do destaque (item 3).
+   - `"poster"`: imagem mostrada antes do vídeo carregar (um quadro do vídeo, em WebP). Sem `"image"`, também é a miniatura do índice e a imagem do destaque (item 3).
    - `"preview"` (opcional, só vale para o projeto em destaque): trecho curto e sem som que toca em loop no lugar da imagem enquanto pelo menos metade dele está na tela. Com "reduzir movimento" ativado no sistema, fica parado no poster com um botão de play. Clicar no vídeo abre o modal tocando o vídeo completo.
 
    Para gravar o vídeo e o poster, use o kit da próxima receita. Se for montar à mão, use H.264 com `yuv420p` e `-movflags +faststart` (o vídeo começa a tocar antes de baixar inteiro). Ex.: prévia de 8 a 10 s, sem som, em 960x540, e poster em 1280x720 de um quadro do vídeo:
 
    ```bash
    ffmpeg -ss 20 -t 9 -i videos/projeto-demo.mp4 -an -vf scale=960:540,format=yuv420p -c:v libx264 -crf 28 -preset veryslow -movflags +faststart videos/projeto-preview.mp4
-   ffmpeg -ss 25 -i videos/projeto-demo.mp4 -frames:v 1 -vf scale=1280:720 -q:v 3 videos/projeto-poster.jpg
+   ffmpeg -ss 25 -i videos/projeto-demo.mp4 -frames:v 1 -vf scale=1280:720 -c:v libwebp -quality 82 videos/projeto-poster.webp
    ```
 
 `image`, `icon`, `media`, `details` e `status` são opcionais. Sem `details`, o modal mostra o resumo; `"status": "in-progress"` exibe "Em andamento" no destaque, ao lado do número no índice e no modal.
@@ -96,7 +96,7 @@ node tools/demo/demo.mjs tools/demo/scenarios/<projeto>.mjs --render-only   # re
 
 O kit clona o `"repo"` do cenário em `~/demos/<repositório>` (outra pasta: variável `DEMO_WORK`), roda o `"setup"` (instalar dependências; escreva-o para poder rodar de novo sem estragar nada) e o `"reset"` antes de cada gravação e o `"cleanup"` no fim, mesmo se der erro. A captura bruta fica em `~/demos/.captures/<id>.*`; com `--render-only`, dá para ajustar o visual (`tools/demo/lib/stage.css`), o ritmo (`maxIdle`) ou o poster sem rodar o projeto de novo; mudar legendas ou passos do roteiro exige gravar outra vez. Se um passo esperado não acontece (o texto não aparece, a janela não abre), a gravação para com erro e mostra as últimas linhas de cada janela, em vez de seguir com um vídeo incompleto.
 
-**Saída** (o kit confere e avisa no fim): MP4 H.264 1280x720, 30 fps, sem som, `yuv420p`, `+faststart`; poster JPG 1280x720. Mire em 20 a 70 s e menos de 3 MB. Os arquivos vão em `videos/<projeto>-demo.mp4` e `videos/<projeto>-poster.jpg`; depois preencha `"media"` no `projects.json` (receita anterior, item 4).
+**Saída** (o kit confere e avisa no fim): MP4 H.264 1280x720, 30 fps, sem som, `yuv420p`, `+faststart`; poster WebP 1280x720 (ou JPG, se o `output.poster` do cenário terminar em `.jpg`). Mire em 20 a 70 s e menos de 3 MB. Os arquivos vão em `videos/<projeto>-demo.mp4` e `videos/<projeto>-poster.webp`; depois preencha `"media"` no `projects.json` (receita anterior, item 4).
 
 Todo cenário exporta um objeto com estes campos comuns:
 

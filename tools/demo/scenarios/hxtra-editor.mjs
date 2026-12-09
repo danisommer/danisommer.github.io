@@ -25,7 +25,7 @@ export default {
   launch: ': "${HXTRA_EDITOR:?aponte HXTRA_EDITOR para o hxtra-editor.exe compilado}" && "$HXTRA_EDITOR" --demo',
   cleanup: [`powershell.exe -NoProfile -Command "Get-Process hxtra-editor -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq '${TITLE}' | Stop-Process"`],
   window: TITLE,
-  output: { video: "videos/hxtra-editor-demo.mp4", poster: "videos/hxtra-editor-poster.jpg" },
+  output: { video: "videos/hxtra-editor-demo.mp4", poster: "videos/hxtra-editor-poster.webp" },
   poster: { caption: 2 },
 
   async prepare({ sleep }) {

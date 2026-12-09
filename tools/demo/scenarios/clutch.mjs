@@ -20,7 +20,7 @@ export default {
   launch: ': "${CLUTCH_EXE:?aponte CLUTCH_EXE para o clutch.exe compilado}" && "$CLUTCH_EXE" --demo',
   cleanup: [`powershell.exe -NoProfile -Command "Get-Process clutch -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq '${TITLE}' | Stop-Process"`],
   window: TITLE,
-  output: { video: "videos/clutch-demo.mp4", poster: "videos/clutch-poster.jpg" },
+  output: { video: "videos/clutch-demo.mp4", poster: "videos/clutch-poster.webp" },
   poster: { caption: 2 },
 
   async prepare({ sleep }) {

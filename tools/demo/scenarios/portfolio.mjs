@@ -23,7 +23,7 @@ export default {
   mode: "browser",
   serve: { root: "." },
   context: { colorScheme: "dark" },
-  output: { video: "videos/portfolio-demo.mp4", poster: "videos/portfolio-poster.jpg" },
+  output: { video: "videos/portfolio-demo.mp4", poster: "videos/portfolio-poster.webp" },
   poster: { caption: 3 },
 
   async run({ page, url, begin, caption, click, move, sleep }) {

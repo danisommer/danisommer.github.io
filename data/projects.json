@@ -8,7 +8,7 @@
       "media": {
         "video": "videos/hxtra-editor-demo.mp4",
         "preview": "videos/hxtra-editor-preview.mp4",
-        "poster": "videos/hxtra-editor-poster.jpg"
+        "poster": "videos/hxtra-editor-poster.webp"
       },
       "status": "in-progress",
       "tags": ["Rust", "USB (nusb)", "MessagePack", "egui", "Pyodide"],
@@ -63,7 +63,7 @@
       "media": {
         "video": "videos/clutch-demo.mp4",
         "preview": "videos/clutch-preview.mp4",
-        "poster": "videos/clutch-poster.jpg"
+        "poster": "videos/clutch-poster.webp"
       },
       "status": "in-progress",
       "tags": ["Rust", "egui", "Win32 API", "GitHub Actions", "Inno Setup"],
@@ -116,12 +116,12 @@
       "id": "compass-plus",
       "cv": 3,
       "title": "Compass+",
-      "image": "images/projects/compass-plus.png",
+      "image": "images/projects/compass-plus.webp",
       "status": "in-progress",
       "media": {
         "video": "videos/compass-plus-demo.mp4",
         "preview": "videos/compass-plus-preview.mp4",
-        "poster": "videos/compass-plus-poster.jpg"
+        "poster": "videos/compass-plus-poster.webp"
       },
       "tags": ["TypeScript", "Vite", "PDF.js", "GitHub Actions"],
       "summary": {
@@ -172,11 +172,11 @@
         "pt": "E-commerce Orientado a Eventos",
         "en": "Event-Driven E-commerce"
       },
-      "image": "images/projects/event-driven-ecommerce.png",
+      "image": "images/projects/event-driven-ecommerce.webp",
       "media": {
         "video": "videos/ecommerce-demo.mp4",
         "preview": "videos/ecommerce-preview.mp4",
-        "poster": "videos/ecommerce-poster.jpg"
+        "poster": "videos/ecommerce-poster.webp"
       },
       "status": "in-progress",
       "tags": ["Go", "RabbitMQ", "Microservices", "SSE", "SQLite", "RSA"],
@@ -238,7 +238,7 @@
       "media": {
         "video": "videos/replication-demo.mp4",
         "preview": "videos/replication-preview.mp4",
-        "poster": "videos/replication-poster.jpg"
+        "poster": "videos/replication-poster.webp"
       },
       "tags": ["Python", "gRPC", "Protocol Buffers", "Raft", "Multithreading"],
       "summary": {
@@ -296,7 +296,7 @@
       "media": {
         "video": "videos/cg-image-reconstruction-demo.mp4",
         "preview": "videos/cg-image-reconstruction-preview.mp4",
-        "poster": "videos/cg-image-reconstruction-poster.jpg"
+        "poster": "videos/cg-image-reconstruction-poster.webp"
       },
       "tags": ["Go", "Python", "CGNE/CGNR", "HTTP", "Benchmark"],
       "summary": {
@@ -342,7 +342,7 @@
       "media": {
         "video": "videos/knights-quest-demo.mp4",
         "preview": "videos/knights-quest-preview.mp4",
-        "poster": "videos/knights-quest-poster.jpg"
+        "poster": "videos/knights-quest-poster.webp"
       },
       "tags": ["C++", "SFML", "OOP", "CMake"],
       "summary": {
@@ -396,7 +396,7 @@
       "media": {
         "video": "videos/grafo-quest-demo.mp4",
         "preview": "videos/grafo-quest-preview.mp4",
-        "poster": "videos/grafo-quest-poster.jpg"
+        "poster": "videos/grafo-quest-poster.webp"
       },
       "tags": ["React", "D3.js", "Tailwind CSS", "Zustand", "Framer Motion"],
       "summary": {
@@ -442,7 +442,7 @@
       "media": {
         "video": "videos/portfolio-demo.mp4",
         "preview": "videos/portfolio-preview.mp4",
-        "poster": "videos/portfolio-poster.jpg"
+        "poster": "videos/portfolio-poster.webp"
       },
       "tags": ["JavaScript", "JSON Schema", "Ajv", "GitHub Actions", "Cloudflare Workers", "Resend"],
       "summary": {
@@ -491,7 +491,7 @@
       "media": {
         "video": "videos/text-to-sql-demo.mp4",
         "preview": "videos/text-to-sql-preview.mp4",
-        "poster": "videos/text-to-sql-poster.jpg"
+        "poster": "videos/text-to-sql-poster.webp"
       },
       "tags": ["Python", "Llama 3.2", "Transformers", "MySQL", "PostgreSQL"],
       "summary": {
@@ -536,11 +536,11 @@
         "pt": "Caixeiro Viajante: Têmpera Simulada × Genético",
         "en": "Traveling Salesman: Simulated Annealing vs Genetic"
       },
-      "image": "images/projects/tsp-metaheuristics.png",
+      "image": "images/projects/tsp-metaheuristics.webp",
       "media": {
         "video": "videos/tsp-metaheuristics-demo.mp4",
         "preview": "videos/tsp-metaheuristics-preview.mp4",
-        "poster": "videos/tsp-metaheuristics-poster.jpg"
+        "poster": "videos/tsp-metaheuristics-poster.webp"
       },
       "tags": ["Python", "NumPy", "Matplotlib", "Metaheuristics"],
       "summary": {
@@ -585,7 +585,7 @@
       "media": {
         "video": "videos/tcp-chat-demo.mp4",
         "preview": "videos/tcp-chat-preview.mp4",
-        "poster": "videos/tcp-chat-poster.jpg"
+        "poster": "videos/tcp-chat-poster.webp"
       },
       "tags": ["Python", "TCP", "Sockets", "Multithreading", "HTTP"],
       "summary": {
@@ -634,7 +634,7 @@
       "media": {
         "video": "videos/udp-transfer-demo.mp4",
         "preview": "videos/udp-transfer-preview.mp4",
-        "poster": "videos/udp-transfer-poster.jpg"
+        "poster": "videos/udp-transfer-poster.webp"
       },
       "tags": ["Python", "UDP", "Sockets", "RDT", "CRC32"],
       "summary": {
@@ -679,11 +679,11 @@
         "pt": "Monitor de Sistema em Tempo Real",
         "en": "Real-Time System Monitor"
       },
-      "image": "images/projects/dashboard-app.jpg",
+      "image": "images/projects/dashboard-app.webp",
       "media": {
         "video": "videos/system-monitor-dashboard-demo.mp4",
         "preview": "videos/system-monitor-dashboard-preview.mp4",
-        "poster": "videos/system-monitor-dashboard-poster.jpg"
+        "poster": "videos/system-monitor-dashboard-poster.webp"
       },
       "tags": ["Python", "C++", "Tkinter", "Matplotlib", "Linux"],
       "summary": {
@@ -724,11 +724,11 @@
         "pt": "Metrônomo Progressivo",
         "en": "Progressive Metronome"
       },
-      "image": "images/projects/smart-metronome.png",
+      "image": "images/projects/smart-metronome.webp",
       "media": {
         "video": "videos/smart-metronome-demo.mp4",
         "preview": "videos/smart-metronome-preview.mp4",
-        "poster": "videos/smart-metronome-poster.jpg"
+        "poster": "videos/smart-metronome-poster.webp"
       },
       "tags": ["JavaScript", "Tone.js", "Tailwind CSS", "Web Audio API"],
       "summary": {

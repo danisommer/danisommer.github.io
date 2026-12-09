@@ -33,7 +33,7 @@ export default {
       fontSize: FONT_SIZE,
     })),
   ],
-  output: { video: "videos/replication-demo.mp4", poster: "videos/replication-poster.jpg" },
+  output: { video: "videos/replication-demo.mp4", poster: "videos/replication-poster.webp" },
   poster: { at: -1 },
 
   async run(t) {

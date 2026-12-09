@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { stat } from "node:fs/promises";
-import { relative } from "node:path";
+import { extname, relative } from "node:path";
 import { REPO_ROOT } from "./paths.mjs";
 
 export const FPS = 30;
@@ -10,6 +10,11 @@ export const HEIGHT = 720;
 export const H264_ARGS = ["-an", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
 
 const TARGET = { minSeconds: 20, maxSeconds: 70, maxBytes: 3 * 1024 * 1024 };
+const POSTER_ENCODING = {
+  ".webp": ["-c:v", "libwebp", "-quality", "82"],
+  ".jpg": ["-q:v", "3"],
+  ".jpeg": ["-q:v", "3"],
+};
 
 /** Roda um programa e devolve o stdout; rejeita com o fim do stderr se o código de saída não for 0. */
 export function run(command, args, options = {}) {
@@ -66,9 +71,11 @@ export async function probe(video) {
   return { duration: Number(format.duration), width, height, bytes: (await stat(video)).size };
 }
 
-/** Poster JPG 1280x720 do quadro em `seconds`. */
+/** Poster 1280x720 do quadro em `seconds`, no formato da extensão de `poster` (`POSTER_ENCODING`). */
 export function writePoster(video, seconds, poster) {
-  return ffmpeg(["-ss", seconds.toFixed(2), "-i", video, "-frames:v", "1", "-vf", `scale=${WIDTH}:${HEIGHT}`, "-q:v", "3", poster]);
+  const encoding = POSTER_ENCODING[extname(poster).toLowerCase()];
+  if (!encoding) throw new Error(`Formato de poster não suportado: ${poster} (use .webp ou .jpg)`);
+  return ffmpeg(["-ss", seconds.toFixed(2), "-i", video, "-frames:v", "1", "-vf", `scale=${WIDTH}:${HEIGHT}`, ...encoding, poster]);
 }
 
 /** Confere o vídeo final e avisa se saiu do alvo (20 a 70 s, até 3 MB). */

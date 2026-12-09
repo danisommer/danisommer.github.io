@@ -26,7 +26,7 @@ export default {
   cleanup: ["pkill -f 'while True[:] pass' || true"],
   launch: ".venv/bin/python main.py",
   window: "System Dashboard",
-  output: { video: "videos/system-monitor-dashboard-demo.mp4", poster: "videos/system-monitor-dashboard-poster.jpg" },
+  output: { video: "videos/system-monitor-dashboard-demo.mp4", poster: "videos/system-monitor-dashboard-poster.webp" },
   poster: { caption: 2 },
 
   async run({ sleep, dir, caption, begin }) {

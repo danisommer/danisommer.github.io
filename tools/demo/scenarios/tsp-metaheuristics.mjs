@@ -15,7 +15,7 @@ export default {
     { id: "shell", title: "terminal", rect: TERMINAL, fontSize: 12 },
     { id: "figure", kind: "viewer", title: "", rect: VIEWER },
   ],
-  output: { video: "videos/tsp-metaheuristics-demo.mp4", poster: "videos/tsp-metaheuristics-poster.jpg" },
+  output: { video: "videos/tsp-metaheuristics-demo.mp4", poster: "videos/tsp-metaheuristics-poster.webp" },
   poster: { caption: 2 },
 
   async run({ caption, run, show, hold }) {

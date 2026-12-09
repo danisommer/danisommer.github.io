@@ -39,7 +39,7 @@
     },
     "imagePath": {
       "type": "string",
-      "description": "Caminho a partir da raiz do site, ex.: images/projects/meu-projeto.jpg",
+      "description": "Caminho a partir da raiz do site, ex.: images/projects/meu-projeto.webp",
       "pattern": "^images/\\S+\\.(jpe?g|png|webp|gif|svg)$"
     },
     "videoPath": {
@@ -49,7 +49,7 @@
     },
     "posterPath": {
       "type": "string",
-      "description": "Imagem de capa de um vídeo, na mesma pasta dele, ex.: videos/meu-projeto-poster.jpg",
+      "description": "Imagem de capa de um vídeo, na mesma pasta dele, ex.: videos/meu-projeto-poster.webp",
       "pattern": "^videos/\\S+\\.(jpe?g|png|webp)$"
     },
     "icon": {
