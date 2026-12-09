@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
 
 permissions:
   contents: read
@@ -38,6 +40,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch GitHub activity
+        run: node scripts/fetch-github-activity.mjs "$OWNER"
+        env:
+          OWNER: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Build CV PDFs
         run: bash scripts/build-cv.sh
       - name: Version JS and CSS URLs
@@ -48,9 +58,6 @@ jobs:
           grep -q "src=\"js-$version/main.js\"" index.html
           grep -q "src=\"js-$version/cv.js\"" cv.html
           ! grep -q -e 'src="js/' -e 'href="css/[^"]*\.css"' index.html cv.html
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - name: Preload modules and embed content
         run: node scripts/prepare-deploy.mjs "js-${GITHUB_SHA::7}"
       - uses: actions/configure-pages@v5

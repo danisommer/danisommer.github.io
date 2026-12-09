@@ -6,6 +6,7 @@ import { getLanguage, setDictionary, setLanguage, translateDocument } from "./co
 import { initTheme } from "./core/theme.js";
 import { record } from "./core/visit.js";
 import * as about from "./sections/about.js";
+import * as activity from "./sections/activity.js";
 import * as contact from "./sections/contact.js";
 import * as experience from "./sections/experience.js";
 import * as footer from "./sections/footer.js";
@@ -18,7 +19,7 @@ import * as skills from "./sections/skills.js";
 import * as visitLog from "./sections/visit-log.js";
 import * as windows from "./sections/windows.js";
 
-const sections = [navigation, hero, experience, projects, skills, about, contact, footer, visitLog, palette, reveal, windows];
+const sections = [navigation, hero, experience, projects, skills, about, activity, contact, footer, visitLog, palette, reveal, windows];
 
 initTheme();
 const dotField = initDotField();

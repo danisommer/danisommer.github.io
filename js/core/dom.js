@@ -1,3 +1,6 @@
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const ICONS = "images/icons.svg";
+
 /**
  * Cria um elemento: h("a", { href: "#", class: "btn" }, "texto", filho).
  * Textos viram nós de texto (nunca HTML); filhos null, false ou "" são ignorados; arrays são achatados.
@@ -13,26 +16,25 @@ export function h(tag, attributes = {}, ...children) {
   return element;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
-const ICONS = "images/icons.svg";
+/** Como h(), para elementos SVG: svg("circle", { cx: 6, cy: 6, r: 2 }). */
+export function svg(tag, attributes = {}, ...children) {
+  const element = document.createElementNS(SVG_NAMESPACE, tag);
+
+  for (const [name, value] of Object.entries(attributes)) {
+    setAttribute(element, name, value);
+  }
+
+  element.append(...children.flat(Infinity).filter(isRenderable));
+  return element;
+}
 
 /** Ícone do sprite images/icons.svg pelo id do símbolo, oculto para leitores de tela. */
 export function icon(name) {
-  const svg = document.createElementNS(SVG, "svg");
-  const use = document.createElementNS(SVG, "use");
-  svg.setAttribute("class", "icon");
-  svg.setAttribute("aria-hidden", "true");
-  use.setAttribute("href", `${ICONS}#${name}`);
-  svg.append(use);
-  return svg;
+  return svg("svg", { class: "icon", "aria-hidden": "true" }, svg("use", { href: `${ICONS}#${name}` }));
 }
 
 function setAttribute(element, name, value) {
   if (value === null || value === undefined || value === false) return;
-  if (name === "class") {
-    element.className = value;
-    return;
-  }
   element.setAttribute(name, value === true ? "" : String(value));
 }
 

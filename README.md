@@ -168,10 +168,12 @@ O layout foi calibrado para caber em uma página com 6 projetos; se o conteúdo 
 
 ## Publicação
 
-Todo push dispara o workflow `.github/workflows/pages.yml`:
+Todo push dispara o workflow `.github/workflows/pages.yml`, que também roda sozinho uma vez por dia (06:17 UTC) para atualizar a atividade do GitHub:
 
 1. **validate** — `scripts/validate-content.mjs` confere os JSON contra os schemas e também verifica o que o schema sozinho não pega: id de projeto repetido, posição `"cv"` repetida, nível de habilidade que não existe, ícone que não está em `images/icons.svg`, imagem ou vídeo que não está na pasta e `media` junto com `links.video`.
-2. **deploy** — só na `main` e só se a validação passar: gera os PDFs do currículo, versiona as URLs de JS e CSS, roda `scripts/prepare-deploy.mjs` e publica o site no GitHub Pages. Esse script mexe só na cópia publicada do `index.html` e do `cv.html`: antes do `<script type="module">`, põe um `<link rel="modulepreload">` para cada módulo importado (seguindo os `import … from "./…"` estáticos; `import()` dinâmico fica de fora) e embute os JSON de `data/` num `<script type="application/json" id="site-content">`. Assim o navegador baixa todos os módulos em paralelo e o conteúdo já chega com a página, sem esperar o JavaScript para pedir os JSON. No repositório nada muda: sem o conteúdo embutido, `js/core/content.js` busca os arquivos de `data/` como antes.
+2. **deploy** — só na `main` e só se a validação passar: busca a atividade do GitHub, gera os PDFs do currículo, versiona as URLs de JS e CSS, roda `scripts/prepare-deploy.mjs` e publica o site no GitHub Pages. Esse script mexe só na cópia publicada do `index.html` e do `cv.html`: antes do `<script type="module">`, põe um `<link rel="modulepreload">` para cada módulo importado (seguindo os `import … from "./…"` estáticos; `import()` dinâmico fica de fora) e embute os JSON de `data/` num `<script type="application/json" id="site-content">`. Assim o navegador baixa todos os módulos em paralelo e o conteúdo já chega com a página, sem esperar o JavaScript para pedir os JSON. No repositório nada muda: sem o conteúdo embutido, `js/core/content.js` busca os arquivos de `data/` como antes.
+
+**Atividade do GitHub:** `scripts/fetch-github-activity.mjs` lê o calendário de contribuições dos últimos 12 meses do dono do repositório pela API GraphQL do GitHub, com o token que o próprio Actions fornece, e grava `data/github-activity.json` (fora do git). "Sobre" mostra esse calendário como uma matriz de pontos; sem o arquivo (rodando localmente), o bloco não aparece. Para vê-lo localmente: `GITHUB_TOKEN=<token> node scripts/fetch-github-activity.mjs danisommer` (Node 18+; serve o token do `gh auth token`). Se a API falhar, o deploy falha e o site anterior continua no ar. O GitHub desliga o agendamento diário depois de 60 dias sem atividade no repositório; um push ou **Actions → Validate and deploy → Enable workflow** religa.
 
 Se a validação falhar, o site no ar continua na versão anterior e o erro aparece na aba **Actions** do repositório, apontando arquivo e campo.
 
@@ -218,11 +220,12 @@ css/player.css        player dos vídeos de demo (barra própria no lugar dos co
 js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),
                       links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js),
-                      player de vídeo (video-player.js),
+                      player de vídeo (video-player.js), atividade do GitHub (github-activity.js),
                       eventos desta visita, só na memória da página (visit.js)
 js/sections/          um módulo por seção: setup() liga os eventos uma vez; render() monta o HTML
                       e roda de novo quando o idioma muda; reveal.js (animações de entrada), visit-log.js
-                      (registro da visita) e palette.js (linha de comando) seguem o mesmo formato
+                      (registro da visita), palette.js (linha de comando) e activity.js (matriz de atividade
+                      do GitHub, em "Sobre") seguem o mesmo formato
 scripts/              validação do conteúdo, geração dos PDFs e preparo do HTML publicado, usados pelo workflow
 tools/demo/           kit que grava os vídeos de demo dos projetos (fora do site e do workflow)
 worker/               Cloudflare Worker do formulário de contato (envia pelo Resend); deploy à parte
