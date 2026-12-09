@@ -170,8 +170,8 @@ O layout foi calibrado para caber em uma página com 6 projetos; se o conteúdo 
 
 Todo push dispara o workflow `.github/workflows/pages.yml`:
 
-1. **validate** — `scripts/validate-content.mjs` confere os JSON contra os schemas e também verifica o que o schema sozinho não pega: id de projeto repetido, posição `"cv"` repetida, nível de habilidade que não existe, imagem ou vídeo que não está na pasta e `media` junto com `links.video`.
-2. **deploy** — só na `main` e só se a validação passar: gera os PDFs do currículo e publica o site no GitHub Pages.
+1. **validate** — `scripts/validate-content.mjs` confere os JSON contra os schemas e também verifica o que o schema sozinho não pega: id de projeto repetido, posição `"cv"` repetida, nível de habilidade que não existe, ícone que não está em `images/icons.svg`, imagem ou vídeo que não está na pasta e `media` junto com `links.video`.
+2. **deploy** — só na `main` e só se a validação passar: gera os PDFs do currículo, versiona as URLs de JS e CSS, roda `scripts/prepare-deploy.mjs` e publica o site no GitHub Pages. Esse script mexe só na cópia publicada do `index.html` e do `cv.html`: antes do `<script type="module">`, põe um `<link rel="modulepreload">` para cada módulo importado (seguindo os `import … from "./…"` estáticos; `import()` dinâmico fica de fora) e embute os JSON de `data/` num `<script type="application/json" id="site-content">`. Assim o navegador baixa todos os módulos em paralelo e o conteúdo já chega com a página, sem esperar o JavaScript para pedir os JSON. No repositório nada muda: sem o conteúdo embutido, `js/core/content.js` busca os arquivos de `data/` como antes.
 
 Se a validação falhar, o site no ar continua na versão anterior e o erro aparece na aba **Actions** do repositório, apontando arquivo e campo.
 
@@ -223,7 +223,7 @@ js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de e
 js/sections/          um módulo por seção: setup() liga os eventos uma vez; render() monta o HTML
                       e roda de novo quando o idioma muda; reveal.js (animações de entrada), visit-log.js
                       (registro da visita) e palette.js (linha de comando) seguem o mesmo formato
-scripts/              validação do conteúdo e geração dos PDFs, usadas pelo workflow
+scripts/              validação do conteúdo, geração dos PDFs e preparo do HTML publicado, usados pelo workflow
 tools/demo/           kit que grava os vídeos de demo dos projetos (fora do site e do workflow)
 worker/               Cloudflare Worker do formulário de contato (envia pelo Resend); deploy à parte
 ```

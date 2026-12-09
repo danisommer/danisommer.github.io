@@ -48,6 +48,11 @@ jobs:
           grep -q "src=\"js-$version/main.js\"" index.html
           grep -q "src=\"js-$version/cv.js\"" cv.html
           ! grep -q -e 'src="js/' -e 'href="css/[^"]*\.css"' index.html cv.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preload modules and embed content
+        run: node scripts/prepare-deploy.mjs "js-${GITHUB_SHA::7}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
