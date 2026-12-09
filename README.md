@@ -1,6 +1,6 @@
 # danisommer.github.io
 
-Portfólio pessoal publicado em <https://danisommer.github.io>. HTML, CSS e JavaScript puros, sem build e sem dependências (fora as fontes Schibsted Grotesk e IBM Plex Mono, do Google Fonts, e os ícones do Font Awesome via CDN).
+Portfólio pessoal publicado em <https://danisommer.github.io>. HTML, CSS e JavaScript puros, sem build e sem dependências (fora os ícones do Font Awesome via CDN). As fontes (Schibsted Grotesk, IBM Plex Mono e, no currículo, Source Sans 3) ficam em `fonts/`, servidas pelo próprio site, com as licenças OFL ao lado.
 
 O visual segue um grid de 12 colunas: nas seções, as 3 primeiras colunas guardam os metadados (número da seção, datas, empresa, rótulos) e as 9 restantes, o conteúdo. O tema escuro é o padrão; o claro fica a um clique e a escolha é lembrada.
 
@@ -209,6 +209,7 @@ index.html            esqueleto da página; aplica o tema salvo (ou o escuro) an
 cv.html               página do currículo (vira o PDF); css/cv.css e js/cv.js
 data/                 conteúdo (JSON) + schemas de validação
 css/tokens.css        cores, fontes e medidas (tema escuro padrão e tema claro)
+css/fonts.css         @font-face das fontes locais de fonts/ (woff2 por faixa de caracteres)
 css/base.css          reset, grid de 12 colunas, tipografia, links, botão, cabeçalho de seção
 css/layout.css        header, menu mobile, rodapé
 css/sections/         um arquivo por seção
