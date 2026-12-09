@@ -213,9 +213,11 @@ css/base.css          reset, grid de 12 colunas, tipografia, links, botão, cabe
 css/layout.css        header, menu mobile, rodapé
 css/sections/         um arquivo por seção
 css/terminal.css      camada "terminal": comandos, animações de entrada, métricas, registro, linha de comando
+css/player.css        player dos vídeos de demo (barra própria no lugar dos controles nativos)
 js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),
                       links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js),
+                      player de vídeo (video-player.js),
                       eventos desta visita, só na memória da página (visit.js)
 js/sections/          um módulo por seção: setup() liga os eventos uma vez; render() monta o HTML
                       e roda de novo quando o idioma muda; reveal.js (animações de entrada), visit-log.js

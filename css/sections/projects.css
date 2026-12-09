@@ -321,12 +321,6 @@
     background-color: var(--color-figure);
 }
 
-.project-details-video video {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-}
-
 .project-details-img {
     margin-top: 28px;
     border: 1px solid var(--color-line);

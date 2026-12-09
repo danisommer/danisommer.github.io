@@ -95,6 +95,13 @@
       "video": { "pt": "Vídeo de demonstração: {title}", "en": "Demo video: {title}" }
     }
   },
+  "player": {
+    "play": { "pt": "Reproduzir", "en": "Play" },
+    "pause": { "pt": "Pausar", "en": "Pause" },
+    "seek": { "pt": "Posição do vídeo", "en": "Video position" },
+    "fullscreen": { "pt": "Tela cheia", "en": "Full screen" },
+    "exitFullscreen": { "pt": "Sair da tela cheia", "en": "Exit full screen" }
+  },
   "contact": {
     "title": { "pt": "Contato", "en": "Contact" },
     "formTitle": { "pt": "Ou mande uma mensagem", "en": "Or send a message" },
