@@ -1,6 +1,10 @@
+import { h } from "./dom.js";
+
 const SPACING = 22;
 const FRAME_MS = 1000 / 60;
 const OVERSCAN = 0.5;
+const MARGIN = 0.25;
+const MAX_RATIO = 2;
 const LOOK = {
   hero: { size: [1.4, 2.6], alpha: [0.22, 0.95] },
   page: { size: [1.4, 2.4], alpha: [0.2, 0.85] },
@@ -34,49 +38,38 @@ const PACKET = { max: 2, rate: 0.14, length: [6, 14], speed: 0.014, tail: 2 };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
- * Fundo do site: grade de pontos presa à página que acende sob o cursor e em "toques" que surgem e somem devagar
- * (e onde o visitante toca); os efeitos se somam. A tela mantém sempre alguns toques visíveis, em fases
- * desencontradas e espalhados. No auge de cada toque, e em volta do cursor aceso, pontos acesos soltos pulsam para
- * menos: perdem parte do brilho e voltam devagar, duas vezes, a segunda mais de leve, sem nunca ficar mais claros
- * do que estavam. Quanto mais perto da borda, mais o ponto pulsa; perto do centro, a pulsação é rara e fraca.
- * Os pontos por onde o cursor passa (ou o dedo toca) guardam um "calor" que some pela metade a cada `HEAT.halfLife`;
- * de vez em quando, um "pacote" aceso percorre um trecho de linha ou coluna; e `wave` solta uma onda circular.
- * O canvas fica atrás do conteúdo e rola com a página: cobre a janela com uma folga acima e abaixo (`OVERSCAN`, em
- * janelas) e, a cada desenho, é reposicionado na rolagem atual; também pinta o fundo do topo. Pausa com a aba oculta;
- * com movimento reduzido, a grade fica parada. Sem suporte a canvas, o site segue com os fundos do CSS.
+ * Fundo de pontos por camada: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com os próprios
+ * toques que surgem e somem, pulsações, pacotes, ondas e rastro de calor; o que não é camada fica sem pontos.
+ * O cursor aceso e os toques do clique são compartilhados: valem em coordenadas da tela e acendem todas as camadas
+ * por onde passam. Cada camada só mantém canvas alocado enquanto alguma parte dela está visível, e só desenha a
+ * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona.
+ * Pausa com a aba oculta; com movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
- * Devolve `{ wave(x, pageY) }`: onda a partir de um ponto da página (x na janela, y na página); sem efeito quando a
- * grade está parada.
+ * Devolve `{ wave(x, pageY) }`: onda na camada que está à frente no ponto (x na janela, y na página); sem efeito
+ * quando as grades estão paradas.
  */
 export function initDotField() {
-  const canvas = document.querySelector(".dot-field canvas");
-  const context = canvas.getContext("2d");
-  if (!context) {
+  if (!document.createElement("canvas").getContext("2d")) {
     console.warn("Canvas 2D indisponível: o fundo de pontos foi desativado.");
     return { wave() {} };
   }
 
   const field = {
-    hero: document.getElementById("home"),
+    main: document.querySelector("main"),
     header: document.querySelector(".site-header"),
-    ratio: 1,
+    layers: [...document.querySelectorAll("main > section[id]")].map(createLayer),
+    ratio: 0,
     width: 0,
     height: 0,
     overscan: 0,
+    margin: 0,
     canvasHeight: 0,
     top: 0,
     columns: 0,
     offsetX: 0,
-    colors: { hero: "", heroBg: "", page: "" },
-    drops: [],
-    pulses: new Map(),
-    waves: [],
-    heat: new Map(),
-    packets: [],
-    lit: new Map(),
+    clicks: [],
     cursor: { x: 0, y: 0, targetX: 0, targetY: 0, strength: 0, targetStrength: 0 },
     now: 0,
-    lastDrop: -Infinity,
     lastPrune: 0,
     lastFrame: null,
     frame: null,
@@ -88,8 +81,17 @@ export function initDotField() {
     field.frame = null;
     if (!running()) return;
     step(field, now);
-    draw(context, field);
+    paint(field);
     field.frame = requestAnimationFrame(loop);
+  };
+
+  const still = () => {
+    measure(field);
+    paint(field);
+  };
+
+  const drawIfStill = () => {
+    if (!running()) still();
   };
 
   const sync = () => {
@@ -99,46 +101,46 @@ export function initDotField() {
     }
     if (field.frame !== null) cancelAnimationFrame(field.frame);
     field.frame = null;
-    field.drops = [];
-    field.waves = [];
-    field.packets = [];
-    field.pulses.clear();
-    field.heat.clear();
-    field.lit.clear();
+    field.clicks = [];
     field.cursor.strength = 0;
-    draw(context, field);
+    field.layers.forEach(resetLayer);
+    still();
   };
 
   const readColors = () => {
-    const heroStyle = getComputedStyle(field.hero);
-    field.colors.hero = heroStyle.getPropertyValue("--color-text").trim();
-    field.colors.heroBg = heroStyle.getPropertyValue("--color-bg").trim();
-    field.colors.page = getComputedStyle(document.documentElement).getPropertyValue("--color-text").trim();
+    for (const layer of field.layers) {
+      layer.color = getComputedStyle(layer.element).getPropertyValue("--color-text").trim();
+    }
   };
 
   const resize = () => {
-    const ratio = window.devicePixelRatio || 1;
+    const width = field.main.clientWidth;
+    const height = window.innerHeight;
+    const ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1);
+    const regrid = width !== field.width;
+    const canvasHeight = Math.round(height * (1 + 2 * OVERSCAN));
 
-    field.ratio = ratio;
-    field.width = window.innerWidth;
-    field.height = window.innerHeight;
-    field.overscan = Math.round(field.height * OVERSCAN);
-    field.canvasHeight = field.height + 2 * field.overscan;
-    field.top = field.header.getBoundingClientRect().height;
-    field.columns = Math.floor(field.width / SPACING);
-    field.offsetX = (field.width - (field.columns - 1) * SPACING) / 2;
-    field.pulses.clear();
-    field.heat.clear();
-    field.packets = [];
-    canvas.width = Math.round(field.width * ratio);
-    canvas.height = Math.round(field.canvasHeight * ratio);
-    canvas.style.height = `${field.canvasHeight}px`;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    draw(context, field);
-  };
+    field.height = height;
+    field.overscan = Math.round(height * OVERSCAN);
+    field.margin = Math.round(height * MARGIN);
+    field.top = field.header.offsetHeight;
 
-  const drawIfStill = () => {
-    if (!running()) draw(context, field);
+    if (regrid) {
+      field.width = width;
+      field.columns = Math.floor(width / SPACING);
+      field.offsetX = (width - (field.columns - 1) * SPACING) / 2;
+      field.layers.forEach((layer) => {
+        layer.pulses.clear();
+        layer.heat.clear();
+        layer.packets = [];
+      });
+    }
+    if (regrid || ratio !== field.ratio || canvasHeight > field.canvasHeight) {
+      field.ratio = ratio;
+      field.canvasHeight = regrid ? canvasHeight : Math.max(field.canvasHeight, canvasHeight);
+      field.layers.filter((layer) => layer.allocated).forEach((layer) => allocate(field, layer));
+    }
+    drawIfStill();
   };
 
   window.addEventListener("pointermove", (event) => {
@@ -161,9 +163,11 @@ export function initDotField() {
   window.addEventListener("pointerdown", (event) => {
     if (!running()) return;
     const now = performance.now();
-    const pageY = event.clientY + window.scrollY;
-    field.drops.push(createDrop(event.clientX, pageY, now));
-    if (event.pointerType !== "mouse") addHeat(field, event.clientX, pageY, HEAT.touch, now);
+    field.clicks.push(createDrop(event.clientX, event.clientY + window.scrollY, now));
+    if (event.pointerType === "mouse") return;
+    for (const layer of field.layers) {
+      addHeat(field, layer, localX(layer, event.clientX), localY(layer, event.clientY), HEAT.touch, now);
+    }
   });
 
   new MutationObserver(() => {
@@ -172,6 +176,7 @@ export function initDotField() {
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   window.addEventListener("resize", resize);
+  new ResizeObserver(resize).observe(field.main);
   window.addEventListener("scroll", drawIfStill, { passive: true });
   document.addEventListener("visibilitychange", sync);
   reducedMotion.addEventListener("change", sync);
@@ -183,9 +188,92 @@ export function initDotField() {
 
   return {
     wave(x, pageY) {
-      if (running()) field.waves.push({ x, pageY, born: performance.now() });
+      if (!running()) return;
+      const y = pageY - window.scrollY;
+      const layer = layerAt(field.layers, y);
+      if (!layer) return;
+      Object.assign(layer, frameOf(layer.element));
+      layer.waves.push({ x: localX(layer, x), y: localY(layer, y), born: performance.now() });
     },
   };
+}
+
+function createLayer(element) {
+  const canvas = h("canvas");
+  element.prepend(h("div", { class: "dot-field", "aria-hidden": "true" }, canvas));
+
+  return {
+    element,
+    canvas,
+    context: canvas.getContext("2d"),
+    look: LOOK[element.classList.contains("hero") ? "hero" : "page"],
+    color: "",
+    allocated: false,
+    canvasTop: null,
+    left: 0,
+    top: 0,
+    height: 0,
+    scale: 1,
+    live: { top: 0, bottom: 0 },
+    draw: null,
+    drops: [],
+    lastDrop: -Infinity,
+    pulses: new Map(),
+    waves: [],
+    heat: new Map(),
+    packets: [],
+    lit: new Map(),
+  };
+}
+
+function resetLayer(layer) {
+  layer.drops = [];
+  layer.waves = [];
+  layer.packets = [];
+  layer.pulses.clear();
+  layer.heat.clear();
+  layer.lit.clear();
+}
+
+function frameOf(element) {
+  const box = element.getBoundingClientRect();
+  const height = element.offsetHeight;
+  return { left: box.left, top: box.top, height, scale: height > 0 ? box.height / height : 1 };
+}
+
+function layerAt(layers, y) {
+  for (let index = layers.length - 1; index >= 0; index -= 1) {
+    const box = layers[index].element.getBoundingClientRect();
+    if (y >= box.top && y < box.bottom) return layers[index];
+  }
+  return null;
+}
+
+function localX(layer, x) {
+  return (x - layer.left) / layer.scale;
+}
+
+function localY(layer, y) {
+  return (y - layer.top) / layer.scale;
+}
+
+function measure(field) {
+  let cover = Infinity;
+
+  for (let index = field.layers.length - 1; index >= 0; index -= 1) {
+    const layer = field.layers[index];
+    Object.assign(layer, frameOf(layer.element));
+
+    const boxBottom = layer.top + layer.height * layer.scale;
+    const top = Math.max(layer.top, field.top);
+    const bottom = Math.min(boxBottom, cover);
+    const drawTop = Math.max(layer.top, top - field.margin);
+    const drawBottom = Math.min(boxBottom, bottom + field.margin, field.height + field.margin);
+
+    layer.live = { top, bottom: Math.min(bottom, field.height) };
+    layer.draw = drawBottom > drawTop ? { top: drawTop, bottom: drawBottom } : null;
+    cover = Math.min(cover, layer.top);
+  }
 }
 
 function step(field, now) {
@@ -198,54 +286,85 @@ function step(field, now) {
   const fade = cursor.targetStrength > cursor.strength ? CURSOR.fadeIn : CURSOR.fadeOut;
 
   field.lastFrame = now;
+  field.now = now;
   cursor.x += dx * perFrames(follow, frames);
   cursor.y += dy * perFrames(follow, frames);
   cursor.strength += (cursor.targetStrength - cursor.strength) * perFrames(fade, frames);
 
-  field.drops = field.drops.filter((drop) => now - drop.born < drop.life && onScreen(drop, scroll, field.height));
-  const target = targetDrops(field);
-  if (field.drops.length < target && now - field.lastDrop >= spawnGap(field.drops.length, target)) {
-    const point = spawnPoint(field, scroll);
-    field.drops.push(createDrop(point.x, point.y + scroll, now));
-    field.lastDrop = now;
-  }
-  for (const drop of field.drops) {
-    drop.strength = DROP.gain * Math.sin(Math.PI * ((now - drop.born) / drop.life)) ** DROP.shape;
-    if (drop.strength >= DROP.gain * PULSE.apex && happens(DROP.pulse.rate, frames)) {
-      addPulse(field, drop.x, drop.pageY, drop.radius, DROP.pulse, now);
-    }
-  }
-  if (cursor.strength >= PULSE.apex && happens(CURSOR.pulse.rate, frames)) {
-    addPulse(field, cursor.x, cursor.y + scroll, CURSOR.radius, CURSOR.pulse, now);
-  }
-  updatePulses(field.pulses, now);
+  measure(field);
 
-  field.now = now;
-  field.waves = field.waves.filter((wave) => now - wave.born < WAVE.life);
-  if (cursor.strength > 0.5) {
-    addHeat(field, cursor.x, cursor.y + scroll, HEAT.rate * frames * FRAME_MS * cursor.strength, now);
+  field.clicks = field.clicks.filter((drop) => now - drop.born < drop.life && onScreen(drop.y - scroll, drop.radius, field.height));
+  for (const drop of field.clicks) drop.strength = dropStrength(drop, now);
+
+  const pruning = now - field.lastPrune >= HEAT.pruneEvery;
+  if (pruning) field.lastPrune = now;
+
+  for (const layer of field.layers) {
+    if (pruning) pruneHeat(layer.heat, now);
+    if (layer.draw) stepLayer(field, layer, now, frames, scroll);
   }
-  if (now - field.lastPrune >= HEAT.pruneEvery) {
-    pruneHeat(field, now);
-    field.lastPrune = now;
-  }
-  if (field.packets.length < PACKET.max && happens(PACKET.rate, frames)) {
-    field.packets.push(createPacket(field, scroll, now));
-  }
-  updatePackets(field, now);
 }
 
-function addHeat(field, x, pageY, amount, now) {
-  const reach = Math.ceil(HEAT.radius / SPACING);
-  const centerColumn = Math.round((x - field.offsetX) / SPACING);
-  const centerRow = Math.round((pageY - SPACING / 2) / SPACING);
+function stepLayer(field, layer, now, frames, scroll) {
+  const { cursor } = field;
+  const top = localY(layer, layer.live.top);
+  const bottom = localY(layer, layer.live.bottom);
+  const share = Math.max(0, layer.live.bottom - layer.live.top) / (field.height - field.top);
+  const target = Math.round(targetDrops(field) * share);
 
-  for (let row = Math.max(0, centerRow - reach); row <= centerRow + reach; row += 1) {
+  layer.drops = layer.drops.filter((drop) => now - drop.born < drop.life && drop.y + drop.radius > top && drop.y - drop.radius < bottom);
+  if (layer.drops.length < target && now - layer.lastDrop >= spawnGap(layer.drops.length, target)) {
+    const point = spawnPoint(field, layer, top, bottom);
+    layer.drops.push(createDrop(point.x, point.y, now));
+    layer.lastDrop = now;
+  }
+  for (const drop of layer.drops) {
+    drop.strength = dropStrength(drop, now);
+    if (atApex(drop) && happens(DROP.pulse.rate, frames)) addPulse(field, layer, drop.x, drop.y, drop.radius, DROP.pulse, now);
+  }
+  for (const drop of field.clicks) {
+    const y = drop.y - scroll;
+    if (atApex(drop) && inside(y, layer.live) && happens(DROP.pulse.rate, frames)) {
+      addPulse(field, layer, localX(layer, drop.x), localY(layer, y), drop.radius / layer.scale, DROP.pulse, now);
+    }
+  }
+  if (cursor.strength >= PULSE.apex && inside(cursor.y, layer.live) && happens(CURSOR.pulse.rate, frames)) {
+    addPulse(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), CURSOR.radius / layer.scale, CURSOR.pulse, now);
+  }
+  updatePulses(layer.pulses, now);
+
+  layer.waves = layer.waves.filter((wave) => now - wave.born < WAVE.life);
+  if (cursor.strength > 0.5) {
+    addHeat(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), HEAT.rate * frames * FRAME_MS * cursor.strength, now);
+  }
+  if (layer.packets.length < PACKET.max && happens(PACKET.rate * share, frames)) {
+    const packet = createPacket(field, top, bottom, now);
+    if (packet) layer.packets.push(packet);
+  }
+  updatePackets(field, layer, now);
+}
+
+function inside(y, { top, bottom }) {
+  return y >= top && y < bottom;
+}
+
+function rowsWithin(top, bottom) {
+  return [Math.max(0, Math.ceil((top - SPACING / 2) / SPACING)), Math.floor((bottom - SPACING / 2) / SPACING)];
+}
+
+function addHeat(field, layer, x, y, amount, now) {
+  const radius = HEAT.radius / layer.scale;
+  const reach = Math.ceil(radius / SPACING);
+  const centerColumn = Math.round((x - field.offsetX) / SPACING);
+  const centerRow = Math.round((y - SPACING / 2) / SPACING);
+  const [firstRow, lastRow] = rowsWithin(localY(layer, layer.live.top), localY(layer, layer.live.bottom));
+
+  for (let row = Math.max(firstRow, centerRow - reach); row <= Math.min(lastRow, centerRow + reach); row += 1) {
     for (let column = Math.max(0, centerColumn - reach); column <= Math.min(field.columns - 1, centerColumn + reach); column += 1) {
-      const weight = falloff(field.offsetX + column * SPACING, row * SPACING + SPACING / 2, x, pageY, HEAT.radius);
+      const weight = falloff(field.offsetX + column * SPACING, row * SPACING + SPACING / 2, x, y, radius);
       if (weight === 0) continue;
       const key = row * field.columns + column;
-      field.heat.set(key, { value: Math.min(HEAT.max, heatAt(field.heat, key, now) + amount * weight), at: now });
+      layer.heat.set(key, { value: Math.min(HEAT.max, heatAt(layer.heat, key, now) + amount * weight), at: now });
     }
   }
 }
@@ -256,15 +375,16 @@ function heatAt(heat, key, now) {
   return entry.value * 0.5 ** ((now - entry.at) / HEAT.halfLife);
 }
 
-function pruneHeat({ heat }, now) {
+function pruneHeat(heat, now) {
   for (const key of heat.keys()) {
     if (heatAt(heat, key, now) < HEAT.floor) heat.delete(key);
   }
 }
 
-function createPacket(field, scroll, now) {
-  const firstRow = Math.ceil((scroll + field.top) / SPACING);
-  const lastRow = Math.max(firstRow, Math.floor((scroll + field.height) / SPACING) - 1);
+function createPacket(field, top, bottom, now) {
+  const [firstRow, lastRow] = rowsWithin(top, bottom);
+  if (lastRow < firstRow) return null;
+
   const row = firstRow + Math.floor(Math.random() * (lastRow - firstRow + 1));
   const column = Math.floor(Math.random() * field.columns);
   const length = Math.round(between(PACKET.length));
@@ -281,9 +401,9 @@ function createPacket(field, scroll, now) {
   };
 }
 
-function updatePackets(field, now) {
-  field.lit.clear();
-  field.packets = field.packets.filter((packet) => {
+function updatePackets(field, layer, now) {
+  layer.lit.clear();
+  layer.packets = layer.packets.filter((packet) => {
     const head = Math.floor((now - packet.born) * PACKET.speed);
     if (head >= packet.length + PACKET.tail) return false;
 
@@ -294,7 +414,7 @@ function updatePackets(field, now) {
       const column = packet.column + packet.columnStep * index;
       if (column < 0 || column >= field.columns || row < 0) continue;
       const key = row * field.columns + column;
-      field.lit.set(key, Math.max(field.lit.get(key) ?? 0, 1 - behind / (PACKET.tail + 1)));
+      layer.lit.set(key, Math.max(layer.lit.get(key) ?? 0, 1 - behind / (PACKET.tail + 1)));
     }
     return true;
   });
@@ -308,20 +428,20 @@ function happens(ratePerSecond, frames) {
   return Math.random() < 1 - Math.exp((-ratePerSecond * frames * FRAME_MS) / 1000);
 }
 
-function addPulse(field, centerX, centerPageY, radius, { depth, reach }, now) {
+function addPulse(field, layer, centerX, centerY, radius, { depth, reach }, now) {
   const angle = Math.random() * Math.PI * 2;
   const distance = Math.sqrt(Math.random()) * reach * radius;
   const column = Math.round((centerX + Math.cos(angle) * distance - field.offsetX) / SPACING);
-  const row = Math.round((centerPageY + Math.sin(angle) * distance - SPACING / 2) / SPACING);
+  const row = Math.round((centerY + Math.sin(angle) * distance - SPACING / 2) / SPACING);
   const key = row * field.columns + column;
 
-  if (column < 0 || column >= field.columns || row < 0 || field.pulses.has(key)) return;
+  if (column < 0 || column >= field.columns || row < 0 || layer.pulses.has(key)) return;
 
   const dotX = field.offsetX + column * SPACING;
   const dotY = row * SPACING + SPACING / 2;
-  const edge = Math.min(1, Math.hypot(dotX - centerX, dotY - centerPageY) / (reach * radius)) ** PULSE.edge;
+  const edge = Math.min(1, Math.hypot(dotX - centerX, dotY - centerY) / (reach * radius)) ** PULSE.edge;
   if (Math.random() > edge) return;
-  field.pulses.set(key, { born: now, life: between(PULSE.life), depth: depth * edge, dim: 0 });
+  layer.pulses.set(key, { born: now, life: between(PULSE.life), depth: depth * edge, dim: 0 });
 }
 
 function updatePulses(pulses, now) {
@@ -345,23 +465,17 @@ function targetDrops({ width, height }) {
   return Math.min(max, Math.max(min, Math.round((width * height) / DROP.areaPerDrop)));
 }
 
-function onScreen(drop, scroll, height) {
-  const y = drop.pageY - scroll;
-  return y > -drop.radius && y < height + drop.radius;
+function onScreen(y, radius, height) {
+  return y > -radius && y < height + radius;
 }
 
-function spawnPoint(field, scroll) {
+function spawnPoint(field, layer, top, bottom) {
   let best = null;
   let bestDistance = -1;
 
   for (let attempt = 0; attempt < DROP.candidates; attempt += 1) {
-    const candidate = {
-      x: Math.random() * field.width,
-      y: field.top + Math.random() * (field.height - field.top),
-    };
-    const distance = Math.min(
-      ...field.drops.map((drop) => Math.hypot(drop.x - candidate.x, drop.pageY - scroll - candidate.y))
-    );
+    const candidate = { x: Math.random() * field.width, y: top + Math.random() * (bottom - top) };
+    const distance = Math.min(...layer.drops.map((drop) => Math.hypot(drop.x - candidate.x, drop.y - candidate.y)));
     if (distance > bestDistance) {
       best = candidate;
       bestDistance = distance;
@@ -370,63 +484,123 @@ function spawnPoint(field, scroll) {
   return best;
 }
 
-function createDrop(x, pageY, now) {
-  return { x, pageY, born: now, life: between(DROP.life), radius: between(DROP.radius), strength: 0 };
+function createDrop(x, y, now) {
+  return { x, y, born: now, life: between(DROP.life), radius: between(DROP.radius), strength: 0 };
 }
 
-function draw(context, field) {
-  const { ratio, width, overscan, canvasHeight, columns, offsetX, pulses } = field;
+function dropStrength(drop, now) {
+  return DROP.gain * Math.sin(Math.PI * ((now - drop.born) / drop.life)) ** DROP.shape;
+}
+
+function atApex(drop) {
+  return drop.strength >= DROP.gain * PULSE.apex;
+}
+
+function allocate(field, layer) {
+  const { canvas, context } = layer;
+  canvas.width = Math.round(field.width * field.ratio);
+  canvas.height = Math.round(field.canvasHeight * field.ratio);
+  canvas.style.height = `${field.canvasHeight}px`;
+  context.setTransform(field.ratio, 0, 0, field.ratio, 0, 0);
+  layer.allocated = true;
+  layer.canvasTop = null;
+}
+
+function release(layer) {
+  if (!layer.allocated) return;
+  layer.canvas.width = 0;
+  layer.canvas.height = 0;
+  layer.allocated = false;
+  layer.drops = [];
+  layer.waves = [];
+  layer.packets = [];
+  layer.pulses.clear();
+  layer.lit.clear();
+}
+
+function place(field, layer) {
+  const from = localY(layer, layer.draw.top);
+  const to = localY(layer, layer.draw.bottom);
+  if (layer.canvasTop !== null && from >= layer.canvasTop && to <= layer.canvasTop + field.canvasHeight) return;
+
+  const centered = (from + to - field.canvasHeight) / 2;
+  const limit = Math.max(0, layer.height - field.canvasHeight);
+  layer.canvasTop = Math.round(Math.min(limit, Math.max(0, centered)) * field.ratio) / field.ratio;
+  layer.canvas.style.transform = `translateY(${layer.canvasTop}px)`;
+}
+
+function paint(field) {
   const scroll = window.scrollY;
-  const canvasTop = Math.round(Math.max(0, scroll - overscan) * ratio) / ratio;
-  const shift = scroll - canvasTop;
-  const heroBox = field.hero.getBoundingClientRect();
 
-  context.canvas.style.transform = `translateY(${canvasTop}px)`;
-  context.clearRect(0, 0, width, canvasHeight);
-  if (heroBox.bottom + shift > 0 && heroBox.top + shift < canvasHeight) {
-    context.fillStyle = field.colors.heroBg;
-    context.fillRect(0, heroBox.top + shift, width, heroBox.height);
+  for (const layer of field.layers) {
+    if (!layer.draw) {
+      release(layer);
+      continue;
+    }
+    if (!layer.allocated) allocate(field, layer);
+    place(field, layer);
+    drawLayer(field, layer, scroll);
   }
+}
 
-  for (let row = Math.floor(canvasTop / SPACING); ; row += 1) {
-    const y = row * SPACING + SPACING / 2 - scroll;
-    if (y + shift > canvasHeight + SPACING) break;
+function drawLayer(field, layer, scroll) {
+  const { context, look, canvasTop, pulses, heat, lit } = layer;
+  const { size, alpha } = look;
+  const { columns, offsetX, width, canvasHeight, now } = field;
+  const from = Math.max(localY(layer, layer.draw.top), canvasTop);
+  const to = Math.min(localY(layer, layer.draw.bottom), canvasTop + canvasHeight);
+  const [firstRow, lastRow] = rowsWithin(from - SPACING / 2, to + SPACING / 2);
 
-    const region = y >= heroBox.top && y < heroBox.bottom ? "hero" : "page";
-    const { size, alpha } = LOOK[region];
-    context.fillStyle = field.colors[region];
+  context.clearRect(0, 0, width, canvasHeight);
+  context.fillStyle = layer.color;
+
+  for (let row = firstRow; row <= lastRow; row += 1) {
+    const y = row * SPACING + SPACING / 2;
+    const screenY = layer.top + y * layer.scale;
 
     for (let column = 0; column < columns; column += 1) {
       const x = offsetX + column * SPACING;
       const key = row * columns + column;
       const dim = pulses.get(key)?.dim ?? 0;
-      const glow = intensity(field, x, y, scroll) + heatAt(field.heat, key, field.now) + (field.lit.get(key) ?? 0);
+      const glow =
+        sharedGlow(field, layer.left + x * layer.scale, screenY, scroll) +
+        ownGlow(layer, x, y, now) +
+        heatAt(heat, key, now) +
+        (lit.get(key) ?? 0);
       const level = Math.min(1, glow) * (1 - dim);
 
       context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
       context.beginPath();
-      context.arc(x, y + shift, (size[0] + (size[1] - size[0]) * level) / 2, 0, Math.PI * 2);
+      context.arc(x, y - canvasTop, (size[0] + (size[1] - size[0]) * level) / 2, 0, Math.PI * 2);
       context.fill();
     }
   }
   context.globalAlpha = 1;
 }
 
-function intensity({ cursor, drops, waves, now }, x, y, scroll) {
+function sharedGlow({ cursor, clicks }, x, y, scroll) {
   let total = cursor.strength * CURSOR.gain * falloff(x, y, cursor.x, cursor.y, CURSOR.radius);
-  for (const drop of drops) {
-    total += drop.strength * falloff(x, y, drop.x, drop.pageY - scroll, drop.radius);
-  }
-  for (const wave of waves) {
-    total += waveLevel(wave, x, y, scroll, now);
+  for (const drop of clicks) {
+    total += drop.strength * falloff(x, y, drop.x, drop.y - scroll, drop.radius);
   }
   return total;
 }
 
-function waveLevel(wave, x, y, scroll, now) {
+function ownGlow({ drops, waves }, x, y, now) {
+  let total = 0;
+  for (const drop of drops) {
+    total += drop.strength * falloff(x, y, drop.x, drop.y, drop.radius);
+  }
+  for (const wave of waves) {
+    total += waveLevel(wave, x, y, now);
+  }
+  return total;
+}
+
+function waveLevel(wave, x, y, now) {
   const age = now - wave.born;
   if (age < 0) return 0;
-  const band = 1 - Math.abs(Math.hypot(x - wave.x, y - (wave.pageY - scroll)) - age * WAVE.speed) / WAVE.width;
+  const band = 1 - Math.abs(Math.hypot(x - wave.x, y - wave.y) - age * WAVE.speed) / WAVE.width;
   if (band <= 0) return 0;
   return WAVE.gain * (1 - age / WAVE.life) * band * band;
 }

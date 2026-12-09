@@ -11,6 +11,11 @@
     width: 100%;
 }
 
+:where(.has-dot-field main > section[id]) {
+    position: relative;
+    isolation: isolate;
+}
+
 .site-header {
     position: sticky;
     top: 0;

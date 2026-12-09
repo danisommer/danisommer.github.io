@@ -4,10 +4,6 @@
     color: var(--color-text);
 }
 
-.has-dot-field .hero {
-    background-color: transparent;
-}
-
 .hero-grid {
     align-items: start;
     row-gap: 40px;

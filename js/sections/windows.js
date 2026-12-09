@@ -3,7 +3,7 @@ import { COMMANDS } from "./reveal.js";
 
 const SESSION = "portfolio";
 const PROMPT_PROCESS = { $: null, ">": "psql" };
-const DEPTH = { scale: 0.05, stoppedAt: 0.12, jobGap: 18 };
+const DEPTH = { scale: 0.05, fade: 0.7, stoppedAt: 0.12, jobGap: 18 };
 const STATE_LABEL = { running: "running", stopped: "stopped", behind: "stopped" };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -13,10 +13,9 @@ let frame = null;
 let active = false;
 
 /**
- * Seções como janelas de terminal empilhadas: cada uma fica presa ao chegar ao fim e a seguinte sobe por cima; a de
- * baixo recua, esmaece e mostra a linha de job suspenso do shell, e volta à frente quando se rola para cima. A parte
- * encoberta é recortada em vez de tapada por um fundo, então a grade de pontos continua visível. Seções totalmente
- * encobertas voltam ao fluxo normal. Com movimento reduzido, nada disso é ativado.
+ * Seções como janelas de terminal empilhadas: cada uma fica presa ao chegar ao fim e a seguinte, opaca, sobe por
+ * cima; a de baixo recua, esmaece e mostra a linha de job suspenso do shell, e volta à frente quando se rola para
+ * cima. Seções totalmente encobertas voltam ao fluxo normal. Com movimento reduzido, nada disso é ativado.
  */
 export function setup() {
   if (reducedMotion.matches) return;
@@ -24,7 +23,13 @@ export function setup() {
   header = document.querySelector(".site-header");
   document.querySelectorAll("main > section[id]").forEach((section, index) => {
     if (section.id in COMMANDS) section.prepend(jobLine(section.id, index), windowBar(section.id, index));
-    windows.push({ section, state: null, label: section.querySelector(".window-state") });
+    windows.push({
+      section,
+      state: null,
+      label: section.querySelector(".window-state"),
+      job: section.querySelector(":scope > .window-job"),
+      faded: section.querySelectorAll(":scope > :is(.wrap, .window-bar)"),
+    });
   });
 
   active = true;
@@ -114,19 +119,18 @@ function update() {
   frame = null;
   settleStates();
   const top = header.offsetHeight;
-  const boxes = windows.map(({ section }) => ({ top: section.getBoundingClientRect().top, height: section.offsetHeight }));
+  const tops = windows.map(({ section }) => section.getBoundingClientRect().top);
 
   windows.forEach((win, index) => {
-    const box = boxes[index];
-    const nextTop = boxes[index + 1]?.top ?? Infinity;
-    const covered = coverage(nextTop);
+    const covered = coverage(tops[index + 1] ?? Infinity);
     const scale = 1 - covered * DEPTH.scale;
-    const hidden = Math.max(0, box.height - (nextTop - box.top) / scale);
+    const opacity = covered > 0 ? (1 - covered * DEPTH.fade).toFixed(3) : "";
 
-    win.section.style.setProperty("--window-covered", covered.toFixed(3));
-    win.section.style.setProperty("--window-job-top", `${(Math.max(0, -box.top) + top + DEPTH.jobGap) / scale}px`);
+    win.faded.forEach((element) => {
+      element.style.opacity = opacity;
+    });
+    if (win.job) win.job.style.transform = `translateY(${(Math.max(0, -tops[index]) + top + DEPTH.jobGap) / scale}px)`;
     win.section.style.transform = covered > 0 ? `scale(${scale.toFixed(4)})` : "";
-    win.section.style.clipPath = hidden > 0 ? `inset(0 0 ${hidden.toFixed(1)}px 0)` : "";
   });
 }
 
@@ -157,9 +161,10 @@ function setState(win, state) {
 function disable() {
   active = false;
   document.documentElement.classList.remove("has-windows");
-  for (const { section } of windows) {
+  for (const { section, job, faded } of windows) {
     section.removeAttribute("data-window");
     section.style.removeProperty("transform");
-    section.style.removeProperty("clip-path");
+    job?.style.removeProperty("transform");
+    faded.forEach((element) => element.style.removeProperty("opacity"));
   }
 }

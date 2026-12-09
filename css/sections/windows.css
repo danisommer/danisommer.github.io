@@ -1,6 +1,7 @@
 .has-windows main > section[id] {
     position: sticky;
     top: var(--window-stick, 0px);
+    background-color: var(--color-bg);
     transform-origin: 50% 0;
 }
 
@@ -15,10 +16,6 @@
 
 .has-windows[data-theme="light"] main > section[id] + section[id] {
     box-shadow: 0 -12px 28px -14px rgba(60, 50, 30, 0.22);
-}
-
-.has-windows main > section[id] > :is(.wrap, .window-bar) {
-    opacity: calc(1 - var(--window-covered, 0) * 0.7);
 }
 
 .window-bar {
@@ -68,7 +65,7 @@
 
 .has-windows .window-job {
     position: absolute;
-    top: var(--window-job-top, 0px);
+    top: 0;
     right: 0;
     left: 0;
     z-index: 2;
@@ -117,11 +114,10 @@
         position: static;
         box-shadow: none;
         transform: none !important;
-        clip-path: none !important;
     }
 
     .has-windows main > section[id] > :is(.wrap, .window-bar) {
-        opacity: 1;
+        opacity: 1 !important;
     }
 
     .has-windows :is(.window-bar, .window-job) {
