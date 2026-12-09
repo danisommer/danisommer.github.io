@@ -5,6 +5,7 @@ const FRAME_MS = 1000 / 60;
 const OVERSCAN = 0.5;
 const MARGIN = 0.25;
 const MAX_RATIO = 2;
+const SPRITE_STEPS = 32;
 const LOOK = {
   hero: { size: [1.4, 2.6], alpha: [0.22, 0.95] },
   page: { size: [1.4, 2.4], alpha: [0.2, 0.85] },
@@ -30,19 +31,41 @@ const DROP = {
   candidates: 8,
   pulse: { rate: 2, depth: 0.7, reach: 0.8 },
 };
+const BREATH = {
+  scale: 380,
+  detail: { scale: 0.42, weight: 0.3, speed: 1.6 },
+  period: 11000,
+  threshold: 0.08,
+  soft: 0.34,
+  steps: 4,
+  gain: 0.7,
+  beat: { period: 6800, depth: 0.35 },
+  refresh: 60,
+};
 const PULSE = { apex: 0.85, beats: 2, edge: 2, life: [4200, 5800] };
 const WAVE = { speed: 0.95, width: 36, gain: 0.85, life: 1100 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
-const PACKET = { max: 2, rate: 0.14, length: [6, 14], speed: 0.014, tail: 2 };
+const PACKET = { max: 3, rate: 0.5, length: [20, 40], minLength: 10, speed: 0.008, tail: 6, turn: 0.6, turnAt: [0.3, 0.7], attempts: 4 };
+const DIRECTIONS = [
+  [0, 1],
+  [1, 0],
+  [0, -1],
+  [-1, 0],
+];
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const noise = createNoise();
 
 /**
  * Fundo de pontos por camada: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com os próprios
- * toques que surgem e somem, pulsações, pacotes, ondas e rastro de calor; o que não é camada fica sem pontos.
+ * toques que surgem e somem, manchas grandes que respiram, pulsações, pacotes, ondas e rastro de calor; o que não é
+ * camada fica sem pontos. As manchas vêm de um campo de ruído lento por camada: formas irregulares que crescem e
+ * somem ao longo de `BREATH.period`, acesas em `BREATH.steps` degraus e com o brilho pulsando de leve. Os pacotes
+ * percorrem trechos de linha ou coluna com um rastro que esmaece e, às vezes, uma curva em ângulo reto.
  * O cursor aceso e os toques do clique são compartilhados: valem em coordenadas da tela e acendem todas as camadas
  * por onde passam. Cada camada só mantém canvas alocado enquanto alguma parte dela está visível, e só desenha a
- * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona.
+ * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona. Cada ponto é
+ * carimbado de uma tira pré-desenhada em posição inteira de pixel, então todos rasterizam igual em qualquer escala.
  * Pausa com a aba oculta; com movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
  * Devolve `{ wave(x, pageY) }`: onda na camada que está à frente no ponto (x na janela, y na página); sem efeito
@@ -133,6 +156,7 @@ export function initDotField() {
         layer.pulses.clear();
         layer.heat.clear();
         layer.packets = [];
+        layer.breath = null;
       });
     }
     if (regrid || ratio !== field.ratio || canvasHeight > field.canvasHeight) {
@@ -208,6 +232,7 @@ function createLayer(element) {
     context: canvas.getContext("2d"),
     look: LOOK[element.classList.contains("hero") ? "hero" : "page"],
     color: "",
+    sprites: null,
     allocated: false,
     canvasTop: null,
     left: 0,
@@ -215,6 +240,8 @@ function createLayer(element) {
     height: 0,
     live: { top: 0, bottom: 0 },
     draw: null,
+    seed: { x: Math.random() * 1000, y: Math.random() * 1000, z: Math.random() * 1000, beat: Math.random() * Math.PI * 2 },
+    breath: null,
     drops: [],
     lastDrop: -Infinity,
     pulses: new Map(),
@@ -339,7 +366,7 @@ function stepLayer(field, layer, now, frames, scroll) {
     const packet = createPacket(field, top, bottom, now);
     if (packet) layer.packets.push(packet);
   }
-  updatePackets(field, layer, now);
+  updatePackets(layer, now);
 }
 
 function inside(y, { top, bottom }) {
@@ -382,35 +409,41 @@ function createPacket(field, top, bottom, now) {
   const [firstRow, lastRow] = rowsWithin(top, bottom);
   if (lastRow < firstRow) return null;
 
-  const row = firstRow + Math.floor(Math.random() * (lastRow - firstRow + 1));
-  const column = Math.floor(Math.random() * field.columns);
-  const length = Math.round(between(PACKET.length));
-  const across = Math.random() < 0.5;
-  const direction = (start, limit) => (start + length <= limit ? 1 : -1);
-
-  return {
-    row,
-    column,
-    length,
-    born: now,
-    rowStep: across ? 0 : direction(row, lastRow),
-    columnStep: across ? direction(column, field.columns - 1) : 0,
-  };
+  for (let attempt = 0; attempt < PACKET.attempts; attempt += 1) {
+    const cells = packetPath(field.columns, firstRow, lastRow);
+    if (cells.length >= PACKET.minLength) return { cells, born: now };
+  }
+  return null;
 }
 
-function updatePackets(field, layer, now) {
+function packetPath(columns, firstRow, lastRow) {
+  const length = Math.round(between(PACKET.length));
+  const turnAt = Math.random() < PACKET.turn ? Math.round(length * between(PACKET.turnAt)) : length;
+  const turn = Math.random() < 0.5 ? 1 : 3;
+  let direction = Math.floor(Math.random() * DIRECTIONS.length);
+  let row = firstRow + Math.floor(Math.random() * (lastRow - firstRow + 1));
+  let column = Math.floor(Math.random() * columns);
+  const cells = [];
+
+  for (let index = 0; index < length; index += 1) {
+    if (row < firstRow || row > lastRow || column < 0 || column >= columns) break;
+    cells.push(row * columns + column);
+    if (index + 1 === turnAt) direction = (direction + turn) % DIRECTIONS.length;
+    row += DIRECTIONS[direction][0];
+    column += DIRECTIONS[direction][1];
+  }
+  return cells;
+}
+
+function updatePackets(layer, now) {
   layer.lit.clear();
   layer.packets = layer.packets.filter((packet) => {
     const head = Math.floor((now - packet.born) * PACKET.speed);
-    if (head >= packet.length + PACKET.tail) return false;
+    if (head >= packet.cells.length + PACKET.tail) return false;
 
     for (let behind = 0; behind <= PACKET.tail; behind += 1) {
-      const index = head - behind;
-      if (index < 0 || index >= packet.length) continue;
-      const row = packet.row + packet.rowStep * index;
-      const column = packet.column + packet.columnStep * index;
-      if (column < 0 || column >= field.columns || row < 0) continue;
-      const key = row * field.columns + column;
+      const key = packet.cells[head - behind];
+      if (key === undefined) continue;
       layer.lit.set(key, Math.max(layer.lit.get(key) ?? 0, 1 - behind / (PACKET.tail + 1)));
     }
     return true;
@@ -494,12 +527,11 @@ function atApex(drop) {
 }
 
 function allocate(field, layer) {
-  const { canvas, context } = layer;
+  const { canvas } = layer;
   canvas.width = Math.round(field.width * field.ratio);
   canvas.height = Math.round(field.canvasHeight * field.ratio);
   canvas.style.width = `${canvas.width / field.ratio}px`;
   canvas.style.height = `${canvas.height / field.ratio}px`;
-  context.setTransform(field.ratio, 0, 0, field.ratio, 0, 0);
   layer.allocated = true;
   layer.canvasTop = null;
 }
@@ -541,22 +573,78 @@ function paint(field) {
   }
 }
 
+function spritesFor(field, layer) {
+  const key = `${layer.color}|${field.ratio}`;
+  if (layer.sprites?.key === key) return layer.sprites;
+
+  const { size, alpha } = layer.look;
+  const cell = 2 * Math.ceil((size[1] * field.ratio) / 2 + 1);
+  const canvas = h("canvas", { width: cell * SPRITE_STEPS, height: cell });
+  const context = canvas.getContext("2d");
+
+  context.fillStyle = layer.color;
+  for (let step = 0; step < SPRITE_STEPS; step += 1) {
+    const level = step / (SPRITE_STEPS - 1);
+    context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
+    context.beginPath();
+    context.arc(step * cell + cell / 2, cell / 2, ((size[0] + (size[1] - size[0]) * level) / 2) * field.ratio, 0, Math.PI * 2);
+    context.fill();
+  }
+  layer.sprites = { key, canvas, cell };
+  return layer.sprites;
+}
+
+function breathRows(field, layer) {
+  const rows = Math.ceil(layer.height / SPACING) + 1;
+  if (layer.breath && layer.breath.stamps.length >= rows) return layer.breath;
+
+  layer.breath = { values: new Float32Array(rows * field.columns), stamps: new Float64Array(rows).fill(-Infinity) };
+  return layer.breath;
+}
+
+function refreshBreathRow(field, layer, breath, row, now) {
+  if (now - breath.stamps[row] < BREATH.refresh) return;
+
+  const { seed } = layer;
+  const { detail } = BREATH;
+  const time = now / BREATH.period + seed.z;
+  const y = row * SPACING + SPACING / 2;
+
+  for (let column = 0; column < field.columns; column += 1) {
+    const x = field.offsetX + column * SPACING;
+    const shape =
+      noise(x / BREATH.scale + seed.x, y / BREATH.scale + seed.y, time) * (1 - detail.weight) +
+      noise(x / (BREATH.scale * detail.scale) + seed.y, y / (BREATH.scale * detail.scale) + seed.x, time * detail.speed) * detail.weight;
+    const patch = smoothstep(BREATH.threshold, BREATH.threshold + BREATH.soft, shape);
+    breath.values[row * field.columns + column] = Math.floor(patch * BREATH.steps) / BREATH.steps;
+  }
+  breath.stamps[row] = now;
+}
+
+function breathGain(layer, now) {
+  const { period, depth } = BREATH.beat;
+  return BREATH.gain * (1 - depth * (0.5 + 0.5 * Math.sin((now / period) * Math.PI * 2 + layer.seed.beat)));
+}
+
 function drawLayer(field, layer, scroll) {
-  const { context, look, canvasTop, pulses, heat, lit } = layer;
-  const { size, alpha } = look;
-  const { columns, offsetX, width, canvasHeight, now, ratio } = field;
-  const snap = (value) => Math.round(value * ratio) / ratio;
+  const { context, canvas, canvasTop, pulses, heat, lit } = layer;
+  const { columns, offsetX, canvasHeight, now, ratio } = field;
+  const sprites = spritesFor(field, layer);
+  const breath = breathRows(field, layer);
+  const breathing = breathGain(layer, now);
+  const half = sprites.cell / 2;
   const from = Math.max(localY(layer, layer.draw.top), canvasTop);
   const to = Math.min(localY(layer, layer.draw.bottom), canvasTop + canvasHeight);
-  const [firstRow, lastRow] = rowsWithin(from - SPACING / 2, to + SPACING / 2);
+  const [firstRow, lastRow] = rowsWithin(from - SPACING / 2, Math.min(to + SPACING / 2, layer.height));
 
-  context.clearRect(0, 0, width, canvasHeight);
-  context.fillStyle = layer.color;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, canvas.width, canvas.height);
 
   for (let row = firstRow; row <= lastRow; row += 1) {
     const y = row * SPACING + SPACING / 2;
     const screenY = layer.top + y;
-    const drawY = snap(y - canvasTop);
+    const drawY = Math.round((y - canvasTop) * ratio) - half;
+    refreshBreathRow(field, layer, breath, row, now);
 
     for (let column = 0; column < columns; column += 1) {
       const x = offsetX + column * SPACING;
@@ -565,17 +653,15 @@ function drawLayer(field, layer, scroll) {
       const glow =
         sharedGlow(field, layer.left + x, screenY, scroll) +
         ownGlow(layer, x, y, now) +
+        breath.values[key] * breathing +
         heatAt(heat, key, now) +
         (lit.get(key) ?? 0);
       const level = Math.min(1, glow) * (1 - dim);
+      const sprite = Math.round(level * (SPRITE_STEPS - 1)) * sprites.cell;
 
-      context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
-      context.beginPath();
-      context.arc(snap(x), drawY, (size[0] + (size[1] - size[0]) * level) / 2, 0, Math.PI * 2);
-      context.fill();
+      context.drawImage(sprites.canvas, sprite, 0, sprites.cell, sprites.cell, Math.round(x * ratio) - half, drawY, sprites.cell, sprites.cell);
     }
   }
-  context.globalAlpha = 1;
 }
 
 function sharedGlow({ cursor, clicks }, x, y, scroll) {
@@ -600,18 +686,98 @@ function ownGlow({ drops, waves }, x, y, now) {
 function waveLevel(wave, x, y, now) {
   const age = now - wave.born;
   if (age < 0) return 0;
-  const band = 1 - Math.abs(Math.hypot(x - wave.x, y - wave.y) - age * WAVE.speed) / WAVE.width;
+  const dx = x - wave.x;
+  const dy = y - wave.y;
+  const band = 1 - Math.abs(Math.sqrt(dx * dx + dy * dy) - age * WAVE.speed) / WAVE.width;
   if (band <= 0) return 0;
   return WAVE.gain * (1 - age / WAVE.life) * band * band;
 }
 
 function falloff(x, y, centerX, centerY, radius) {
-  const distance = Math.hypot(x - centerX, y - centerY) / radius;
-  if (distance >= 1) return 0;
-  const inner = 1 - distance * distance;
+  const dx = (x - centerX) / radius;
+  const dy = (y - centerY) / radius;
+  const inner = 1 - (dx * dx + dy * dy);
+  if (inner <= 0) return 0;
   return inner * inner;
+}
+
+function smoothstep(edge0, edge1, value) {
+  const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
 }
 
 function between([min, max]) {
   return min + Math.random() * (max - min);
+}
+
+function createNoise() {
+  const gradients = [
+    [1, 1, 0],
+    [-1, 1, 0],
+    [1, -1, 0],
+    [-1, -1, 0],
+    [1, 0, 1],
+    [-1, 0, 1],
+    [1, 0, -1],
+    [-1, 0, -1],
+    [0, 1, 1],
+    [0, -1, 1],
+    [0, 1, -1],
+    [0, -1, -1],
+  ];
+  const offsets = [
+    [1, 0, 0, 1, 1, 0],
+    [1, 0, 0, 1, 0, 1],
+    [0, 0, 1, 1, 0, 1],
+    [0, 0, 1, 0, 1, 1],
+    [0, 1, 0, 0, 1, 1],
+    [0, 1, 0, 1, 1, 0],
+  ];
+  const order = Array.from({ length: 256 }, (_, index) => index);
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [order[index], order[other]] = [order[other], order[index]];
+  }
+  const perm = Uint8Array.from([...order, ...order]);
+  const skew = 1 / 3;
+  const unskew = 1 / 6;
+
+  const corner = (i, j, k, x, y, z) => {
+    const t = 0.6 - x * x - y * y - z * z;
+    if (t < 0) return 0;
+    const [gx, gy, gz] = gradients[perm[i + perm[j + perm[k]]] % 12];
+    return t * t * t * t * (gx * x + gy * y + gz * z);
+  };
+
+  return (x, y, z) => {
+    const s = (x + y + z) * skew;
+    const i = Math.floor(x + s);
+    const j = Math.floor(y + s);
+    const k = Math.floor(z + s);
+    const t = (i + j + k) * unskew;
+    const x0 = x - i + t;
+    const y0 = y - j + t;
+    const z0 = z - k + t;
+    const [i1, j1, k1, i2, j2, k2] = offsets[simplexCell(x0, y0, z0)];
+    const ii = i & 255;
+    const jj = j & 255;
+    const kk = k & 255;
+
+    return (
+      32 *
+      (corner(ii, jj, kk, x0, y0, z0) +
+        corner(ii + i1, jj + j1, kk + k1, x0 - i1 + unskew, y0 - j1 + unskew, z0 - k1 + unskew) +
+        corner(ii + i2, jj + j2, kk + k2, x0 - i2 + 2 * unskew, y0 - j2 + 2 * unskew, z0 - k2 + 2 * unskew) +
+        corner(ii + 1, jj + 1, kk + 1, x0 - 1 + 3 * unskew, y0 - 1 + 3 * unskew, z0 - 1 + 3 * unskew))
+    );
+  };
+}
+
+function simplexCell(x, y, z) {
+  if (x >= y) {
+    if (y >= z) return 0;
+    return x >= z ? 1 : 2;
+  }
+  if (y < z) return 3;
+  return x < z ? 4 : 5;
 }
