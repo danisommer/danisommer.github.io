@@ -1,6 +1,6 @@
 # danisommer.github.io
 
-Portfólio pessoal publicado em <https://danisommer.github.io>. HTML, CSS e JavaScript puros, sem build e sem dependências (fora os ícones do Font Awesome via CDN). As fontes (Schibsted Grotesk, IBM Plex Mono e, no currículo, Source Sans 3) ficam em `fonts/`, servidas pelo próprio site, com as licenças OFL ao lado.
+Portfólio pessoal publicado em <https://danisommer.github.io>. HTML, CSS e JavaScript puros, sem build e sem dependências externas: as fontes (Schibsted Grotesk, IBM Plex Mono e, no currículo, Source Sans 3) ficam em `fonts/`, com as licenças OFL ao lado, e os ícones (do Font Awesome 6 free, CC BY 4.0) num sprite SVG em `images/icons.svg`.
 
 O visual segue um grid de 12 colunas: nas seções, as 3 primeiras colunas guardam os metadados (número da seção, datas, empresa, rótulos) e as 9 restantes, o conteúdo. O tema escuro é o padrão; o claro fica a um clique e a escolha é lembrada.
 
@@ -58,7 +58,7 @@ Cada JSON aponta para um schema em `data/schemas/` (linha `"$schema"` no topo). 
 3. Se tiver uma imagem real do projeto (diagrama ou tela), salve em `images/projects/` (de preferência em WebP, que costuma sair com metade do tamanho de um JPG ou PNG) e aponte em `"image"`. Ela aparece inteira no destaque e no modal, e recortada (pelo centro) na miniatura do índice, que tem a altura do texto ao lado. A imagem fixa do destaque e da miniatura segue esta ordem:
    1. `"image"`;
    2. sem ela, o `"poster"` de `"media"` (item 4), um quadro do vídeo;
-   3. sem os dois, o ícone de `"icon"`, uma classe do [Font Awesome 6 free](https://fontawesome.com/search?ic=free), ex.: `"fas fa-music"` (padrão: `"fas fa-code"`).
+   3. sem os dois, o ícone de `"icon"`: o id de um `<symbol>` de `images/icons.svg`, ex.: `"guitar"` (padrão: `"code"`). Para um ícone novo, copie o `<path>` do SVG do [Font Awesome 6 free](https://fontawesome.com/search?ic=free) para um `<symbol>` com o mesmo `viewBox`; a validação acusa um id que não existe no sprite.
 
    No destaque, o `"preview"` de `"media"` vem antes de todos eles. O modal não usa o poster como imagem: ele já aparece no próprio vídeo, e a `"image"`, se houver, vem abaixo.
 4. Para um vídeo hospedado no próprio site, salve os arquivos em `videos/` e preencha `"media"` (no lugar de `links.video`; o validador acusa os dois juntos):

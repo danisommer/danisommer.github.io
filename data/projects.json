@@ -4,7 +4,7 @@
     {
       "id": "hxtra-editor",
       "title": "HXtra Editor",
-      "icon": "fas fa-guitar",
+      "icon": "guitar",
       "media": {
         "video": "videos/hxtra-editor-demo.mp4",
         "preview": "videos/hxtra-editor-preview.mp4",
@@ -59,7 +59,7 @@
     {
       "id": "clutch",
       "title": "Clutch",
-      "icon": "fas fa-gamepad",
+      "icon": "gamepad",
       "media": {
         "video": "videos/clutch-demo.mp4",
         "preview": "videos/clutch-preview.mp4",
@@ -234,7 +234,7 @@
         "pt": "Replicação de Dados com Eleição de Líder",
         "en": "Data Replication with Leader Election"
       },
-      "icon": "fas fa-server",
+      "icon": "server",
       "media": {
         "video": "videos/replication-demo.mp4",
         "preview": "videos/replication-preview.mp4",
@@ -292,7 +292,7 @@
         "pt": "Reconstrução de Imagens: Python × Go",
         "en": "Image Reconstruction: Python vs Go"
       },
-      "icon": "fas fa-wave-square",
+      "icon": "wave-square",
       "media": {
         "video": "videos/cg-image-reconstruction-demo.mp4",
         "preview": "videos/cg-image-reconstruction-preview.mp4",
@@ -392,7 +392,7 @@
     {
       "id": "grafo-quest",
       "title": "GrafoQuest",
-      "icon": "fas fa-project-diagram",
+      "icon": "project-diagram",
       "media": {
         "video": "videos/grafo-quest-demo.mp4",
         "preview": "videos/grafo-quest-preview.mp4",
@@ -438,7 +438,7 @@
         "pt": "Portfólio pessoal",
         "en": "Personal Portfolio"
       },
-      "icon": "fas fa-id-card",
+      "icon": "id-card",
       "media": {
         "video": "videos/portfolio-demo.mp4",
         "preview": "videos/portfolio-preview.mp4",
@@ -487,7 +487,7 @@
         "pt": "Text-to-SQL com Llama",
         "en": "Text-to-SQL with Llama"
       },
-      "icon": "fas fa-robot",
+      "icon": "robot",
       "media": {
         "video": "videos/text-to-sql-demo.mp4",
         "preview": "videos/text-to-sql-preview.mp4",
@@ -581,7 +581,7 @@
         "pt": "Chat TCP com Transferência de Arquivos",
         "en": "TCP Chat with File Transfer"
       },
-      "icon": "fas fa-comments",
+      "icon": "comments",
       "media": {
         "video": "videos/tcp-chat-demo.mp4",
         "preview": "videos/tcp-chat-preview.mp4",
@@ -630,7 +630,7 @@
         "pt": "Transferência Confiável sobre UDP",
         "en": "Reliable File Transfer over UDP"
       },
-      "icon": "fas fa-right-left",
+      "icon": "right-left",
       "media": {
         "video": "videos/udp-transfer-demo.mp4",
         "preview": "videos/udp-transfer-preview.mp4",

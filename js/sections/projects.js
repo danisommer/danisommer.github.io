@@ -4,7 +4,7 @@ import { arrow, externalLink } from "../core/links.js";
 import { play, videoPlayer } from "../core/video-player.js";
 import { record } from "../core/visit.js";
 
-const DEFAULT_ICON = "fas fa-code";
+const DEFAULT_ICON = "code";
 const LINK_TYPES = {
   github: "projects.links.github",
   demo: "projects.links.demo",
@@ -181,7 +181,7 @@ function renderFeaturePreview({ id, media }) {
     h(
       "button",
       { type: "button", class: "project-feature-play", "aria-label": label("projects.media.play"), hidden: true },
-      icon("fas fa-play")
+      icon("play")
     )
   );
 }
@@ -319,7 +319,7 @@ function renderThumb(project) {
       h(
         "span",
         { class: "project-row-thumb-play", role: "img", "aria-label": label("projects.media.hasVideo") },
-        icon("fas fa-play")
+        icon("play")
       )
   );
 }

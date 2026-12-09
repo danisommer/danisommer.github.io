@@ -54,9 +54,9 @@
     },
     "icon": {
       "type": "string",
-      "description": "Classe de ícone do Font Awesome 6 free (https://fontawesome.com/search?ic=free): \"fas fa-...\" para ícones sólidos, \"fab fa-...\" para marcas.",
-      "pattern": "^fa[sbr] fa-[a-z0-9-]+$",
-      "examples": ["fas fa-code", "fas fa-music", "fab fa-github"]
+      "description": "Id de um <symbol> de images/icons.svg. Para um ícone novo, copie o <path> do SVG do Font Awesome 6 free (https://fontawesome.com/search?ic=free) para um <symbol> com o viewBox original.",
+      "pattern": "^[a-z0-9-]+$",
+      "examples": ["code", "guitar", "server"]
     }
   }
 }

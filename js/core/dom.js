@@ -13,9 +13,18 @@ export function h(tag, attributes = {}, ...children) {
   return element;
 }
 
-/** Ícone do Font Awesome, oculto para leitores de tela. */
-export function icon(classes) {
-  return h("i", { class: classes, "aria-hidden": "true" });
+const SVG = "http://www.w3.org/2000/svg";
+const ICONS = "images/icons.svg";
+
+/** Ícone do sprite images/icons.svg pelo id do símbolo, oculto para leitores de tela. */
+export function icon(name) {
+  const svg = document.createElementNS(SVG, "svg");
+  const use = document.createElementNS(SVG, "use");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", `${ICONS}#${name}`);
+  svg.append(use);
+  return svg;
 }
 
 function setAttribute(element, name, value) {

@@ -41,7 +41,7 @@
           "$ref": "common.schema.json#/definitions/imagePath"
         },
         "icon": {
-          "description": "Ícone da miniatura do índice quando o projeto não tem imagem nem media.poster. Opcional (padrão: \"fas fa-code\").",
+          "description": "Ícone da miniatura do índice quando o projeto não tem imagem nem media.poster. Opcional (padrão: \"code\").",
           "$ref": "common.schema.json#/definitions/icon"
         },
         "media": {
