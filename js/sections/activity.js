@@ -1,41 +1,39 @@
+import { DOT_SPACING } from "../core/dot-field.js";
 import { h, svg } from "../core/dom.js";
 import { loadGithubActivity } from "../core/github-activity.js";
 import { label } from "../core/i18n.js";
 import { externalLink } from "../core/links.js";
 
-const CELL = 12;
-const RADIUS = [1.4, 2.3, 3, 3.8, 4.6];
+const CELL = DOT_SPACING;
+const ROWS = 7;
+const FRAME = 1;
+const RADIUS = [0.7, 2.2, 3, 3.8, 4.6];
 const DAY_FORMAT = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
 
-const state = { activity: null };
+const state = { activity: null, dotField: null, weeks: 0 };
 
-/** Carrega a atividade uma vez; sem o arquivo gerado pelo deploy, o bloco continua oculto. */
-export function setup() {
+/** Guarda a grade do fundo, carrega a atividade uma vez e reencaixa a placa sempre que o layout do topo muda. */
+export function setup({ dotField }) {
+  state.dotField = dotField;
+  new ResizeObserver(fit).observe(document.querySelector(".hero"));
   loadGithubActivity().then(show, (error) => console.error(error));
 }
 
 /**
- * Matriz de pontos com as contribuições no GitHub dos últimos 12 meses, dentro de "Sobre": uma coluna por semana,
- * uma linha por dia da semana, tamanho e intensidade pelo nível do dia. Refeita ao trocar o idioma.
+ * Contribuições no GitHub dos últimos 12 meses no topo da página, numa placa encaixada na grade do fundo: a moldura
+ * fica entre duas fileiras de pontos e cada dia ocupa um ponto da grade (coluna = semana, linha = dia da semana),
+ * maior e mais forte conforme o nível. O fundo da placa é opaco, então manchas, cursor e toques não entram nela.
+ * Sem espaço para o ano inteiro, mostra as semanas mais recentes que cabem e avisa quantas. Refeita ao trocar o idioma.
  */
 export function render() {
   const { activity } = state;
   if (!activity) return;
 
-  const locale = document.documentElement.lang;
-  const block = document.querySelector(".about-activity");
-  block.querySelector(".about-activity-body").replaceChildren(
-    h("p", { class: "about-activity-total" }, countLabel("activity.total", activity.total, locale)),
-    matrix(activity, locale),
-    h(
-      "div",
-      { class: "about-activity-foot" },
-      legend(),
-      h("p", {}, label("activity.updated", { date: formatDate(new Date(activity.generatedAt), locale) })),
-      externalLink(`https://github.com/${activity.login}`, `github.com/${activity.login}`, "link")
-    )
-  );
+  const block = document.querySelector(".hero-activity");
+  block.querySelector(".hero-activity-total").textContent = countLabel("activity.total", activity.total, locale());
   block.hidden = false;
+  state.weeks = 0;
+  fit();
 }
 
 function show(activity) {
@@ -47,16 +45,64 @@ function show(activity) {
   render();
 }
 
-function matrix(activity, locale) {
+function fit() {
+  const { activity } = state;
+  if (!activity) return;
+
+  const block = document.querySelector(".hero-activity");
+  const board = block.querySelector(".hero-activity-board");
+  const snap = snapOffset(board);
+  const columns = Math.floor((block.clientWidth - snap.x) / CELL);
+  const weeks = Math.max(1, Math.min(activity.weeks.length, columns - 2 * FRAME));
+
+  board.style.setProperty("--snap-x", `${snap.x}px`);
+  board.style.setProperty("--snap-y", `${snap.y}px`);
+  board.style.width = `${(weeks + 2 * FRAME) * CELL}px`;
+  board.style.height = `${(ROWS + 2 * FRAME) * CELL}px`;
+  if (weeks === state.weeks) return;
+
+  state.weeks = weeks;
+  const shown = activity.weeks.slice(-weeks);
+  board.replaceChildren(matrix(shown, activity, locale()));
+  const notes = [
+    legend(),
+    ...(shown.length < activity.weeks.length ? [h("p", {}, label("activity.window", { weeks: shown.length }))] : []),
+    h("p", {}, label("activity.updated", { date: formatDate(new Date(activity.generatedAt), locale()) })),
+    externalLink(`https://github.com/${activity.login}`, `github.com/${activity.login}`, "link"),
+  ];
+  block.querySelector(".hero-activity-foot").replaceChildren(...notes);
+}
+
+function snapOffset(board) {
+  const origin = state.dotField.gridOrigin(board);
+  if (!origin) return { x: 0, y: 0 };
+
+  const box = board.getBoundingClientRect();
+  const naturalLeft = box.left - (parseFloat(board.style.getPropertyValue("--snap-x")) || 0);
+  const naturalTop = box.top - (parseFloat(board.style.getPropertyValue("--snap-y")) || 0);
+  return { x: towardGrid(origin.x - CELL / 2 - naturalLeft), y: towardGrid(origin.y - CELL / 2 - naturalTop) };
+}
+
+function towardGrid(distance) {
+  return ((distance % CELL) + CELL) % CELL;
+}
+
+function matrix(weeks, activity, locale) {
+  const summary = countLabel("activity.total", activity.total, locale);
+  const cropped = weeks.length < activity.weeks.length ? ` (${label("activity.window", { weeks: weeks.length })})` : "";
+
   return svg(
     "svg",
     {
       class: "activity-matrix",
-      viewBox: `0 0 ${activity.weeks.length * CELL} ${7 * CELL}`,
+      width: weeks.length * CELL,
+      height: ROWS * CELL,
+      viewBox: `0 0 ${weeks.length * CELL} ${ROWS * CELL}`,
+      style: `left: ${FRAME * CELL}px; top: ${FRAME * CELL}px`,
       role: "img",
-      "aria-label": countLabel("activity.total", activity.total, locale),
+      "aria-label": summary + cropped,
     },
-    activity.weeks.flatMap((week, column) =>
+    weeks.flatMap((week, column) =>
       week.map((day) =>
         svg(
           "circle",
@@ -71,7 +117,7 @@ function matrix(activity, locale) {
 function legend() {
   return h(
     "p",
-    { class: "about-activity-legend" },
+    { class: "hero-activity-legend" },
     label("activity.less"),
     svg(
       "svg",
@@ -85,6 +131,10 @@ function legend() {
 function dot(column, row, level) {
   const radius = RADIUS[level];
   return { cx: column * CELL + CELL / 2, cy: row * CELL + CELL / 2, r: radius, "stroke-width": CELL - 2 * radius };
+}
+
+function locale() {
+  return document.documentElement.lang;
 }
 
 function countLabel(key, count, locale, values = {}) {

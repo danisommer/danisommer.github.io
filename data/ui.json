@@ -35,7 +35,8 @@
     },
     "less": { "pt": "menos", "en": "less" },
     "more": { "pt": "mais", "en": "more" },
-    "updated": { "pt": "atualizado em {date}", "en": "updated {date}" }
+    "updated": { "pt": "atualizado em {date}", "en": "updated {date}" },
+    "window": { "pt": "últimas {weeks} semanas", "en": "last {weeks} weeks" }
   },
   "cv": {
     "download": { "pt": "Currículo em PDF", "en": "Résumé (PDF)" },

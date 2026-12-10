@@ -1,6 +1,9 @@
 import { h } from "./dom.js";
 
 const SPACING = 22;
+
+/** Distância, em px, entre dois pontos vizinhos da grade. */
+export const DOT_SPACING = SPACING;
 const FRAME_MS = 1000 / 60;
 const OVERSCAN = 0.5;
 const MARGIN = 0.25;
@@ -70,13 +73,15 @@ const noise = createNoise();
  * carimbado de uma tira pré-desenhada em posição inteira de pixel, então todos rasterizam igual em qualquer escala.
  * Pausa com a aba oculta; com movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
- * Devolve `{ wave(x, pageY) }`: onda na camada que está à frente no ponto (x na janela, y na página); sem efeito
- * quando as grades estão paradas.
+ * Devolve `{ wave(x, pageY), gridOrigin(element) }`. `wave`: onda na camada que está à frente no ponto (x na janela,
+ * y na página); sem efeito quando as grades estão paradas. `gridOrigin`: centro, na janela, do primeiro ponto
+ * (coluna e linha 0) da grade da camada que contém o elemento, para alinhar algo aos pontos; null fora de uma
+ * camada ou sem canvas.
  */
 export function initDotField() {
   if (!document.createElement("canvas").getContext("2d")) {
     console.warn("Canvas 2D indisponível: o fundo de pontos foi desativado.");
-    return { wave() {} };
+    return { wave() {}, gridOrigin: () => null };
   }
 
   const field = {
@@ -156,7 +161,7 @@ export function initDotField() {
     if (regrid) {
       field.width = width;
       field.columns = Math.floor(width / SPACING);
-      field.offsetX = (width - (field.columns - 1) * SPACING) / 2;
+      field.offsetX = gridOffset(width);
       field.layers.forEach((layer) => {
         layer.pulses.clear();
         layer.heat.clear();
@@ -223,7 +228,17 @@ export function initDotField() {
       Object.assign(layer, frameOf(layer.element));
       layer.waves.push({ x: localX(layer, x), y: localY(layer, y), born: performance.now() });
     },
+    gridOrigin(element) {
+      const section = element.closest("main > section[id]");
+      if (!section) return null;
+      const box = section.getBoundingClientRect();
+      return { x: box.left + gridOffset(field.main.clientWidth), y: box.top + SPACING / 2 };
+    },
   };
+}
+
+function gridOffset(width) {
+  return (width - (Math.floor(width / SPACING) - 1) * SPACING) / 2;
 }
 
 function createLayer(element) {

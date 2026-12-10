@@ -1,6 +1,5 @@
 .about-text,
-.about-actions,
-.about-activity {
+.about-actions {
     grid-column: 4 / span 7;
 }
 
@@ -75,65 +74,4 @@
 .about-actions {
     margin-top: 32px;
     font-size: 15px;
-}
-
-.about-activity {
-    margin-top: 64px;
-}
-
-.about-activity-total {
-    margin-top: 10px;
-    color: var(--color-text-2);
-}
-
-.activity-matrix {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin-top: 18px;
-}
-
-.about-activity circle {
-    fill: var(--color-accent-mark);
-    stroke: transparent;
-    transition: fill 0.15s ease;
-}
-
-.about-activity circle[data-level="0"] {
-    fill: var(--color-line-strong);
-}
-
-.about-activity circle[data-level="1"] {
-    fill-opacity: 0.45;
-}
-
-.about-activity circle[data-level="2"] {
-    fill-opacity: 0.65;
-}
-
-.about-activity circle[data-level="3"] {
-    fill-opacity: 0.85;
-}
-
-.activity-matrix circle:hover {
-    fill: var(--color-text);
-    fill-opacity: 1;
-}
-
-.about-activity-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 24px;
-    margin-top: 14px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--color-text-3);
-}
-
-.about-activity-legend {
-    display: flex;
-    align-items: center;
-    gap: 8px;
 }
