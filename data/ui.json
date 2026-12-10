@@ -45,6 +45,10 @@
       "color": { "pt": "A cor \"{name}\" já está selecionada.", "en": "The \"{name}\" color is already selected." },
       "effect": { "pt": "O efeito \"{name}\" já está selecionado.", "en": "The \"{name}\" effect is already selected." }
     },
+    "reset": {
+      "done": { "pt": "Cor e fundo restaurados ao padrão.", "en": "Color and background reset to default." },
+      "already": { "pt": "Cor e fundo já estão no padrão.", "en": "Color and background are already at their defaults." }
+    },
     "changed": {
       "theme": { "pt": "Tema alterado para {name}.", "en": "Theme changed to {name}." },
       "color": { "pt": "Cor alterada para {name}.", "en": "Color changed to {name}." },
@@ -218,8 +222,8 @@
       "en": "visitor is not in the sudoers file. This incident will not be reported: nothing leaves this page."
     },
     "backgroundUsage": {
-      "pt": "bg mostra os valores atuais. bg reset restaura os padrões. Use ponto nos valores decimais.",
-      "en": "bg shows current values. bg reset restores defaults. Use a decimal point for fractional values."
+      "pt": "bg mostra os valores atuais. bg reset restaura a cor e o fundo ao padrão. Use ponto nos valores decimais.",
+      "en": "bg shows current values. bg reset restores the default color and background. Use a decimal point for fractional values."
     },
     "bgUnits": {
       "speed": { "pt": "velocidade · 1 é a normal, 2 é o dobro", "en": "speed · 1 is normal, 2 is twice as fast" },

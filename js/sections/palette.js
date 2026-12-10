@@ -13,7 +13,7 @@ import {
   parseColor,
   parseEffect,
   parseParam,
-  resetBackground,
+  resetPreferences,
   setColor,
   setEffect,
   setParams,
@@ -661,10 +661,7 @@ function background(args) {
   const [key, raw] = args;
   if (!args.length) return backgroundStatus();
   if (key === "help" && args.length === 1) return print(label("palette.backgroundUsage"), ...BACKGROUND_KEYS.map(backgroundGuide));
-  if (key === "reset" && args.length === 1) {
-    resetBackground();
-    return backgroundStatus();
-  }
+  if (key === "reset" && args.length === 1) return print(label(resetPreferences() === ALREADY ? "appearance.reset.already" : "appearance.reset.done"));
   if (!BACKGROUND_KEYS.includes(key)) return fail(label("palette.backgroundUsage"));
   if (args.length === 1) return print(backgroundGuide(key));
   const result = args.length === 2 ? applyBackground(key, raw) : null;

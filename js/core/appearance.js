@@ -39,8 +39,9 @@ export function appearance() {
 }
 
 /**
- * Chama `listener(estado, chaves alteradas, contexto)` a cada mudança; o contexto traz, por exemplo, a `origin` do tema
- * e, quando uma troca de tema, cor ou efeito tirou do modo Matrix, qual delas (`matrixLeftBy`).
+ * Chama `listener(estado, chaves alteradas, contexto)` a cada mudança; o contexto traz, por exemplo, a `origin` do tema,
+ * `reset` quando a mudança veio de `resetPreferences` e, quando uma troca tirou do modo Matrix, o que foi
+ * (`matrixLeftBy`: "theme", "color", "effect" ou "reset").
  */
 export function onAppearanceChange(listener) {
   listeners.add(listener);
@@ -71,17 +72,12 @@ export function setParams(changes) {
   return update({ params: { ...state.params, ...changes } });
 }
 
-/** Volta o fundo ao padrão (efeito e parâmetros); a cor do site não muda. No modo Matrix, troca o efeito e sai dele. */
-export function resetBackground() {
-  return update({ effect: DEFAULTS.effect, params: DEFAULTS.params });
-}
-
 /**
  * Volta cor, efeito e parâmetros ao padrão. O tema fica como está, porque o padrão dele depende de quem visita. No modo
  * Matrix, troca o efeito e sai dele.
  */
 export function resetPreferences() {
-  return update({ color: DEFAULTS.color, effect: DEFAULTS.effect, params: DEFAULTS.params });
+  return update({ color: DEFAULTS.color, effect: DEFAULTS.effect, params: DEFAULTS.params }, { reset: true });
 }
 
 /**
@@ -129,7 +125,8 @@ export function parseParam(name, raw) {
 function update(requested, context = {}) {
   const changed = new Set(Object.keys(requested).filter((key) => !equal(state[key], requested[key])));
   if (changed.size === 0) return ALREADY;
-  const cause = state.matrix.active && !changed.has("matrix") ? LOOK.find((key) => changed.has(key)) : undefined;
+  const swap = state.matrix.active && !changed.has("matrix") ? LOOK.find((key) => changed.has(key)) : undefined;
+  const cause = swap && context.reset ? "reset" : swap;
   const changes = cause ? { ...requested, matrix: OUTSIDE } : requested;
   if (cause) changed.add("matrix");
   const wasActive = state.matrix.active;

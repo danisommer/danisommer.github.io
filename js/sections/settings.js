@@ -129,7 +129,9 @@ export function setup() {
   ranges.addEventListener("change", ({ target }) => {
     if (target.type === "number") applyParam(target);
   });
-  panel.querySelector("[data-reset-preferences]").addEventListener("click", resetPreferences);
+  panel.querySelector("[data-reset-preferences]").addEventListener("click", () => {
+    if (resetPreferences() === ALREADY) notify(label("appearance.reset.already"));
+  });
   onAppearanceChange((state, changed) => {
     if (changed.has("matrix")) syncLock();
     if (["color", "effect", "params"].some((key) => changed.has(key))) syncControls();
