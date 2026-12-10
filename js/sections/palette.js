@@ -144,11 +144,13 @@ export function setup(context) {
   palette.options = h("ul", { class: "palette-options", id: "palette-options", role: "listbox" });
   palette.output = h("div", { class: "palette-output", role: "log", style: `--table-column: ${HELP_COLUMN}ch` });
   palette.close = h("button", { type: "button", class: "palette-close" }, "esc");
+  const commandField = h("div", { class: "palette-command-field" }, palette.input,
+    h("span", { class: "palette-placeholder", "data-i18n": "palette.placeholder", "aria-hidden": "true" }));
   palette.screen = h(
     "div",
     { class: "palette-screen" },
     palette.output,
-    h("div", { class: "palette-line" }, h("span", { class: "palette-prompt", "aria-hidden": "true" }, "$"), palette.input),
+    h("div", { class: "palette-line" }, h("span", { class: "palette-prompt", "aria-hidden": "true" }, "$"), commandField),
     palette.guide,
     palette.options
   );

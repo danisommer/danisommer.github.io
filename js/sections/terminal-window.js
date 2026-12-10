@@ -72,12 +72,14 @@ export function positionTerminal(dialog, handle) {
       const dy = event.clientY - drag.y;
       if (operation === "move") {
         place(rect.left + dx, rect.top + dy);
-      } else if (operation === "nw") {
-        resize(rect.width - dx, rect.height - dy, rect.right, rect.bottom);
-        place(rect.right - dialog.offsetWidth, rect.bottom - dialog.offsetHeight);
       } else {
-        resize(rect.width + dx, rect.height + dy, document.documentElement.clientWidth - rect.left, window.innerHeight - rect.top);
-        place(rect.left, rect.top);
+        const left = operation.includes("w") ? clamp(rect.left + dx, 0, rect.right - MIN_WIDTH) : rect.left;
+        const right = operation.includes("e") ? clamp(rect.right + dx, rect.left + MIN_WIDTH, document.documentElement.clientWidth) : rect.right;
+        const top = operation.includes("n") ? clamp(rect.top + dy, 0, rect.bottom - MIN_HEIGHT) : rect.top;
+        const bottom = operation.includes("s") ? clamp(rect.bottom + dy, rect.top + MIN_HEIGHT, window.innerHeight) : rect.bottom;
+        dialog.style.width = right - left + "px";
+        dialog.style.height = bottom - top + "px";
+        place(left, top);
       }
     });
     target.addEventListener("lostpointercapture", () => {
@@ -87,10 +89,10 @@ export function positionTerminal(dialog, handle) {
   }
 
   bindDrag(handle, "move");
-  for (const corner of ["nw", "se"]) {
-    const grip = h("span", { class: "palette-grip " + corner, "aria-hidden": "true" });
+  for (const side of ["n", "s", "e", "w", "nw", "ne", "sw", "se"]) {
+    const grip = h("span", { class: "palette-grip " + side, "aria-hidden": "true" });
     dialog.append(grip);
-    bindDrag(grip, corner);
+    bindDrag(grip, side);
   }
 
   handle.addEventListener("keydown", (event) => {

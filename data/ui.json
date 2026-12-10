@@ -152,7 +152,7 @@
   "palette": {
     "hint": { "pt": "pressione / para rodar um comando", "en": "press / to run a command" },
     "input": { "pt": "Comando", "en": "Command" },
-    "move": { "pt": "Arraste o título ou use as setas para mover. Arraste um canto marcado ou use Shift + setas para redimensionar.", "en": "Drag the title or use the arrow keys to move. Drag a marked corner or use Shift + arrow keys to resize." },
+    "move": { "pt": "Arraste o título ou use as setas para mover. Arraste uma borda ou um canto ou use Shift + setas para redimensionar.", "en": "Drag the title or use the arrow keys to move. Drag an edge or corner or use Shift + arrow keys to resize." },
     "placeholder": { "pt": "digite help e Enter", "en": "type help and press Enter" },
     "welcome": {
       "pt": "Shell do portfólio. Digite help para ver os comandos; Tab completa, ↑/↓ percorre os comandos anteriores, Esc fecha.",

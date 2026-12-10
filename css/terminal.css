@@ -398,7 +398,7 @@ body:has(.mobile-nav.is-open) .palette {
     justify-content: space-between;
     gap: 16px;
     height: 30px;
-    padding: 0 8px 0 28px;
+    padding: 0 28px;
     border-bottom: 1px solid var(--color-line);
     background-color: var(--color-raised);
     font-size: 12px;
@@ -408,16 +408,37 @@ body:has(.mobile-nav.is-open) .palette {
 .palette-grip {
     position: absolute;
     z-index: 1;
+    touch-action: none;
+    user-select: none;
+}
+
+.palette-grip:is(.n, .s) {
+    left: 24px;
+    right: 24px;
+    height: 6px;
+    cursor: ns-resize;
+}
+
+.palette-grip:is(.e, .w) {
+    top: 24px;
+    bottom: 24px;
+    width: 6px;
+    cursor: ew-resize;
+}
+
+.palette-grip:is(.nw, .ne, .sw, .se) {
     display: grid;
     place-items: center;
     width: 24px;
     height: 24px;
     cursor: nwse-resize;
-    touch-action: none;
-    user-select: none;
 }
 
-.palette-grip::after {
+.palette-grip:is(.ne, .sw) {
+    cursor: nesw-resize;
+}
+
+.palette-grip:is(.nw, .ne, .sw, .se)::after {
     content: "";
     width: 8px;
     height: 8px;
@@ -425,16 +446,13 @@ body:has(.mobile-nav.is-open) .palette {
     border-bottom: 3px double var(--color-text-3);
 }
 
-.palette-grip.se {
-    right: 0;
-    bottom: 0;
-}
-
-.palette-grip.nw {
-    top: 0;
-    left: 0;
-    transform: rotate(180deg);
-}
+.palette-grip:is(.n, .nw, .ne) { top: 0; }
+.palette-grip:is(.s, .sw, .se) { bottom: 0; }
+.palette-grip:is(.w, .nw, .sw) { left: 0; }
+.palette-grip:is(.e, .ne, .se) { right: 0; }
+.palette-grip.nw::after { transform: rotate(180deg); }
+.palette-grip.ne::after { transform: rotate(-90deg); }
+.palette-grip.sw::after { transform: rotate(90deg); }
 
 .palette-bar:active {
     cursor: grabbing;
@@ -483,6 +501,31 @@ body:has(.mobile-nav.is-open) .palette {
     border: none;
     outline: none;
     background: transparent;
+}
+
+.palette-command-field {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
+.palette-command-field input::placeholder {
+    opacity: 0;
+}
+
+.palette-placeholder {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: var(--color-text-3);
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+}
+
+.palette-command-field input:not(:placeholder-shown) + .palette-placeholder {
+    display: none;
 }
 
 .palette-guide {
