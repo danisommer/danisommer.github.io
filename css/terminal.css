@@ -32,6 +32,10 @@
     animation: caret-blink 1.1s steps(1) infinite;
 }
 
+.caret.is-offscreen {
+    animation-play-state: paused;
+}
+
 .typed {
     position: relative;
 }
@@ -63,6 +67,10 @@
 
 .js-motion [data-reveal="running"] .caret {
     animation: reveal-show 1ms linear var(--typed) both, caret-blink 1.1s steps(1) var(--typed) infinite;
+}
+
+.js-motion [data-reveal="running"] .caret.is-offscreen {
+    animation-play-state: running, paused;
 }
 
 .js-motion .reveal-item.is-revealed {

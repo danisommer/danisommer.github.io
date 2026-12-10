@@ -39,9 +39,12 @@ let itemObserver = null;
 export function setup({ dotField: field }) {
   dotField = field;
 
+  const carets = new IntersectionObserver(pauseHiddenCarets);
   for (const [id, command] of Object.entries(COMMANDS)) {
     const head = document.querySelector(`#${id} .section-head`);
-    head.insertBefore(commandLine(id, command), head.querySelector(".section-title"));
+    const line = commandLine(id, command);
+    head.insertBefore(line, head.querySelector(".section-title"));
+    carets.observe(line.querySelector(".caret"));
   }
 
   if (reducedMotion.matches) return;
@@ -90,6 +93,13 @@ function commandLine(id, command) {
     typedChars(text, step),
     h("span", { class: "caret" })
   );
+}
+
+/** Pausa a piscada dos cursores fora da tela: cada piscada recalcula o estilo da página a cada frame. */
+function pauseHiddenCarets(entries) {
+  for (const { target, isIntersecting } of entries) {
+    target.classList.toggle("is-offscreen", !isIntersecting);
+  }
 }
 
 function typedChars(text, step) {

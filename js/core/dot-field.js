@@ -176,7 +176,7 @@ function createField({ mode, container, header, elements, shown, accepts }) {
     now: 0,
     lastPrune: 0,
     lastFrame: null,
-    lastScroll: 0,
+    scrolled: false,
     frame: null,
     moving: false,
   };
@@ -263,7 +263,14 @@ function createField({ mode, container, header, elements, shown, accepts }) {
 
   window.addEventListener("resize", resize);
   new ResizeObserver(resize).observe(field.main);
-  window.addEventListener("scroll", drawIfStill, { passive: true });
+  window.addEventListener(
+    "scroll",
+    () => {
+      field.scrolled = true;
+      drawIfStill();
+    },
+    { passive: true }
+  );
   document.addEventListener("visibilitychange", sync);
   reducedMotion.addEventListener("change", sync);
 
@@ -308,12 +315,12 @@ function followPointer(field, running, accepts) {
   });
 }
 
-function lively({ cursor, clicks, layers, lastScroll }) {
+function lively({ cursor, clicks, layers, scrolled }) {
   return (
     Math.abs(cursor.targetX - cursor.x) + Math.abs(cursor.targetY - cursor.y) > 0.5 ||
     Math.abs(cursor.targetStrength - cursor.strength) > 0.01 ||
     clicks.length > 0 ||
-    window.scrollY !== lastScroll ||
+    scrolled ||
     layers.some((layer) => layer.waves.length > 0)
   );
 }
@@ -426,7 +433,7 @@ function step(field, now) {
   const fade = cursor.targetStrength > cursor.strength ? CURSOR.fadeIn : CURSOR.fadeOut;
 
   field.lastFrame = now;
-  field.lastScroll = scroll;
+  field.scrolled = false;
   field.now = now;
   cursor.x += dx * perFrames(follow, frames);
   cursor.y += dy * perFrames(follow, frames);
