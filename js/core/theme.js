@@ -4,8 +4,8 @@ const SPREAD = { duration: 750, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.9)" };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
- * Liga os botões [data-theme-toggle] e reflete a aparência na raiz do documento: `data-theme` e `data-color`, que
- * escolhem os tokens de css/tokens.css. O script do <head> já aplicou o que estava salvo antes da primeira pintura (o
+ * Liga os botões [data-theme-toggle] e reflete a aparência na raiz do documento: `data-theme`, `data-color` e
+ * `data-matrix` (modo Matrix ativo), que escolhem os tokens de css/tokens.css. O script do <head> já aplicou o que estava salvo antes da primeira pintura (o
  * tema escuro e a cor automática são os padrões); daqui em diante a raiz segue appearance.js. Com View Transitions, um
  * novo tema se espalha em círculo a partir do botão usado (ou do botão de tema visível), já com a aparência que estiver
  * valendo quando a transição acontecer; sem elas, ou com movimento reduzido, a troca é imediata. Uma troca só de cor é
@@ -17,17 +17,18 @@ export function initTheme() {
   }
   onAppearanceChange((state, changed, { origin }) => {
     if (changed.has("theme")) spread(applyRoot, origin ?? visibleToggle());
-    else if (changed.has("color")) document.documentElement.dataset.color = state.color;
+    else if (changed.has("color") || changed.has("matrix")) applyRoot();
   });
 
   applyRoot();
 }
 
 function applyRoot() {
-  const { theme, color } = appearance();
+  const { theme, color, matrix } = appearance();
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.color = color;
+  root.toggleAttribute("data-matrix", matrix.active);
   syncToggles();
 }
 

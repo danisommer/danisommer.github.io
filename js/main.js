@@ -3,6 +3,7 @@ import { decodeChanged, visibleTexts } from "./core/decode.js";
 import { attachDotField, initDotField } from "./core/dot-field.js";
 import { h } from "./core/dom.js";
 import { getLanguage, setDictionary, setLanguage, translateDocument } from "./core/i18n.js";
+import { initNotices } from "./core/notice.js";
 import { initTheme } from "./core/theme.js";
 import { record } from "./core/visit.js";
 import * as about from "./sections/about.js";
@@ -23,6 +24,7 @@ import * as windows from "./sections/windows.js";
 const sections = [navigation, settings, hero, experience, projects, skills, about, activity, contact, footer, visitLog, palette, reveal, windows];
 
 initTheme();
+initNotices();
 const dotField = initDotField();
 start();
 

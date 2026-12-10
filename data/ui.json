@@ -15,7 +15,6 @@
     "mode": { "pt": "Efeito", "en": "Effect" },
     "rainLocked": { "pt": "Matrix Rain (bloqueado)", "en": "Matrix Rain (locked)" },
     "locked": { "pt": "bloqueado", "en": "locked" },
-    "matrixHint": { "pt": "Matrix bloqueado. Execute apt install fun no terminal para liberá-lo.", "en": "Matrix is locked. Run apt install fun in the terminal to unlock it." },
     "lockedHint": { "pt": "Dados corrompidos. A chave está no terminal.", "en": "Corrupted data. The key is in the terminal." },
     "color": { "pt": "Cor", "en": "Color" },
     "speed": { "pt": "Velocidade", "en": "Speed" },
@@ -45,6 +44,14 @@
       "theme": { "pt": "O tema \"{name}\" já está selecionado.", "en": "The \"{name}\" theme is already selected." },
       "color": { "pt": "A cor \"{name}\" já está selecionada.", "en": "The \"{name}\" color is already selected." },
       "effect": { "pt": "O efeito \"{name}\" já está selecionado.", "en": "The \"{name}\" effect is already selected." }
+    },
+    "matrix": {
+      "on": { "pt": "Modo Matrix ativado. Execute matrix off para voltar.", "en": "Matrix mode on. Run matrix off to go back." },
+      "off": { "pt": "Modo Matrix desativado.", "en": "Matrix mode off." },
+      "alreadyOn": { "pt": "O modo Matrix já está ativo.", "en": "Matrix mode is already on." },
+      "alreadyOff": { "pt": "O modo Matrix não está ativo.", "en": "Matrix mode is not on." },
+      "lockedFun": { "pt": "Acesso negado. Comece com apt install fun.", "en": "Access denied. Start with apt install fun." },
+      "lockedRun": { "pt": "Acesso negado. Execute matrix para liberar.", "en": "Access denied. Run matrix to unlock it." }
     }
   },
   "hero": {
@@ -236,7 +243,7 @@
       "coffee": { "pt": "passa um café", "en": "brew some coffee" },
       "hire": { "pt": "a melhor decisão do dia", "en": "the best decision of the day" },
       "sl": { "pt": "você quis dizer ls?", "en": "did you mean ls?" },
-      "matrix": { "pt": "alterna a chuva de letras (on/off)", "en": "toggle letter rain (on/off)" },
+      "matrix": { "pt": "entra no modo Matrix (matrix off sai)", "en": "enter Matrix mode (matrix off leaves)" },
       "vim": { "pt": "abre o editor de notas da visita", "en": "open the scratch editor for this visit" },
       "rm": { "pt": "não faça isso", "en": "don't" },
       "exit": { "pt": "sai do shell", "en": "leave the shell" }

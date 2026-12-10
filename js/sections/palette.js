@@ -1,11 +1,15 @@
 import {
   ALREADY,
+  CHANGED,
   COLORS,
   EFFECTS,
   LOCKED,
   PARAMS,
   THEMES,
   appearance,
+  effectLocked,
+  enterMatrix,
+  leaveMatrix,
   parseColor,
   parseEffect,
   parseParam,
@@ -15,6 +19,7 @@ import {
   setParams,
   setTheme,
 } from "../core/appearance.js";
+import { corrupt } from "../core/decode.js";
 import { h } from "../core/dom.js";
 import { label, LANGUAGES } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
@@ -95,7 +100,7 @@ const act = (action) => ({ action });
 const stream = (play) => ({ play });
 
 const COMMANDS = {
-  help: () => table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : ["matrix".padEnd(HELP_COLUMN) + label("settings.matrixHint")])),
+  help: () => table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : ["matrix".padEnd(HELP_COLUMN) + label("appearance.matrix.lockedFun")])),
   open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
   cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
   ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
@@ -331,7 +336,7 @@ function refresh() {
   const isParameter = query.startsWith("bg ") && BACKGROUND_KEYS.includes(key);
   const matchesMatrix = query.length > 0 && ("matrix".startsWith(query) || query.startsWith("matrix "));
   palette.guide.textContent = isParameter ? backgroundGuide(key) : "";
-  if (!funInstalled && matchesMatrix) palette.guide.textContent = label("settings.matrixHint");
+  if (!funInstalled && matchesMatrix) palette.guide.textContent = label("appearance.matrix.lockedFun");
   const matches = query ? candidates(query).filter((item) => item.toLowerCase().startsWith(query)).slice(0, MAX_OPTIONS) : [];
   const numeric = Object.hasOwn(PARAMS, key);
   const preferTyped = isParameter && (numeric || query.trimEnd() === "bg " + key);
@@ -342,14 +347,22 @@ function showOptions(matches, initial = 0) {
   palette.matches = matches;
   palette.options.replaceChildren(
     ...palette.matches.map((match, index) => {
-      const locked = !funInstalled && (match.split(" ")[0] === "matrix" || match === "bg effect rain");
-      const text = locked ? match + " (" + label("settings.locked") + ")" : match;
-      return h("li", { role: "option", id: `palette-option-${index}`, "aria-selected": "false" }, text);
+      const attributes = { role: "option", id: `palette-option-${index}`, "aria-selected": "false" };
+      if (!lockedOption(match)) return h("li", attributes, match);
+      const [lead, hidden] = match === "bg effect rain" ? ["bg effect ", "rain"] : ["", match];
+      const glitch = h("span");
+      corrupt(glitch, () => hidden);
+      return h("li", { ...attributes, "aria-label": match + " (" + label("settings.locked") + ")" }, lead, glitch);
     })
   );
   palette.input.setAttribute("aria-expanded", String(palette.matches.length > 0));
   setActive(palette.matches.length > 0 ? initial : -1);
   scrollToEnd();
+}
+
+function lockedOption(match) {
+  if (match === "bg effect rain") return effectLocked("rain");
+  return !funInstalled && match.split(" ")[0] === "matrix";
 }
 
 function setActive(index) {
@@ -437,7 +450,7 @@ function run(line) {
 function execute(name, args) {
   if (Object.hasOwn(COMMANDS, name)) return COMMANDS[name](args);
   if (!Object.hasOwn(FUN, name)) return fail(`${name}: command not found (try help)`);
-  if (!funInstalled && name === "matrix") return fail(label("settings.matrixHint"));
+  if (!funInstalled && name === "matrix") return fail(label("appearance.matrix.lockedFun"));
   if (!funInstalled) return print(`Command '${name}' not found, but can be installed with:`, `apt install ${FUN_PACKAGE.name}`);
   return FUN[name](args);
 }
@@ -609,7 +622,7 @@ async function train(out) {
 function backgroundGuide(key) {
   if (key === "effect") {
     const usage = "bg effect <" + EFFECTS.join(" | ") + ">";
-    return funInstalled ? usage : usage + " · " + label("settings.matrixHint");
+    return effectLocked("rain") ? usage + " · " + lockedHint() : usage;
   }
   const [min, max] = PARAMS[key];
   return "bg " + key + " <" + min + "–" + max + "> · " + label("palette.bgUnits." + key);
@@ -641,16 +654,26 @@ function background(args) {
   if (!BACKGROUND_KEYS.includes(key)) return fail(label("palette.backgroundUsage"));
   if (args.length === 1) return print(backgroundGuide(key));
   const result = args.length === 2 ? applyBackground(key, raw) : null;
-  if (result === LOCKED) return fail(label("settings.matrixHint"));
+  if (result === LOCKED) return fail(lockedHint());
   if (result === null) return fail(backgroundGuide(key));
   if (result === ALREADY && key === "effect") return print(label("appearance.already.effect", { name: label(`appearance.effects.${raw}`) }));
   return backgroundStatus();
 }
 
+const MATRIX_REPLIES = {
+  on: { run: enterMatrix, [CHANGED]: "appearance.matrix.on", [ALREADY]: "appearance.matrix.alreadyOn", [LOCKED]: "appearance.matrix.lockedFun" },
+  off: { run: leaveMatrix, [CHANGED]: "appearance.matrix.off", [ALREADY]: "appearance.matrix.alreadyOff" },
+};
+
 function matrix(args) {
-  if (args.length > 1 || (args.length && !["on", "off"].includes(args[0]))) return fail("matrix [on|off]");
-  const on = args.length ? args[0] === "on" : appearance().effect !== "rain";
-  return act(() => setEffect(on ? "rain" : "lava"));
+  const [mode = "on"] = args;
+  if (args.length > 1 || !Object.hasOwn(MATRIX_REPLIES, mode)) return fail("matrix [on|off]");
+  const replies = MATRIX_REPLIES[mode];
+  return print(label(replies[replies.run()]));
+}
+
+function lockedHint() {
+  return label(funInstalled ? "appearance.matrix.lockedRun" : "appearance.matrix.lockedFun");
 }
 
 function theme([value]) {

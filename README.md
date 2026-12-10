@@ -28,6 +28,7 @@ O site carrega os JSON com `fetch`, que não funciona abrindo o `index.html` dir
 | Ícone da aba | `images/favicon.svg` (a marca "D/", com as letras em Schibsted Grotesk convertidas em contorno); `images/favicon.png` (48 px) e `images/apple-touch-icon.png` (180 px) são versões em PNG dela, para navegadores sem SVG e para a tela inicial do iPhone |
 | Cores dos temas claro e escuro (e do topo, que é sempre preto) | `css/tokens.css` |
 | Cores do site: o tom de cada opção nos dois temas (`[data-color]`: preenchimento, texto, marcas e a cor do efeito do fundo), a lista de opções e os nomes delas | `css/tokens.css`; `COLORS` em `js/core/appearance.js`; `appearance.colors` do `data/ui.json` |
+| Modo Matrix (comando `matrix`, depois de `apt install fun`): a aparência que ele aplica, as regras de saída e o que fica salvo; o verde da cor automática dentro dele; os avisos de entrada e saída | `MATRIX`, `enterMatrix` e `leaveMatrix` em `js/core/appearance.js`; `[data-matrix]` em `css/tokens.css`; `js/core/notice.js` e `appearance.matrix` do `data/ui.json` |
 | Fundo animado de pontos (um por seção, que é uma camada; rodapé e bordas ficam sem pontos): espaçamento, tamanho e brilho dos pontos no topo e no resto da página, raio do cursor, tamanho, frequência e duração dos focos, que acendem sozinhos no efeito Focos e também a cada clique (`DROP`; os dos diálogos em `FOCUS`), caracteres, brilho e ritmo da chuva (`RAIN`: letras de A a Z fora do modo Matrix, os caracteres do Matrix dentro dele), frequência, profundidade, ritmo e preferência pela borda das pulsações, que só apagam um pouco o ponto (`pulse` e `PULSE`), a altura de cada canvas além da janela (`OVERSCAN`), a folga desenhada além da parte visível de cada camada para a rolagem não alcançar a borda do desenho (`MARGIN`), a densidade máxima de pixels do desenho (`MAX_RATIO`), quantos degraus de brilho cada ponto tem (`SPRITE_STEPS`), as manchas grandes, que se comportam como uma lâmpada de lava: quantos grupos por área, chance de par, tamanhos, quanto e em que ritmo sobem e descem, quanto esticam, limiar da fusão, brilho, variação de brilho e entrada ao carregar (`PATCH`), a onda que sai do título de cada seção (`WAVE`) e o "calor" que o cursor deixa nos pontos (`HEAT`) | constantes no início de `js/core/dot-field.js` |
 | Visual de uma seção | `css/sections/<seção>.css` |
 | Estrutura ou comportamento de uma seção | `js/sections/<seção>.js` |
@@ -218,12 +219,12 @@ css/layout.css        header, menu mobile, rodapé
 css/sections/         um arquivo por seção
 css/terminal.css      camada "terminal": comandos, animações de entrada, métricas, registro, linha de comando
 css/decode.css        efeito de decodificar o texto (troca de idioma), usado pelo site e pelo currículo
-css/appearance.css    painel de preferências e listas de escolha (dropdown.js)
+css/appearance.css    painel de preferências, listas de escolha (dropdown.js) e avisos (notice.js)
 css/player.css        player dos vídeos de demo (barra própria no lugar dos controles nativos)
 js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),
                       links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js),
-                      player de vídeo (video-player.js), lista de escolha (dropdown.js), atividade do GitHub (github-activity.js),
+                      player de vídeo (video-player.js), lista de escolha (dropdown.js), avisos (notice.js), atividade do GitHub (github-activity.js),
                       eventos desta visita (visit.js) e aparência (appearance.js: tema, cor do site, efeito
                       e parâmetros do fundo, as regras de cada troca e o que fica salvo; terminal, menu e
                       cabeçalho só pedem mudanças a ele)

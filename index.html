@@ -35,6 +35,9 @@
             const root = document.documentElement;
             root.dataset.theme = read("theme") === "light" ? "light" : "dark";
             root.dataset.color = read("portfolio-color") ?? "auto";
+            try {
+                root.toggleAttribute("data-matrix", JSON.parse(read("portfolio-matrix"))?.active === true);
+            } catch {}
         }
     </script>
     <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -119,6 +122,8 @@
     </div>
 
     <div class="overlay" aria-hidden="true"></div>
+
+    <div class="notice" role="status" data-notice></div>
 
     <section id="site-settings" class="site-settings" popover="manual" role="dialog" aria-labelledby="settings-title">
         <div class="settings-bar">

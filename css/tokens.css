@@ -68,13 +68,15 @@
 
 [data-color="amber"],
 [data-color="green"],
+[data-matrix][data-color="auto"],
 [data-color="blue"],
 [data-color="violet"],
 [data-color="rose"] {
     --color-effect: var(--color-accent-mark);
 }
 
-[data-color="green"] {
+[data-color="green"],
+[data-matrix][data-color="auto"] {
     --color-accent: #5fd38a;
     --color-accent-text: #5fd38a;
     --color-accent-mark: #5fd38a;

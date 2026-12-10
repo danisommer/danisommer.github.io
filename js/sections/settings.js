@@ -1,4 +1,5 @@
 import {
+  ALREADY,
   COLORS,
   EFFECTS,
   PARAMS,
@@ -14,6 +15,7 @@ import {
 import { h } from "../core/dom.js";
 import { createDropdown } from "../core/dropdown.js";
 import { label } from "../core/i18n.js";
+import { notify } from "../core/notice.js";
 
 const RANGE_STEP = 0.05;
 const panel = document.getElementById("site-settings");
@@ -76,6 +78,13 @@ function mountDropdown(name, ids, prefix, onSelect) {
   return dropdown;
 }
 
+const PLURAL = { color: "colors", effect: "effects" };
+
+function choose(apply, kind, value) {
+  if (apply(value) !== ALREADY || !appearance().matrix.active) return;
+  notify(label(`appearance.already.${kind}`, { name: label(`appearance.${PLURAL[kind]}.${value}`) }));
+}
+
 function addRange(key, [min, max]) {
   const id = "settings-" + key;
   const attrs = { name: key, min, max, "aria-labelledby": id };
@@ -89,8 +98,8 @@ function addRange(key, [min, max]) {
 
 export function setup() {
   setupPanel();
-  const color = mountDropdown("color", COLORS, "appearance.colors.", setColor);
-  const effect = mountDropdown("effect", EFFECTS, "appearance.effects.", setEffect);
+  const color = mountDropdown("color", COLORS, "appearance.colors.", (value) => choose(setColor, "color", value));
+  const effect = mountDropdown("effect", EFFECTS, "appearance.effects.", (value) => choose(setEffect, "effect", value));
   const hint = panel.querySelector("#settings-locked-hint");
   const ranges = panel.querySelector(".settings-ranges");
   ranges.append(...Object.entries(PARAMS).map(([key, limits]) => addRange(key, limits)));
@@ -121,8 +130,8 @@ export function setup() {
     if (target.type === "number") applyParam(target);
   });
   panel.querySelector("[data-reset-background]").addEventListener("click", resetBackground);
-  document.addEventListener("funinstalled", syncLock);
   onAppearanceChange((state, changed) => {
+    if (changed.has("matrix")) syncLock();
     if (["color", "effect", "params"].some((key) => changed.has(key))) syncControls();
   });
   syncLock();

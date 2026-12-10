@@ -143,7 +143,7 @@ export function initDotField() {
     accepts: (target) => !(target instanceof Element && target.closest("dialog")),
   });
   onAppearanceChange((state, changed) => {
-    if (changed.has("effect") || changed.has("params")) field.configure(pageSettings(state));
+    if (["effect", "params", "matrix"].some((key) => changed.has(key))) field.configure(pageSettings(state));
   });
 
   return {
@@ -163,8 +163,8 @@ export function initDotField() {
   };
 }
 
-function pageSettings({ effect, params }) {
-  return { effect, glyphs: "latin", ...params };
+function pageSettings({ effect, params, matrix }) {
+  return { effect, glyphs: matrix.active ? "matrix" : "latin", ...params };
 }
 
 /**
@@ -315,7 +315,7 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
     restyle();
   };
 
-  new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-color"] });
+  new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-color", "data-matrix"] });
 
   window.addEventListener("resize", resize);
   new ResizeObserver(resize).observe(field.main);
