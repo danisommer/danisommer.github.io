@@ -1,12 +1,15 @@
 import { getLanguage, isSupportedLanguage, label } from "./i18n.js";
 import { record } from "./visit.js";
 
+const LANGUAGE_MESSAGE = "cv-language";
+
 let viewer = null;
 
 /**
  * Abre o currículo numa janela dentro do site (o #cv-viewer do index.html), mostrando a página cv.html de onde o
  * PDF é impresso, com o fundo em volta da folha transparente para deixar ver o fundo de pontos da janela. A janela
- * troca o idioma do currículo sem mudar o do site e tem o botão de baixar o PDF.
+ * troca o idioma do currículo sem mudar o do site: com a página já pronta, pede a troca a ela (que decodifica os
+ * textos, como no site); antes disso, carrega a página no idioma pedido. Tem o botão de baixar o PDF.
  */
 export function openCvViewer(profile, language = getLanguage()) {
   viewer ??= setupViewer(document.getElementById("cv-viewer"));
@@ -57,6 +60,14 @@ function show(state, language) {
   state.download.download = label("cv.fileName", { name: state.profile.name });
   state.frame.title = label("cv.viewer.frame", { name: state.profile.name });
 
+  if (isReady(state.frame)) {
+    state.frame.contentWindow.postMessage({ type: LANGUAGE_MESSAGE, language }, window.location.origin);
+    return;
+  }
   const src = `cv.html?lang=${language}`;
   if (state.frame.getAttribute("src") !== src) state.frame.src = src;
+}
+
+function isReady(frame) {
+  return frame.contentDocument?.documentElement.dataset.cvReady === "true";
 }

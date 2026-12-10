@@ -216,6 +216,7 @@ css/base.css          reset, grid de 12 colunas, tipografia, links, botão, cabe
 css/layout.css        header, menu mobile, rodapé
 css/sections/         um arquivo por seção
 css/terminal.css      camada "terminal": comandos, animações de entrada, métricas, registro, linha de comando
+css/decode.css        efeito de decodificar o texto (troca de idioma), usado pelo site e pelo currículo
 css/player.css        player dos vídeos de demo (barra própria no lugar dos controles nativos)
 js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),

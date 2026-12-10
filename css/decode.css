@@ -1,0 +1,24 @@
+.decode-real {
+    opacity: 0;
+}
+
+.decode-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: pre;
+    pointer-events: none;
+}
+
+.is-theme-capturing .decode-real {
+    opacity: 1;
+}
+
+.is-theme-capturing .decode-layer {
+    visibility: hidden;
+}
+
+.decode-layer.is-multiline {
+    overflow: hidden;
+    white-space: normal;
+}

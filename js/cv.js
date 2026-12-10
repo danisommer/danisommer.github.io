@@ -1,7 +1,9 @@
 import { loadContent } from "./core/content.js";
+import { decodeChanged, visibleTexts } from "./core/decode.js";
 import { h } from "./core/dom.js";
 import {
   formatNumericPeriod,
+  getLanguage,
   isSupportedLanguage,
   label,
   overrideLanguage,
@@ -11,6 +13,7 @@ import {
 } from "./core/i18n.js";
 
 const SITE_URL = "https://danisommer.github.io/";
+const LANGUAGE_MESSAGE = "cv-language";
 
 start();
 
@@ -27,10 +30,31 @@ async function start() {
   }
 
   setDictionary(content.ui);
+  render(content);
+  window.addEventListener("message", (event) => onMessage(event, content));
+  document.documentElement.dataset.cvReady = "true";
+}
+
+function render(content) {
   translateDocument();
   document.title = label("cv.documentTitle", { name: content.profile.name });
   document.querySelector(".cv").replaceChildren(...renderCv(content));
-  document.documentElement.dataset.cvReady = "true";
+}
+
+/**
+ * Troca o idioma do currículo no lugar, a pedido da janela do site que o mostra (mesma origem), decodificando os
+ * textos que mudaram como no site; o endereço passa a apontar para o novo idioma.
+ */
+function onMessage(event, content) {
+  if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== LANGUAGE_MESSAGE) return;
+  const { language } = event.data;
+  if (language === getLanguage()) return;
+
+  const previous = visibleTexts();
+  overrideLanguage(language);
+  history.replaceState(null, "", `?lang=${language}`);
+  render(content);
+  decodeChanged(previous);
 }
 
 function applyLanguageParam() {
