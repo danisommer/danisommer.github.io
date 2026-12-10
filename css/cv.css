@@ -19,7 +19,7 @@
 }
 
 html {
-    background-color: #e9ecef;
+    background-color: var(--color-bg);
 }
 
 body {
@@ -151,6 +151,10 @@ a {
 }
 
 @media print {
+    :root {
+        color-scheme: light;
+    }
+
     html {
         background: none;
     }

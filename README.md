@@ -1,6 +1,6 @@
 # danisommer.github.io
 
-Portfólio pessoal publicado em <https://danisommer.github.io>. HTML, CSS e JavaScript puros, sem build e sem dependências (fora as fontes Schibsted Grotesk e IBM Plex Mono, do Google Fonts, e os ícones do Font Awesome via CDN).
+Portfólio pessoal publicado em <https://danisommer.github.io>. HTML, CSS e JavaScript puros, sem build e sem dependências externas: as fontes (Schibsted Grotesk, IBM Plex Mono e, no currículo, Source Sans 3) ficam em `fonts/`, com as licenças OFL ao lado, e os ícones (do Font Awesome 6 free, CC BY 4.0) num sprite SVG em `images/icons.svg`.
 
 O visual segue um grid de 12 colunas: nas seções, as 3 primeiras colunas guardam os metadados (número da seção, datas, empresa, rótulos) e as 9 restantes, o conteúdo. O tema escuro é o padrão; o claro fica a um clique e a escolha é lembrada.
 
@@ -27,7 +27,7 @@ O site carrega os JSON com `fetch`, que não funciona abrindo o `index.html` dir
 | Título da aba, descrição e imagem do preview de link (LinkedIn, WhatsApp) | `<head>` do `index.html` |
 | Ícone da aba | `images/favicon.svg` (a marca "D/", com as letras em Schibsted Grotesk convertidas em contorno); `images/favicon.png` (48 px) e `images/apple-touch-icon.png` (180 px) são versões em PNG dela, para navegadores sem SVG e para a tela inicial do iPhone |
 | Cores dos temas claro e escuro (e do topo, que é sempre preto) | `css/tokens.css` |
-| Fundo animado de pontos (um por seção, que é uma camada; rodapé e bordas ficam sem pontos): espaçamento, tamanho e brilho dos pontos no topo e no resto da página, raio do cursor, tamanho, frequência e duração dos "toques", frequência, profundidade, ritmo e preferência pela borda das pulsações, que só apagam um pouco o ponto (`pulse` e `PULSE`), a altura de cada canvas além da janela (`OVERSCAN`), a folga desenhada além da parte visível de cada camada para a rolagem não alcançar a borda do desenho (`MARGIN`), a densidade máxima de pixels do desenho (`MAX_RATIO`), a onda que sai do título de cada seção (`WAVE`), o "calor" que o cursor deixa nos pontos (`HEAT`) e os pacotes que percorrem linhas e colunas (`PACKET`) | constantes no início de `js/core/dot-field.js` |
+| Fundo animado de pontos (um por seção, que é uma camada; rodapé e bordas ficam sem pontos): espaçamento, tamanho e brilho dos pontos no topo e no resto da página, raio do cursor, tamanho, frequência e duração dos "toques", frequência, profundidade, ritmo e preferência pela borda das pulsações, que só apagam um pouco o ponto (`pulse` e `PULSE`), a altura de cada canvas além da janela (`OVERSCAN`), a folga desenhada além da parte visível de cada camada para a rolagem não alcançar a borda do desenho (`MARGIN`), a densidade máxima de pixels do desenho (`MAX_RATIO`), quantos degraus de brilho cada ponto tem (`SPRITE_STEPS`), as manchas grandes, que se comportam como uma lâmpada de lava: quantos grupos por área, chance de par, tamanhos, quanto e em que ritmo sobem e descem, quanto esticam, limiar da fusão, brilho, variação de brilho e entrada ao carregar (`PATCH`), a onda que sai do título de cada seção (`WAVE`) e o "calor" que o cursor deixa nos pontos (`HEAT`) | constantes no início de `js/core/dot-field.js` |
 | Visual de uma seção | `css/sections/<seção>.css` |
 | Estrutura ou comportamento de uma seção | `js/sections/<seção>.js` |
 | Layout do currículo em PDF | `cv.html`, `css/cv.css`, `js/cv.js` |
@@ -55,22 +55,22 @@ Cada JSON aponta para um schema em `data/schemas/` (linha `"$schema"` no topo). 
 
 1. Em `data/projects.json`, dentro de `"items"`, coloque o cursor na posição de relevância do projeto (mais relevantes no topo) e use **Ctrl+Espaço → Novo projeto**.
 2. `"links"` aceita `"github"`, `"demo"`, `"video"` (vídeo hospedado fora do site, ex.: YouTube) e `"download"` (executável ou release para baixar). Os que existirem aparecem no índice, no destaque, no modal e no currículo, sempre nessa ordem, qualquer que seja a ordem no JSON.
-3. Se tiver uma imagem real do projeto (diagrama ou tela), salve em `images/projects/` e aponte em `"image"`. Ela aparece inteira no destaque e no modal, e recortada (pelo centro) na miniatura do índice, que tem a altura do texto ao lado. A imagem fixa do destaque e da miniatura segue esta ordem:
+3. Se tiver uma imagem real do projeto (diagrama ou tela), salve em `images/projects/` (de preferência em WebP, que costuma sair com metade do tamanho de um JPG ou PNG) e aponte em `"image"`. Ela aparece inteira no destaque e no modal, e recortada (pelo centro) na miniatura do índice, que tem a altura do texto ao lado. A imagem fixa do destaque e da miniatura segue esta ordem:
    1. `"image"`;
    2. sem ela, o `"poster"` de `"media"` (item 4), um quadro do vídeo;
-   3. sem os dois, o ícone de `"icon"`, uma classe do [Font Awesome 6 free](https://fontawesome.com/search?ic=free), ex.: `"fas fa-music"` (padrão: `"fas fa-code"`).
+   3. sem os dois, o ícone de `"icon"`: o id de um `<symbol>` de `images/icons.svg`, ex.: `"guitar"` (padrão: `"code"`). Para um ícone novo, copie o `<path>` do SVG do [Font Awesome 6 free](https://fontawesome.com/search?ic=free) para um `<symbol>` com o mesmo `viewBox`; a validação acusa um id que não existe no sprite.
 
    No destaque, o `"preview"` de `"media"` vem antes de todos eles. O modal não usa o poster como imagem: ele já aparece no próprio vídeo, e a `"image"`, se houver, vem abaixo.
 4. Para um vídeo hospedado no próprio site, salve os arquivos em `videos/` e preencha `"media"` (no lugar de `links.video`; o validador acusa os dois juntos):
    - `"video"`: o vídeo completo. Aparece no topo do modal, com controles, e só é baixado quando o visitante dá play. O "Vídeo" do destaque, do índice e do modal vira um botão que abre o modal já tocando, a miniatura do índice ganha um ícone de play e o currículo mostra o link "Vídeo" com o endereço completo (`https://danisommer.github.io/videos/...`).
-   - `"poster"`: imagem mostrada antes do vídeo carregar (um quadro do vídeo, em JPG). Sem `"image"`, também é a miniatura do índice e a imagem do destaque (item 3).
+   - `"poster"`: imagem mostrada antes do vídeo carregar (um quadro do vídeo, em WebP). Sem `"image"`, também é a miniatura do índice e a imagem do destaque (item 3).
    - `"preview"` (opcional, só vale para o projeto em destaque): trecho curto e sem som que toca em loop no lugar da imagem enquanto pelo menos metade dele está na tela. Com "reduzir movimento" ativado no sistema, fica parado no poster com um botão de play. Clicar no vídeo abre o modal tocando o vídeo completo.
 
    Para gravar o vídeo e o poster, use o kit da próxima receita. Se for montar à mão, use H.264 com `yuv420p` e `-movflags +faststart` (o vídeo começa a tocar antes de baixar inteiro). Ex.: prévia de 8 a 10 s, sem som, em 960x540, e poster em 1280x720 de um quadro do vídeo:
 
    ```bash
    ffmpeg -ss 20 -t 9 -i videos/projeto-demo.mp4 -an -vf scale=960:540,format=yuv420p -c:v libx264 -crf 28 -preset veryslow -movflags +faststart videos/projeto-preview.mp4
-   ffmpeg -ss 25 -i videos/projeto-demo.mp4 -frames:v 1 -vf scale=1280:720 -q:v 3 videos/projeto-poster.jpg
+   ffmpeg -ss 25 -i videos/projeto-demo.mp4 -frames:v 1 -vf scale=1280:720 -c:v libwebp -quality 82 videos/projeto-poster.webp
    ```
 
 `image`, `icon`, `media`, `details` e `status` são opcionais. Sem `details`, o modal mostra o resumo; `"status": "in-progress"` exibe "Em andamento" no destaque, ao lado do número no índice e no modal.
@@ -96,7 +96,7 @@ node tools/demo/demo.mjs tools/demo/scenarios/<projeto>.mjs --render-only   # re
 
 O kit clona o `"repo"` do cenário em `~/demos/<repositório>` (outra pasta: variável `DEMO_WORK`), roda o `"setup"` (instalar dependências; escreva-o para poder rodar de novo sem estragar nada) e o `"reset"` antes de cada gravação e o `"cleanup"` no fim, mesmo se der erro. A captura bruta fica em `~/demos/.captures/<id>.*`; com `--render-only`, dá para ajustar o visual (`tools/demo/lib/stage.css`), o ritmo (`maxIdle`) ou o poster sem rodar o projeto de novo; mudar legendas ou passos do roteiro exige gravar outra vez. Se um passo esperado não acontece (o texto não aparece, a janela não abre), a gravação para com erro e mostra as últimas linhas de cada janela, em vez de seguir com um vídeo incompleto.
 
-**Saída** (o kit confere e avisa no fim): MP4 H.264 1280x720, 30 fps, sem som, `yuv420p`, `+faststart`; poster JPG 1280x720. Mire em 20 a 70 s e menos de 3 MB. Os arquivos vão em `videos/<projeto>-demo.mp4` e `videos/<projeto>-poster.jpg`; depois preencha `"media"` no `projects.json` (receita anterior, item 4).
+**Saída** (o kit confere e avisa no fim): MP4 H.264 1280x720, 30 fps, sem som, `yuv420p`, `+faststart`; poster WebP 1280x720 (ou JPG, se o `output.poster` do cenário terminar em `.jpg`). Mire em 20 a 70 s e menos de 3 MB. Os arquivos vão em `videos/<projeto>-demo.mp4` e `videos/<projeto>-poster.webp`; depois preencha `"media"` no `projects.json` (receita anterior, item 4).
 
 Todo cenário exporta um objeto com estes campos comuns:
 
@@ -168,10 +168,12 @@ O layout foi calibrado para caber em uma página com 6 projetos; se o conteúdo 
 
 ## Publicação
 
-Todo push dispara o workflow `.github/workflows/pages.yml`:
+Todo push dispara o workflow `.github/workflows/pages.yml`, que também roda sozinho uma vez por dia (06:17 UTC) para atualizar a atividade do GitHub:
 
-1. **validate** — `scripts/validate-content.mjs` confere os JSON contra os schemas e também verifica o que o schema sozinho não pega: id de projeto repetido, posição `"cv"` repetida, nível de habilidade que não existe, imagem ou vídeo que não está na pasta e `media` junto com `links.video`.
-2. **deploy** — só na `main` e só se a validação passar: gera os PDFs do currículo e publica o site no GitHub Pages.
+1. **validate** — `scripts/validate-content.mjs` confere os JSON contra os schemas e também verifica o que o schema sozinho não pega: id de projeto repetido, posição `"cv"` repetida, nível de habilidade que não existe, ícone que não está em `images/icons.svg`, imagem ou vídeo que não está na pasta e `media` junto com `links.video`.
+2. **deploy** — só na `main` e só se a validação passar: busca a atividade do GitHub, gera os PDFs do currículo, versiona as URLs de JS e CSS, roda `scripts/prepare-deploy.mjs` e publica o site no GitHub Pages. Esse script mexe só na cópia publicada do `index.html` e do `cv.html`: antes do `<script type="module">`, põe um `<link rel="modulepreload">` para cada módulo importado (seguindo os `import … from "./…"` estáticos; `import()` dinâmico fica de fora) e embute os JSON de `data/` num `<script type="application/json" id="site-content">`. Assim o navegador baixa todos os módulos em paralelo e o conteúdo já chega com a página, sem esperar o JavaScript para pedir os JSON. No repositório nada muda: sem o conteúdo embutido, `js/core/content.js` busca os arquivos de `data/` como antes.
+
+**Atividade do GitHub:** `scripts/fetch-github-activity.mjs` lê o calendário de contribuições dos últimos 12 meses do dono do repositório pela API GraphQL do GitHub, com o token que o próprio Actions fornece, e grava `data/github-activity.json` (fora do git). "Sobre" mostra esse calendário como uma matriz de pontos; sem o arquivo (rodando localmente), o bloco não aparece. Para vê-lo localmente: `GITHUB_TOKEN=<token> node scripts/fetch-github-activity.mjs danisommer` (Node 18+; serve o token do `gh auth token`). Se a API falhar, o deploy falha e o site anterior continua no ar. O GitHub desliga o agendamento diário depois de 60 dias sem atividade no repositório; um push ou **Actions → Validate and deploy → Enable workflow** religa.
 
 Se a validação falhar, o site no ar continua na versão anterior e o erro aparece na aba **Actions** do repositório, apontando arquivo e campo.
 
@@ -209,18 +211,22 @@ index.html            esqueleto da página; aplica o tema salvo (ou o escuro) an
 cv.html               página do currículo (vira o PDF); css/cv.css e js/cv.js
 data/                 conteúdo (JSON) + schemas de validação
 css/tokens.css        cores, fontes e medidas (tema escuro padrão e tema claro)
+css/fonts.css         @font-face das fontes locais de fonts/ (woff2 por faixa de caracteres)
 css/base.css          reset, grid de 12 colunas, tipografia, links, botão, cabeçalho de seção
 css/layout.css        header, menu mobile, rodapé
 css/sections/         um arquivo por seção
 css/terminal.css      camada "terminal": comandos, animações de entrada, métricas, registro, linha de comando
+css/player.css        player dos vídeos de demo (barra própria no lugar dos controles nativos)
 js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),
                       links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js),
+                      player de vídeo (video-player.js), atividade do GitHub (github-activity.js),
                       eventos desta visita, só na memória da página (visit.js)
 js/sections/          um módulo por seção: setup() liga os eventos uma vez; render() monta o HTML
                       e roda de novo quando o idioma muda; reveal.js (animações de entrada), visit-log.js
-                      (registro da visita) e palette.js (linha de comando) seguem o mesmo formato
-scripts/              validação do conteúdo e geração dos PDFs, usadas pelo workflow
+                      (registro da visita), palette.js (linha de comando) e activity.js (matriz de atividade
+                      do GitHub, em "Sobre") seguem o mesmo formato
+scripts/              validação do conteúdo, geração dos PDFs e preparo do HTML publicado, usados pelo workflow
 tools/demo/           kit que grava os vídeos de demo dos projetos (fora do site e do workflow)
 worker/               Cloudflare Worker do formulário de contato (envia pelo Resend); deploy à parte
 ```

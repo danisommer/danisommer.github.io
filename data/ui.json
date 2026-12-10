@@ -21,6 +21,22 @@
     "title": { "pt": "Sobre", "en": "About" },
     "files": { "pt": "Arquivos", "en": "Files" }
   },
+  "activity": {
+    "title": { "pt": "Atividade no GitHub", "en": "GitHub activity" },
+    "total": {
+      "none": { "pt": "Nenhuma contribuição nos últimos 12 meses", "en": "No contributions in the last 12 months" },
+      "one": { "pt": "{count} contribuição nos últimos 12 meses", "en": "{count} contribution in the last 12 months" },
+      "other": { "pt": "{count} contribuições nos últimos 12 meses", "en": "{count} contributions in the last 12 months" }
+    },
+    "day": {
+      "none": { "pt": "Nenhuma contribuição em {date}", "en": "No contributions on {date}" },
+      "one": { "pt": "{count} contribuição em {date}", "en": "{count} contribution on {date}" },
+      "other": { "pt": "{count} contribuições em {date}", "en": "{count} contributions on {date}" }
+    },
+    "less": { "pt": "menos", "en": "less" },
+    "more": { "pt": "mais", "en": "more" },
+    "updated": { "pt": "atualizado em {date}", "en": "updated {date}" }
+  },
   "cv": {
     "download": { "pt": "Currículo em PDF", "en": "Résumé (PDF)" },
     "fileName": { "pt": "{name} - Currículo.pdf", "en": "{name} - Resume.pdf" },
@@ -94,6 +110,13 @@
       "hasVideo": { "pt": "Com vídeo de demonstração", "en": "Has a demo video" },
       "video": { "pt": "Vídeo de demonstração: {title}", "en": "Demo video: {title}" }
     }
+  },
+  "player": {
+    "play": { "pt": "Reproduzir", "en": "Play" },
+    "pause": { "pt": "Pausar", "en": "Pause" },
+    "seek": { "pt": "Posição do vídeo", "en": "Video position" },
+    "fullscreen": { "pt": "Tela cheia", "en": "Full screen" },
+    "exitFullscreen": { "pt": "Sair da tela cheia", "en": "Exit full screen" }
   },
   "contact": {
     "title": { "pt": "Contato", "en": "Contact" },

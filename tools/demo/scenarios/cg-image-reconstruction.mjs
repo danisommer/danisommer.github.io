@@ -49,7 +49,7 @@ export default {
     },
     { id: "report", kind: "viewer", title: "", rect: [340, TOP + 8, 600, 602] },
   ],
-  output: { video: "videos/cg-image-reconstruction-demo.mp4", poster: "videos/cg-image-reconstruction-poster.jpg" },
+  output: { video: "videos/cg-image-reconstruction-demo.mp4", poster: "videos/cg-image-reconstruction-poster.webp" },
   poster: { caption: 5 },
 
   async run({ caption, run, press, interrupt, waitFor, waitForPort, show, hold }) {

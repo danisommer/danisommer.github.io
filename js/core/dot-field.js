@@ -5,6 +5,7 @@ const FRAME_MS = 1000 / 60;
 const OVERSCAN = 0.5;
 const MARGIN = 0.25;
 const MAX_RATIO = 2;
+const SPRITE_STEPS = 32;
 const LOOK = {
   hero: { size: [1.4, 2.6], alpha: [0.22, 0.95] },
   page: { size: [1.4, 2.4], alpha: [0.2, 0.85] },
@@ -30,19 +31,43 @@ const DROP = {
   candidates: 8,
   pulse: { rate: 2, depth: 0.7, reach: 0.8 },
 };
+const PATCH = {
+  areaPer: 900000,
+  pair: 0.6,
+  pairGap: [0, 50],
+  pairSpread: [180, 280],
+  radius: { large: [280, 380], small: [170, 250] },
+  candidates: 12,
+  inset: 0.15,
+  rise: { reach: [260, 420], period: [38000, 60000] },
+  sway: { reach: 40, period: 26000 },
+  stretch: { front: 0.12, tail: 0.5, narrow: 0.15 },
+  threshold: [0.16, 0.62],
+  warp: { scale: 240, amount: 0.06, period: 30000 },
+  shade: 0.15,
+  gain: 0.6,
+  glow: { depth: 0.12, period: 18000 },
+  fadeIn: 3000,
+  refresh: 30,
+};
 const PULSE = { apex: 0.85, beats: 2, edge: 2, life: [4200, 5800] };
 const WAVE = { speed: 0.95, width: 36, gain: 0.85, life: 1100 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
-const PACKET = { max: 2, rate: 0.14, length: [6, 14], speed: 0.014, tail: 2 };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const noise = createNoise();
 
 /**
  * Fundo de pontos por camada: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com os próprios
- * toques que surgem e somem, pulsações, pacotes, ondas e rastro de calor; o que não é camada fica sem pontos.
+ * toques que surgem e somem, manchas grandes, pulsações, ondas e rastro de calor; o que não é camada fica sem pontos.
+ * As manchas se comportam como uma lâmpada de lava: são permanentes (um grupo de uma ou duas por `PATCH.areaPer` de
+ * área), sobem e descem em ciclos próprios, esticam como uma gota (a cauda para trás) enquanto se movem e, como o
+ * brilho vem da soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma
+ * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos.
  * O cursor aceso e os toques do clique são compartilhados: valem em coordenadas da tela e acendem todas as camadas
  * por onde passam. Cada camada só mantém canvas alocado enquanto alguma parte dela está visível, e só desenha a
- * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona.
+ * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona. Cada ponto é
+ * carimbado de uma tira pré-desenhada em posição inteira de pixel, então todos rasterizam igual em qualquer escala.
  * Pausa com a aba oculta; com movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
  * Devolve `{ wave(x, pageY) }`: onda na camada que está à frente no ponto (x na janela, y na página); sem efeito
@@ -73,6 +98,7 @@ export function initDotField() {
     lastPrune: 0,
     lastFrame: null,
     frame: null,
+    moving: false,
   };
 
   const running = () => !document.hidden && !reducedMotion.matches;
@@ -80,12 +106,14 @@ export function initDotField() {
   const loop = (now) => {
     field.frame = null;
     if (!running()) return;
+    field.moving = true;
     step(field, now);
     paint(field);
     field.frame = requestAnimationFrame(loop);
   };
 
   const still = () => {
+    field.moving = false;
     measure(field);
     paint(field);
   };
@@ -132,7 +160,7 @@ export function initDotField() {
       field.layers.forEach((layer) => {
         layer.pulses.clear();
         layer.heat.clear();
-        layer.packets = [];
+        layer.patchLight = null;
       });
     }
     if (regrid || ratio !== field.ratio || canvasHeight > field.canvasHeight) {
@@ -208,37 +236,36 @@ function createLayer(element) {
     context: canvas.getContext("2d"),
     look: LOOK[element.classList.contains("hero") ? "hero" : "page"],
     color: "",
+    sprites: null,
     allocated: false,
     canvasTop: null,
     left: 0,
     top: 0,
     height: 0,
-    scale: 1,
     live: { top: 0, bottom: 0 },
     draw: null,
+    seed: { x: Math.random() * 1000, y: Math.random() * 1000, z: Math.random() * 1000 },
+    patches: [],
+    patchGroups: 0,
+    patchLight: null,
     drops: [],
     lastDrop: -Infinity,
     pulses: new Map(),
     waves: [],
     heat: new Map(),
-    packets: [],
-    lit: new Map(),
   };
 }
 
 function resetLayer(layer) {
   layer.drops = [];
   layer.waves = [];
-  layer.packets = [];
   layer.pulses.clear();
   layer.heat.clear();
-  layer.lit.clear();
 }
 
 function frameOf(element) {
   const box = element.getBoundingClientRect();
-  const height = element.offsetHeight;
-  return { left: box.left, top: box.top, height, scale: height > 0 ? box.height / height : 1 };
+  return { left: box.left, top: box.top, height: box.height };
 }
 
 function layerAt(layers, y) {
@@ -250,11 +277,11 @@ function layerAt(layers, y) {
 }
 
 function localX(layer, x) {
-  return (x - layer.left) / layer.scale;
+  return x - layer.left;
 }
 
 function localY(layer, y) {
-  return (y - layer.top) / layer.scale;
+  return y - layer.top;
 }
 
 function measure(field) {
@@ -264,7 +291,7 @@ function measure(field) {
     const layer = field.layers[index];
     Object.assign(layer, frameOf(layer.element));
 
-    const boxBottom = layer.top + layer.height * layer.scale;
+    const boxBottom = layer.top + layer.height;
     const top = Math.max(layer.top, field.top);
     const bottom = Math.min(boxBottom, cover);
     const drawTop = Math.max(layer.top, top - field.margin);
@@ -325,11 +352,11 @@ function stepLayer(field, layer, now, frames, scroll) {
   for (const drop of field.clicks) {
     const y = drop.y - scroll;
     if (atApex(drop) && inside(y, layer.live) && happens(DROP.pulse.rate, frames)) {
-      addPulse(field, layer, localX(layer, drop.x), localY(layer, y), drop.radius / layer.scale, DROP.pulse, now);
+      addPulse(field, layer, localX(layer, drop.x), localY(layer, y), drop.radius, DROP.pulse, now);
     }
   }
   if (cursor.strength >= PULSE.apex && inside(cursor.y, layer.live) && happens(CURSOR.pulse.rate, frames)) {
-    addPulse(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), CURSOR.radius / layer.scale, CURSOR.pulse, now);
+    addPulse(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), CURSOR.radius, CURSOR.pulse, now);
   }
   updatePulses(layer.pulses, now);
 
@@ -337,11 +364,6 @@ function stepLayer(field, layer, now, frames, scroll) {
   if (cursor.strength > 0.5) {
     addHeat(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), HEAT.rate * frames * FRAME_MS * cursor.strength, now);
   }
-  if (layer.packets.length < PACKET.max && happens(PACKET.rate * share, frames)) {
-    const packet = createPacket(field, top, bottom, now);
-    if (packet) layer.packets.push(packet);
-  }
-  updatePackets(field, layer, now);
 }
 
 function inside(y, { top, bottom }) {
@@ -353,15 +375,14 @@ function rowsWithin(top, bottom) {
 }
 
 function addHeat(field, layer, x, y, amount, now) {
-  const radius = HEAT.radius / layer.scale;
-  const reach = Math.ceil(radius / SPACING);
+  const reach = Math.ceil(HEAT.radius / SPACING);
   const centerColumn = Math.round((x - field.offsetX) / SPACING);
   const centerRow = Math.round((y - SPACING / 2) / SPACING);
   const [firstRow, lastRow] = rowsWithin(localY(layer, layer.live.top), localY(layer, layer.live.bottom));
 
   for (let row = Math.max(firstRow, centerRow - reach); row <= Math.min(lastRow, centerRow + reach); row += 1) {
     for (let column = Math.max(0, centerColumn - reach); column <= Math.min(field.columns - 1, centerColumn + reach); column += 1) {
-      const weight = falloff(field.offsetX + column * SPACING, row * SPACING + SPACING / 2, x, y, radius);
+      const weight = falloff(field.offsetX + column * SPACING, row * SPACING + SPACING / 2, x, y, HEAT.radius);
       if (weight === 0) continue;
       const key = row * field.columns + column;
       layer.heat.set(key, { value: Math.min(HEAT.max, heatAt(layer.heat, key, now) + amount * weight), at: now });
@@ -379,45 +400,6 @@ function pruneHeat(heat, now) {
   for (const key of heat.keys()) {
     if (heatAt(heat, key, now) < HEAT.floor) heat.delete(key);
   }
-}
-
-function createPacket(field, top, bottom, now) {
-  const [firstRow, lastRow] = rowsWithin(top, bottom);
-  if (lastRow < firstRow) return null;
-
-  const row = firstRow + Math.floor(Math.random() * (lastRow - firstRow + 1));
-  const column = Math.floor(Math.random() * field.columns);
-  const length = Math.round(between(PACKET.length));
-  const across = Math.random() < 0.5;
-  const direction = (start, limit) => (start + length <= limit ? 1 : -1);
-
-  return {
-    row,
-    column,
-    length,
-    born: now,
-    rowStep: across ? 0 : direction(row, lastRow),
-    columnStep: across ? direction(column, field.columns - 1) : 0,
-  };
-}
-
-function updatePackets(field, layer, now) {
-  layer.lit.clear();
-  layer.packets = layer.packets.filter((packet) => {
-    const head = Math.floor((now - packet.born) * PACKET.speed);
-    if (head >= packet.length + PACKET.tail) return false;
-
-    for (let behind = 0; behind <= PACKET.tail; behind += 1) {
-      const index = head - behind;
-      if (index < 0 || index >= packet.length) continue;
-      const row = packet.row + packet.rowStep * index;
-      const column = packet.column + packet.columnStep * index;
-      if (column < 0 || column >= field.columns || row < 0) continue;
-      const key = row * field.columns + column;
-      layer.lit.set(key, Math.max(layer.lit.get(key) ?? 0, 1 - behind / (PACKET.tail + 1)));
-    }
-    return true;
-  });
 }
 
 function perFrames(rate, frames) {
@@ -497,11 +479,11 @@ function atApex(drop) {
 }
 
 function allocate(field, layer) {
-  const { canvas, context } = layer;
+  const { canvas } = layer;
   canvas.width = Math.round(field.width * field.ratio);
   canvas.height = Math.round(field.canvasHeight * field.ratio);
-  canvas.style.height = `${field.canvasHeight}px`;
-  context.setTransform(field.ratio, 0, 0, field.ratio, 0, 0);
+  canvas.style.width = `${canvas.width / field.ratio}px`;
+  canvas.style.height = `${canvas.height / field.ratio}px`;
   layer.allocated = true;
   layer.canvasTop = null;
 }
@@ -513,9 +495,7 @@ function release(layer) {
   layer.allocated = false;
   layer.drops = [];
   layer.waves = [];
-  layer.packets = [];
   layer.pulses.clear();
-  layer.lit.clear();
 }
 
 function place(field, layer) {
@@ -543,39 +523,176 @@ function paint(field) {
   }
 }
 
+function spritesFor(field, layer) {
+  const key = `${layer.color}|${field.ratio}`;
+  if (layer.sprites?.key === key) return layer.sprites;
+
+  const { size, alpha } = layer.look;
+  const cell = 2 * Math.ceil((size[1] * field.ratio) / 2 + 1);
+  const canvas = h("canvas", { width: cell * SPRITE_STEPS, height: cell });
+  const context = canvas.getContext("2d");
+
+  context.fillStyle = layer.color;
+  for (let step = 0; step < SPRITE_STEPS; step += 1) {
+    const level = step / (SPRITE_STEPS - 1);
+    context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
+    context.beginPath();
+    context.arc(step * cell + cell / 2, cell / 2, ((size[0] + (size[1] - size[0]) * level) / 2) * field.ratio, 0, Math.PI * 2);
+    context.fill();
+  }
+  layer.sprites = { key, canvas, cell };
+  return layer.sprites;
+}
+
+function ensurePatches(field, layer, now) {
+  const target = Math.max(1, Math.round((field.width * layer.height) / PATCH.areaPer));
+  while (layer.patchGroups < target) {
+    layer.patches.push(...createPatchGroup(field, layer, field.moving ? now : -Infinity));
+    layer.patchGroups += 1;
+  }
+}
+
+function createPatchGroup(field, layer, born) {
+  const anchor = patchAnchor(field, layer);
+  const { large, small } = PATCH.radius;
+  if (Math.random() >= PATCH.pair) return [createPatch(anchor.x, anchor.y, large, Math.random() * Math.PI * 2, born)];
+
+  const gap = between(PATCH.pairGap);
+  const spread = between(PATCH.pairSpread);
+  const phase = Math.random() * Math.PI * 2;
+  return [
+    createPatch(anchor.x - gap, anchor.y - spread, large, phase, born),
+    createPatch(anchor.x + gap, anchor.y + spread, small, phase + Math.PI, born),
+  ];
+}
+
+function patchAnchor(field, layer) {
+  let best = null;
+  let bestDistance = -1;
+
+  for (let attempt = 0; attempt < PATCH.candidates; attempt += 1) {
+    const candidate = { x: field.width * (PATCH.inset + Math.random() * (1 - 2 * PATCH.inset)), y: Math.random() * layer.height };
+    const distance = Math.min(...layer.patches.map((patch) => Math.hypot(patch.x - candidate.x, patch.y - candidate.y)));
+    if (distance > bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+function createPatch(x, y, radius, phase, born) {
+  return {
+    x,
+    y,
+    radius: between(radius),
+    rise: between(PATCH.rise.reach),
+    period: between(PATCH.rise.period),
+    phase,
+    sway: Math.random() * Math.PI * 2,
+    glow: Math.random() * Math.PI * 2,
+    born,
+  };
+}
+
+function patchesAt(layer, now) {
+  const { sway, glow, stretch } = PATCH;
+
+  return layer.patches.map((patch) => {
+    const angle = (now / patch.period) * Math.PI * 2 + patch.phase;
+    const velocity = Math.cos(angle);
+    const speed = Math.abs(velocity);
+    return {
+      x: patch.x + sway.reach * Math.sin((now / sway.period) * Math.PI * 2 + patch.sway),
+      y: patch.y + patch.rise * Math.sin(angle),
+      heading: Math.sign(velocity),
+      width: patch.radius * (1 - stretch.narrow * speed),
+      front: patch.radius * (1 + stretch.front * speed),
+      tail: patch.radius * (1 + stretch.tail * speed),
+      weight:
+        smoothstep(0, PATCH.fadeIn, now - patch.born) *
+        (1 - glow.depth * (0.5 + 0.5 * Math.sin((now / glow.period) * Math.PI * 2 + patch.glow))),
+    };
+  });
+}
+
+function patchLightRows(field, layer) {
+  const rows = Math.ceil(layer.height / SPACING) + 1;
+  if (layer.patchLight && layer.patchLight.stamps.length >= rows) return layer.patchLight;
+
+  layer.patchLight = { values: new Float32Array(rows * field.columns), stamps: new Float64Array(rows).fill(-Infinity) };
+  return layer.patchLight;
+}
+
+function refreshPatchRow(field, layer, light, patches, row, now) {
+  if (now - light.stamps[row] < PATCH.refresh) return;
+
+  const y = row * SPACING + SPACING / 2;
+  const offset = row * field.columns;
+  const near = patches.filter((patch) => Math.abs(patch.y - y) < patch.tail);
+  light.values.fill(0, offset, offset + field.columns);
+  light.stamps[row] = now;
+  if (near.length === 0) return;
+
+  const { warp, shade, threshold, gain } = PATCH;
+  const { seed } = layer;
+  const time = now / warp.period + seed.z;
+
+  for (let column = 0; column < field.columns; column += 1) {
+    const x = field.offsetX + column * SPACING;
+    let sum = 0;
+
+    for (const patch of near) {
+      const dx = (x - patch.x) / patch.width;
+      const offset = y - patch.y;
+      const dy = offset / (offset * patch.heading < 0 ? patch.tail : patch.front);
+      const inner = 1 - (dx * dx + dy * dy);
+      if (inner > 0) sum += inner * inner * patch.weight;
+    }
+    if (sum === 0) continue;
+
+    const bend = noise(x / warp.scale + seed.x, y / warp.scale + seed.y, time);
+    const level = smoothstep(threshold[0], threshold[1], sum * (1 + warp.amount * bend));
+    light.values[offset + column] = gain * level * (1 - shade * (0.5 + 0.5 * bend));
+  }
+}
+
 function drawLayer(field, layer, scroll) {
-  const { context, look, canvasTop, pulses, heat, lit } = layer;
-  const { size, alpha } = look;
-  const { columns, offsetX, width, canvasHeight, now } = field;
+  const { context, canvas, canvasTop, pulses, heat } = layer;
+  const { columns, offsetX, canvasHeight, now, ratio } = field;
+  const sprites = spritesFor(field, layer);
+  ensurePatches(field, layer, now);
+  const patches = patchesAt(layer, now);
+  const light = patchLightRows(field, layer);
+  const half = sprites.cell / 2;
   const from = Math.max(localY(layer, layer.draw.top), canvasTop);
   const to = Math.min(localY(layer, layer.draw.bottom), canvasTop + canvasHeight);
-  const [firstRow, lastRow] = rowsWithin(from - SPACING / 2, to + SPACING / 2);
+  const [firstRow, lastRow] = rowsWithin(from - SPACING / 2, Math.min(to + SPACING / 2, layer.height));
 
-  context.clearRect(0, 0, width, canvasHeight);
-  context.fillStyle = layer.color;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, canvas.width, canvas.height);
 
   for (let row = firstRow; row <= lastRow; row += 1) {
     const y = row * SPACING + SPACING / 2;
-    const screenY = layer.top + y * layer.scale;
+    const screenY = layer.top + y;
+    const drawY = Math.round((y - canvasTop) * ratio) - half;
+    refreshPatchRow(field, layer, light, patches, row, now);
 
     for (let column = 0; column < columns; column += 1) {
       const x = offsetX + column * SPACING;
       const key = row * columns + column;
       const dim = pulses.get(key)?.dim ?? 0;
       const glow =
-        sharedGlow(field, layer.left + x * layer.scale, screenY, scroll) +
+        sharedGlow(field, layer.left + x, screenY, scroll) +
         ownGlow(layer, x, y, now) +
-        heatAt(heat, key, now) +
-        (lit.get(key) ?? 0);
+        light.values[key] +
+        heatAt(heat, key, now);
       const level = Math.min(1, glow) * (1 - dim);
+      const sprite = Math.round(level * (SPRITE_STEPS - 1)) * sprites.cell;
 
-      context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
-      context.beginPath();
-      context.arc(x, y - canvasTop, (size[0] + (size[1] - size[0]) * level) / 2, 0, Math.PI * 2);
-      context.fill();
+      context.drawImage(sprites.canvas, sprite, 0, sprites.cell, sprites.cell, Math.round(x * ratio) - half, drawY, sprites.cell, sprites.cell);
     }
   }
-  context.globalAlpha = 1;
 }
 
 function sharedGlow({ cursor, clicks }, x, y, scroll) {
@@ -600,18 +717,98 @@ function ownGlow({ drops, waves }, x, y, now) {
 function waveLevel(wave, x, y, now) {
   const age = now - wave.born;
   if (age < 0) return 0;
-  const band = 1 - Math.abs(Math.hypot(x - wave.x, y - wave.y) - age * WAVE.speed) / WAVE.width;
+  const dx = x - wave.x;
+  const dy = y - wave.y;
+  const band = 1 - Math.abs(Math.sqrt(dx * dx + dy * dy) - age * WAVE.speed) / WAVE.width;
   if (band <= 0) return 0;
   return WAVE.gain * (1 - age / WAVE.life) * band * band;
 }
 
 function falloff(x, y, centerX, centerY, radius) {
-  const distance = Math.hypot(x - centerX, y - centerY) / radius;
-  if (distance >= 1) return 0;
-  const inner = 1 - distance * distance;
+  const dx = (x - centerX) / radius;
+  const dy = (y - centerY) / radius;
+  const inner = 1 - (dx * dx + dy * dy);
+  if (inner <= 0) return 0;
   return inner * inner;
+}
+
+function smoothstep(edge0, edge1, value) {
+  const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
 }
 
 function between([min, max]) {
   return min + Math.random() * (max - min);
+}
+
+function createNoise() {
+  const gradients = [
+    [1, 1, 0],
+    [-1, 1, 0],
+    [1, -1, 0],
+    [-1, -1, 0],
+    [1, 0, 1],
+    [-1, 0, 1],
+    [1, 0, -1],
+    [-1, 0, -1],
+    [0, 1, 1],
+    [0, -1, 1],
+    [0, 1, -1],
+    [0, -1, -1],
+  ];
+  const offsets = [
+    [1, 0, 0, 1, 1, 0],
+    [1, 0, 0, 1, 0, 1],
+    [0, 0, 1, 1, 0, 1],
+    [0, 0, 1, 0, 1, 1],
+    [0, 1, 0, 0, 1, 1],
+    [0, 1, 0, 1, 1, 0],
+  ];
+  const order = Array.from({ length: 256 }, (_, index) => index);
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [order[index], order[other]] = [order[other], order[index]];
+  }
+  const perm = Uint8Array.from([...order, ...order]);
+  const skew = 1 / 3;
+  const unskew = 1 / 6;
+
+  const corner = (i, j, k, x, y, z) => {
+    const t = 0.6 - x * x - y * y - z * z;
+    if (t < 0) return 0;
+    const [gx, gy, gz] = gradients[perm[i + perm[j + perm[k]]] % 12];
+    return t * t * t * t * (gx * x + gy * y + gz * z);
+  };
+
+  return (x, y, z) => {
+    const s = (x + y + z) * skew;
+    const i = Math.floor(x + s);
+    const j = Math.floor(y + s);
+    const k = Math.floor(z + s);
+    const t = (i + j + k) * unskew;
+    const x0 = x - i + t;
+    const y0 = y - j + t;
+    const z0 = z - k + t;
+    const [i1, j1, k1, i2, j2, k2] = offsets[simplexCell(x0, y0, z0)];
+    const ii = i & 255;
+    const jj = j & 255;
+    const kk = k & 255;
+
+    return (
+      32 *
+      (corner(ii, jj, kk, x0, y0, z0) +
+        corner(ii + i1, jj + j1, kk + k1, x0 - i1 + unskew, y0 - j1 + unskew, z0 - k1 + unskew) +
+        corner(ii + i2, jj + j2, kk + k2, x0 - i2 + 2 * unskew, y0 - j2 + 2 * unskew, z0 - k2 + 2 * unskew) +
+        corner(ii + 1, jj + 1, kk + 1, x0 - 1 + 3 * unskew, y0 - 1 + 3 * unskew, z0 - 1 + 3 * unskew))
+    );
+  };
+}
+
+function simplexCell(x, y, z) {
+  if (x >= y) {
+    if (y >= z) return 0;
+    return x >= z ? 1 : 2;
+  }
+  if (y < z) return 3;
+  return x < z ? 4 : 5;
 }

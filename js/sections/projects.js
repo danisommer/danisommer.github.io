@@ -1,9 +1,10 @@
 import { h, icon } from "../core/dom.js";
 import { label, t } from "../core/i18n.js";
 import { arrow, externalLink } from "../core/links.js";
+import { play, videoPlayer } from "../core/video-player.js";
 import { record } from "../core/visit.js";
 
-const DEFAULT_ICON = "fas fa-code";
+const DEFAULT_ICON = "code";
 const LINK_TYPES = {
   github: "projects.links.github",
   demo: "projects.links.demo",
@@ -180,7 +181,7 @@ function renderFeaturePreview({ id, media }) {
     h(
       "button",
       { type: "button", class: "project-feature-play", "aria-label": label("projects.media.play"), hidden: true },
-      icon("fas fa-play")
+      icon("play")
     )
   );
 }
@@ -318,7 +319,7 @@ function renderThumb(project) {
       h(
         "span",
         { class: "project-row-thumb-play", role: "img", "aria-label": label("projects.media.hasVideo") },
-        icon("fas fa-play")
+        icon("play")
       )
   );
 }
@@ -463,20 +464,10 @@ function onThumbPlayError(thumb, video, error) {
 }
 
 function playModalVideo(dialog) {
-  const video = dialog.querySelector(".project-details-video video");
-  video.scrollIntoView({ block: "nearest" });
-  video.focus({ preventScroll: true });
-  video.play().catch((error) => onModalPlayError(video, error));
-}
-
-function onModalPlayError(video, error) {
-  switch (error.name) {
-    case "AbortError":
-    case "NotAllowedError":
-      return;
-    default:
-      console.error(`Não foi possível tocar o vídeo "${video.getAttribute("src")}":`, error);
-  }
+  const player = dialog.querySelector(".project-details-video .player");
+  player.scrollIntoView({ block: "nearest" });
+  player.querySelector(".player-toggle").focus({ preventScroll: true });
+  play(player.querySelector("video"));
 }
 
 async function closeModal(dialog) {
@@ -519,14 +510,7 @@ function renderModalVideo({ media }, title) {
   return h(
     "div",
     { class: "project-details-video" },
-    h("video", {
-      src: media.video,
-      poster: media.poster,
-      controls: true,
-      playsinline: true,
-      preload: "none",
-      "aria-label": label("projects.media.video", { title }),
-    })
+    videoPlayer({ src: media.video, poster: media.poster, title: label("projects.media.video", { title }) })
   );
 }
 

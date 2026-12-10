@@ -16,7 +16,7 @@ const finished = (page) =>
 export default {
   id: "grafo-quest",
   mode: "browser",
-  output: { video: "videos/grafo-quest-demo.mp4", poster: "videos/grafo-quest-poster.jpg" },
+  output: { video: "videos/grafo-quest-demo.mp4", poster: "videos/grafo-quest-poster.webp" },
   poster: { caption: 1 },
 
   async run({ page, begin, caption, click, move, sleep }) {

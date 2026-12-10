@@ -34,10 +34,8 @@
             document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
         }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/layout.css">
@@ -49,6 +47,7 @@
     <link rel="stylesheet" href="css/sections/contact.css">
     <link rel="stylesheet" href="css/sections/cv-viewer.css">
     <link rel="stylesheet" href="css/sections/windows.css">
+    <link rel="stylesheet" href="css/player.css">
     <link rel="stylesheet" href="css/terminal.css">
     <script type="module" src="js/main.js"></script>
 </head>
@@ -172,6 +171,10 @@
                 <div class="grid about-body">
                     <div class="about-text"></div>
                     <div class="about-actions"></div>
+                    <div class="about-activity" hidden>
+                        <p class="label" data-i18n="activity.title"></p>
+                        <div class="about-activity-body"></div>
+                    </div>
                 </div>
             </div>
         </section>

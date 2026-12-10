@@ -1,5 +1,6 @@
 node_modules/
 cv/
+data/github-activity.json
 .dev.vars*
 .env
 .wrangler/

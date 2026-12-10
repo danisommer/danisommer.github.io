@@ -2,6 +2,7 @@ import { access, readFile } from "node:fs/promises";
 import Ajv from "ajv";
 
 const FILES = ["profile", "experience", "skills", "projects", "ui"];
+const ICON_SPRITE = "images/icons.svg";
 const REFERENCE_CHECKS = {
   profile: checkProfile,
   skills: checkSkills,
@@ -69,6 +70,7 @@ function checkSkills({ levels, categories }) {
 async function checkProjects({ items }) {
   const seenIds = new Set();
   const seenCvPositions = new Set();
+  const icons = await readIconIds();
 
   for (const [index, project] of items.entries()) {
     const where = `data/projects.json /items/${index} (${project.id})`;
@@ -80,6 +82,10 @@ async function checkProjects({ items }) {
       problems.push(`${where}: posição "cv": ${project.cv} repetida`);
     }
     seenCvPositions.add(project.cv);
+
+    if (project.icon && !icons.has(project.icon)) {
+      problems.push(`${where}: ícone "${project.icon}" não existe em ${ICON_SPRITE}`);
+    }
 
     if (project.image) await checkFile(where, project.image);
     for (const path of Object.values(project.media ?? {})) await checkFile(where, path);
@@ -95,6 +101,15 @@ async function checkFile(where, path) {
     await access(path);
   } catch {
     problems.push(`${where}: arquivo "${path}" não encontrado`);
+  }
+}
+
+async function readIconIds() {
+  try {
+    const sprite = await readFile(ICON_SPRITE, "utf8");
+    return new Set(Array.from(sprite.matchAll(/<symbol id="([^"]+)"/g), ([, id]) => id));
+  } catch (error) {
+    throw new UnreadableFileError(`${ICON_SPRITE}: ${error.message}`, { cause: error });
   }
 }
 

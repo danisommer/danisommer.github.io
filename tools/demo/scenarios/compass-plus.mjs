@@ -16,7 +16,7 @@ export default {
   repo: "https://github.com/danisommer/compass-plus",
   setup: ["test -d node_modules || npm ci", `npx tsx '${GENERATOR}' . ${PDF_DIR}`],
   context: { locale: "pt-BR" },
-  output: { video: "videos/compass-plus-demo.mp4", poster: "videos/compass-plus-poster.jpg" },
+  output: { video: "videos/compass-plus-demo.mp4", poster: "videos/compass-plus-poster.webp" },
   poster: { caption: 6 },
 
   async run({ page, begin, caption, click, move, sleep }) {

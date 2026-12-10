@@ -39,7 +39,7 @@
     },
     "imagePath": {
       "type": "string",
-      "description": "Caminho a partir da raiz do site, ex.: images/projects/meu-projeto.jpg",
+      "description": "Caminho a partir da raiz do site, ex.: images/projects/meu-projeto.webp",
       "pattern": "^images/\\S+\\.(jpe?g|png|webp|gif|svg)$"
     },
     "videoPath": {
@@ -49,14 +49,14 @@
     },
     "posterPath": {
       "type": "string",
-      "description": "Imagem de capa de um vídeo, na mesma pasta dele, ex.: videos/meu-projeto-poster.jpg",
+      "description": "Imagem de capa de um vídeo, na mesma pasta dele, ex.: videos/meu-projeto-poster.webp",
       "pattern": "^videos/\\S+\\.(jpe?g|png|webp)$"
     },
     "icon": {
       "type": "string",
-      "description": "Classe de ícone do Font Awesome 6 free (https://fontawesome.com/search?ic=free): \"fas fa-...\" para ícones sólidos, \"fab fa-...\" para marcas.",
-      "pattern": "^fa[sbr] fa-[a-z0-9-]+$",
-      "examples": ["fas fa-code", "fas fa-music", "fab fa-github"]
+      "description": "Id de um <symbol> de images/icons.svg. Para um ícone novo, copie o <path> do SVG do Font Awesome 6 free (https://fontawesome.com/search?ic=free) para um <symbol> com o viewBox original.",
+      "pattern": "^[a-z0-9-]+$",
+      "examples": ["code", "guitar", "server"]
     }
   }
 }

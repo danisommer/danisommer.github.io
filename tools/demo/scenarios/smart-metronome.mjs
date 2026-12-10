@@ -9,7 +9,7 @@ const SCROLL_MS = 900;
 export default {
   id: "smart-metronome",
   mode: "browser",
-  output: { video: "videos/smart-metronome-demo.mp4", poster: "videos/smart-metronome-poster.jpg" },
+  output: { video: "videos/smart-metronome-demo.mp4", poster: "videos/smart-metronome-poster.webp" },
   poster: { caption: 1 },
 
   async run({ page, begin, caption, click, move, type, sleep }) {
