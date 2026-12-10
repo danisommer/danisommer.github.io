@@ -25,9 +25,23 @@ const HELP = [
 ];
 const MAX_OPTIONS = 8;
 const HISTORY_LINES = 200;
+const RECALL_LIMIT = 100;
 const TITLE = "[portfolio] 6:shell";
 
-const palette = { dialog: null, screen: null, input: null, options: null, output: null, close: null, matches: [], active: -1, context: null };
+const palette = {
+  dialog: null,
+  screen: null,
+  input: null,
+  options: null,
+  output: null,
+  close: null,
+  matches: [],
+  active: -1,
+  context: null,
+  history: [],
+  recall: null,
+  draft: "",
+};
 
 const print = (...lines) => ({ lines });
 const fail = (line) => ({ lines: [line], error: true });
@@ -48,7 +62,10 @@ const COMMANDS = {
 /**
  * Linha de comando aberta por "/" ou Ctrl/Cmd+K (e pela dica no cabeçalho), numa janela de terminal: barra de
  * título, tela rolável com o histórico da visita (comandos e saídas) e o prompt no fim, com as sugestões logo abaixo.
- * Autocompletar com setas, Tab, Enter e Esc. Comandos em `COMMANDS`; "help" lista todos. O menu normal continua igual.
+ * Autocompletar com setas, Tab, Enter e Esc. Com a linha vazia (ou já percorrendo o histórico), as setas trazem os
+ * comandos já rodados nesta visita, como no bash: repetições seguidas entram uma vez só, ↓ depois do mais recente
+ * volta ao que estava digitado, e editar a linha sai do histórico. Comandos em `COMMANDS`; "help" lista todos. O menu
+ * normal continua igual.
  */
 export function setup(context) {
   palette.context = context;
@@ -86,7 +103,10 @@ export function setup(context) {
     if (event.target === palette.screen && !window.getSelection()?.toString()) palette.input.focus();
   });
 
-  palette.input.addEventListener("input", refresh);
+  palette.input.addEventListener("input", () => {
+    palette.recall = null;
+    refresh();
+  });
   palette.input.addEventListener("keydown", onInputKey);
   palette.options.addEventListener("click", (event) => {
     const option = event.target.closest("[role=option]");
@@ -127,6 +147,7 @@ function isEditable(target) {
 
 function open() {
   palette.input.value = "";
+  palette.recall = null;
   refresh();
   if (!palette.output.hasChildNodes()) write(label("palette.welcome"), false, "palette-welcome");
   palette.dialog.showModal();
@@ -140,9 +161,9 @@ function onInputKey(event) {
   switch (event.key) {
     case "ArrowDown":
     case "ArrowUp":
-      if (count === 0) return;
       event.preventDefault();
-      setActive((palette.active + (event.key === "ArrowDown" ? 1 : -1) + count) % count);
+      if (palette.recall === null && count > 0) setActive((palette.active + (event.key === "ArrowDown" ? 1 : -1) + count) % count);
+      else recall(event.key === "ArrowDown" ? 1 : -1);
       return;
     case "Tab":
       if (palette.active < 0) return;
@@ -159,9 +180,36 @@ function onInputKey(event) {
   }
 }
 
+function recall(step) {
+  const { history } = palette;
+  const from = palette.recall ?? history.length;
+  const to = Math.min(history.length, Math.max(0, from + step));
+  if (to === from) return;
+
+  if (palette.recall === null) palette.draft = palette.input.value;
+  palette.recall = to === history.length ? null : to;
+  if (palette.recall === null) {
+    palette.input.value = palette.draft;
+    refresh();
+    return;
+  }
+  palette.input.value = history[to];
+  showOptions([]);
+}
+
+function remember(line) {
+  if (palette.history.at(-1) === line) return;
+  palette.history.push(line);
+  if (palette.history.length > RECALL_LIMIT) palette.history.shift();
+}
+
 function refresh() {
   const query = palette.input.value.trimStart().toLowerCase();
-  palette.matches = query ? candidates().filter((candidate) => candidate.toLowerCase().startsWith(query)).slice(0, MAX_OPTIONS) : [];
+  showOptions(query ? candidates().filter((candidate) => candidate.toLowerCase().startsWith(query)).slice(0, MAX_OPTIONS) : []);
+}
+
+function showOptions(matches) {
+  palette.matches = matches;
   palette.options.replaceChildren(
     ...palette.matches.map((match, index) => h("li", { role: "option", id: `palette-option-${index}`, "aria-selected": "false" }, match))
   );
@@ -200,8 +248,10 @@ function run(text) {
   const [name, ...args] = line.split(/\s+/);
   const result = Object.hasOwn(COMMANDS, name) ? COMMANDS[name](args) : fail(`${name}: command not found (try help)`);
   record("command.run", { input: `"${line}"` });
+  remember(line);
 
   palette.input.value = "";
+  palette.recall = null;
   refresh();
   if (result.action) {
     palette.dialog.close();
