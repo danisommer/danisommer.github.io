@@ -1,6 +1,10 @@
 import { h } from "../core/dom.js";
 import { label } from "../core/i18n.js";
+import { readPreference, savePreference } from "../core/storage.js";
 
+const STORAGE_KEY = "portfolio-vim";
+
+/** Editor de notas do terminal: a nota fica salva neste navegador só com :w ou :wq; :q! descarta o que não foi salvo. */
 export function createVim(dialog, shell, prompt) {
   const text = (key) => label("palette.fun.vim." + key);
   const buffer = h("textarea", { class: "vim-buffer", "data-i18n-aria-label": "palette.fun.vim.note", spellcheck: false });
@@ -17,7 +21,8 @@ export function createVim(dialog, shell, prompt) {
   dialog.append(panel);
 
   let mode = "normal";
-  let saved = "";
+  let saved = readPreference(STORAGE_KEY) ?? "";
+  buffer.value = saved;
 
   function setMode(next, message = "") {
     mode = next;
@@ -57,6 +62,7 @@ export function createVim(dialog, shell, prompt) {
       case "w":
       case "wq":
         saved = buffer.value;
+        savePreference(STORAGE_KEY, saved);
         if (name === "w") {
           setMode("normal", "saved");
           return;

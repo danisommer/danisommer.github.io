@@ -244,7 +244,7 @@
       "hire": { "pt": "a melhor decisão do dia", "en": "the best decision of the day" },
       "sl": { "pt": "você quis dizer ls?", "en": "did you mean ls?" },
       "matrix": { "pt": "entra no modo Matrix (matrix off sai)", "en": "enter Matrix mode (matrix off leaves)" },
-      "vim": { "pt": "abre o editor de notas da visita", "en": "open the scratch editor for this visit" },
+      "vim": { "pt": "abre o editor de notas", "en": "open the notes editor" },
       "rm": { "pt": "não faça isso", "en": "don't" },
       "exit": { "pt": "sai do shell", "en": "leave the shell" }
     },
@@ -262,12 +262,12 @@
       "hireSubject": { "pt": "Proposta de trabalho", "en": "Job opportunity" },
       "hireOther": { "pt": "hire: só há um candidato disponível: {name}", "en": "hire: only one candidate available: {name}" },
       "vim": {
-        "note": { "pt": "Nota desta visita", "en": "Scratch note for this visit" },
+        "note": { "pt": "Nota", "en": "Note" },
         "normal": { "pt": "NORMAL · i para editar · : para comandos", "en": "NORMAL · i to edit · : for commands" },
         "insert": { "pt": "INSERÇÃO · Esc volta ao modo normal", "en": "INSERT · Esc returns to normal mode" },
         "command": { "pt": ":w salva · :q sai · :wq salva e sai · :q! descarta", "en": ":w saves · :q quits · :wq saves and quits · :q! discards" },
         "unsaved": { "pt": "Alterações pendentes. Use :wq para salvar e sair ou :q! para descartar.", "en": "Unsaved changes. Use :wq to save and quit or :q! to discard." },
-        "saved": { "pt": "Nota salva nesta visita.", "en": "Note saved for this visit." },
+        "saved": { "pt": "Nota salva neste navegador.", "en": "Note saved in this browser." },
         "unknown": { "pt": "Comando desconhecido.", "en": "Unknown command." }
       },
       "rm": {
