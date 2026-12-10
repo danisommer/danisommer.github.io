@@ -7,7 +7,7 @@ import {
   effectLocked,
   onAppearanceChange,
   parseParam,
-  resetBackground,
+  resetPreferences,
   setColor,
   setEffect,
   setParams,
@@ -129,7 +129,7 @@ export function setup() {
   ranges.addEventListener("change", ({ target }) => {
     if (target.type === "number") applyParam(target);
   });
-  panel.querySelector("[data-reset-background]").addEventListener("click", resetBackground);
+  panel.querySelector("[data-reset-preferences]").addEventListener("click", resetPreferences);
   onAppearanceChange((state, changed) => {
     if (changed.has("matrix")) syncLock();
     if (["color", "effect", "params"].some((key) => changed.has(key))) syncControls();

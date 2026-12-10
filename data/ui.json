@@ -20,7 +20,7 @@
     "speed": { "pt": "Velocidade", "en": "Speed" },
     "size": { "pt": "Tamanho", "en": "Size" },
     "opacity": { "pt": "Opacidade", "en": "Opacity" },
-    "reset": { "pt": "Restaurar fundo padrão", "en": "Restore default background" }
+    "reset": { "pt": "Restaurar tudo ao padrão", "en": "Reset everything to default" }
   },
   "appearance": {
     "themes": {

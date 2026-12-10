@@ -77,6 +77,14 @@ export function resetBackground() {
 }
 
 /**
+ * Volta cor, efeito e parâmetros ao padrão. O tema fica como está, porque o padrão dele depende de quem visita. No modo
+ * Matrix, troca o efeito e sai dele.
+ */
+export function resetPreferences() {
+  return update({ color: DEFAULTS.color, effect: DEFAULTS.effect, params: DEFAULTS.params });
+}
+
+/**
  * Entra no modo Matrix: guarda a aparência atual e aplica tema escuro, cor automática (que vira verde no modo), Matrix
  * Rain e os parâmetros padrão; a primeira entrada libera o Matrix Rain para sempre. LOCKED sem o pacote fun; ALREADY se
  * o modo já estiver ativo, sem tocar no que foi guardado.
