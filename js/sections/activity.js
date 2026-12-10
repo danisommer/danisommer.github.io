@@ -32,10 +32,11 @@ export function setup({ dotField }) {
 }
 
 /**
- * Contribuições no GitHub dos últimos 12 meses no topo da página, numa placa encaixada na grade do fundo: a moldura
- * fica entre duas fileiras de pontos e cada dia ocupa um ponto da grade (coluna = semana, linha = dia da semana),
- * maior e mais forte conforme o nível. O fundo da placa é opaco, então manchas, cursor e toques não entram nela.
- * Sem espaço para o ano inteiro, mostra as semanas mais recentes que cabem e avisa quantas. Refeita ao trocar o idioma.
+ * Contribuições no GitHub dos últimos 12 meses no topo da página, numa placa encaixada na grade do fundo e centrada
+ * no bloco (na posição da grade mais próxima do centro): a moldura fica entre duas fileiras de pontos e cada dia
+ * ocupa um ponto da grade (coluna = semana, linha = dia da semana), maior e mais forte conforme o nível. O fundo da
+ * placa é opaco, então manchas, cursor e toques não entram nela. Sem espaço para o ano inteiro, mostra as semanas
+ * mais recentes que cabem e avisa quantas. Refeita ao trocar o idioma.
  */
 export function render() {
   const { activity } = state;
@@ -66,10 +67,11 @@ function fit() {
   const snap = snapOffset(board);
   const columns = Math.floor((block.clientWidth - snap.x) / CELL);
   const weeks = Math.max(1, Math.min(activity.weeks.length, columns - 2 * FRAME));
+  const width = (weeks + 2 * FRAME) * CELL;
 
-  board.style.setProperty("--snap-x", `${snap.x}px`);
+  board.style.setProperty("--snap-x", `${centeredOnGrid(block.clientWidth - width, snap.x)}px`);
   board.style.setProperty("--snap-y", `${snap.y}px`);
-  board.style.width = `${(weeks + 2 * FRAME) * CELL}px`;
+  board.style.width = `${width}px`;
   board.style.height = `${(ROWS + 2 * FRAME) * CELL}px`;
   hideTip(board);
   if (weeks === state.weeks) return;
@@ -94,6 +96,11 @@ function snapOffset(board) {
   const naturalLeft = box.left - (parseFloat(board.style.getPropertyValue("--snap-x")) || 0);
   const naturalTop = box.top - (parseFloat(board.style.getPropertyValue("--snap-y")) || 0);
   return { x: towardGrid(origin.x - CELL / 2 - naturalLeft), y: towardGrid(origin.y - CELL / 2 - naturalTop) };
+}
+
+function centeredOnGrid(free, snap) {
+  const steps = Math.round((free / 2 - snap) / CELL);
+  return snap + CELL * Math.max(0, Math.min(steps, Math.floor((free - snap) / CELL)));
 }
 
 function towardGrid(distance) {
