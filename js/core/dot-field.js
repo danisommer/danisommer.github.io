@@ -91,7 +91,8 @@ const noise = createNoise();
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
  * uma folga para a rolagem assíncrona. Cada ponto é carimbado de uma tira pré-desenhada em posição inteira de pixel,
  * então todos rasterizam igual em qualquer escala; o canvas guarda o nível carimbado em cada ponto e só redesenha os
- * que mudaram. Sem cursor em movimento, rolagem, cliques ou ondas, anima a `AMBIENT_FPS`. Pausa com a aba oculta; com
+ * que mudaram; se o navegador descartar o conteúdo do canvas (`contextlost`), a camada para de desenhar e, quando
+ * ele volta (`contextrestored`), é redesenhada inteira. Sem cursor em movimento, rolagem, cliques ou ondas, anima a `AMBIENT_FPS`. Pausa com a aba oculta; com
  * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
  * Devolve `{ wave(x, pageY), gridOrigin(element) }`. `wave`: onda na camada que está à frente no ponto (x na janela,
@@ -256,6 +257,17 @@ function createField({ mode, container, header, elements, shown, accepts }) {
 
   if (accepts) followPointer(field, running, accepts);
 
+  for (const layer of field.layers) {
+    layer.canvas.addEventListener("contextlost", () => {
+      layer.lost = true;
+    });
+    layer.canvas.addEventListener("contextrestored", () => {
+      layer.lost = false;
+      layer.drawn = null;
+      drawIfStill();
+    });
+  }
+
   new MutationObserver(() => {
     readColors();
     drawIfStill();
@@ -343,6 +355,7 @@ function createLayer(element, mode) {
     color: "",
     sprites: null,
     allocated: false,
+    lost: false,
     drawn: null,
     canvasTop: null,
     left: 0,
@@ -665,6 +678,7 @@ function paint(field) {
     }
     if (!layer.allocated) allocate(field, layer);
     place(field, layer);
+    if (layer.lost) continue;
     drawLayer(field, layer, scroll);
   }
 }
