@@ -23,6 +23,7 @@ const HELP = [
   ["log", "log"],
   ["sudo …", "sudo"],
 ];
+const HELP_COLUMN = 26;
 const MAX_OPTIONS = 8;
 const HISTORY_LINES = 200;
 const RECALL_LIMIT = 100;
@@ -44,11 +45,12 @@ const palette = {
 };
 
 const print = (...lines) => ({ lines });
+const table = (...lines) => ({ lines, className: "palette-table" });
 const fail = (line) => ({ lines: [line], error: true });
 const act = (action) => ({ action });
 
 const COMMANDS = {
-  help: () => print(...HELP.map(([usage, key]) => `${usage.padEnd(26)}${label(`palette.help.${key}`)}`)),
+  help: () => table(...HELP.map(([usage, key]) => `${usage.padEnd(HELP_COLUMN)}${label(`palette.help.${key}`)}`)),
   open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
   cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
   ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
@@ -81,7 +83,7 @@ export function setup(context) {
     spellcheck: "false",
   });
   palette.options = h("ul", { class: "palette-options", id: "palette-options", role: "listbox" });
-  palette.output = h("div", { class: "palette-output", role: "log" });
+  palette.output = h("div", { class: "palette-output", role: "log", style: `--table-column: ${HELP_COLUMN}ch` });
   palette.close = h("button", { type: "button", class: "palette-close" }, "esc");
   palette.screen = h(
     "div",
@@ -259,7 +261,7 @@ function run(text) {
     return;
   }
   write(`$ ${line}`, false, "palette-echo");
-  result.lines.forEach((output) => write(output, result.error));
+  result.lines.forEach((output) => write(output, result.error, result.className));
 }
 
 function write(text, error, className = "") {

@@ -464,6 +464,11 @@ body:has(.visit-log[data-state="collapsed"]) .footer-bar {
     white-space: pre-wrap;
 }
 
+.palette-table {
+    padding-left: var(--table-column);
+    text-indent: calc(-1 * var(--table-column));
+}
+
 .palette-welcome {
     color: var(--color-text-3);
 }
