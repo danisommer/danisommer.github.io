@@ -19,11 +19,28 @@
     "locked": { "pt": "bloqueado", "en": "locked" },
     "matrixHint": { "pt": "Matrix bloqueado. Execute apt install fun no terminal para liberá-lo.", "en": "Matrix is locked. Run apt install fun in the terminal to unlock it." },
     "color": { "pt": "Cor", "en": "Color" },
-    "auto": { "pt": "Automática", "en": "Automatic" },
     "speed": { "pt": "Velocidade", "en": "Speed" },
     "size": { "pt": "Tamanho", "en": "Size" },
     "opacity": { "pt": "Opacidade", "en": "Opacity" },
     "reset": { "pt": "Restaurar fundo padrão", "en": "Restore default background" }
+  },
+  "appearance": {
+    "themes": {
+      "dark": { "pt": "Escuro", "en": "Dark" },
+      "light": { "pt": "Claro", "en": "Light" }
+    },
+    "colors": {
+      "auto": { "pt": "Automática", "en": "Automatic" },
+      "amber": { "pt": "Âmbar", "en": "Amber" },
+      "green": { "pt": "Verde", "en": "Green" },
+      "blue": { "pt": "Azul", "en": "Blue" },
+      "violet": { "pt": "Violeta", "en": "Violet" },
+      "rose": { "pt": "Rosa", "en": "Rose" }
+    },
+    "already": {
+      "theme": { "pt": "O tema \"{name}\" já está selecionado.", "en": "The \"{name}\" theme is already selected." },
+      "color": { "pt": "A cor \"{name}\" já está selecionada.", "en": "The \"{name}\" color is already selected." }
+    }
   },
   "hero": {
     "focus": { "pt": "Experiência com", "en": "Experience with" },
@@ -199,6 +216,7 @@
       "cat": { "pt": "abre o currículo", "en": "open the résumé" },
       "ls": { "pt": "competências, destacando os projetos de uma tecnologia", "en": "skills, highlighting the projects of a technology" },
       "theme": { "pt": "troca o tema", "en": "switch the theme" },
+      "color": { "pt": "troca a cor do site (color lista as opções)", "en": "switch the site color (color lists the options)" },
       "lang": { "pt": "troca o idioma", "en": "switch the language" },
       "whoami": { "pt": "quem sou, em uma linha", "en": "who I am, in one line" },
       "log": { "pt": "reabre o registro desta visita", "en": "reopen the log of this visit" },

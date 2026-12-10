@@ -25,13 +25,16 @@
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
     <script>
         {
-            let saved = null;
-            try {
-                saved = localStorage.getItem("theme");
-            } catch {
-                saved = null;
-            }
-            document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
+            const read = (key) => {
+                try {
+                    return localStorage.getItem(key);
+                } catch {
+                    return null;
+                }
+            };
+            const root = document.documentElement;
+            root.dataset.theme = read("theme") === "light" ? "light" : "dark";
+            root.dataset.color = read("portfolio-color") ?? "auto";
         }
     </script>
     <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -115,12 +118,12 @@
             <h2 id="settings-title" data-i18n="settings.title"></h2>
             <button type="button" class="palette-close" popovertarget="site-settings" popovertargetaction="hide" data-i18n="nav.close"></button>
         </div>
-        <fieldset>
+        <div class="settings-group">
+            <label class="settings-field"><span class="label" data-i18n="settings.color"></span><select name="color"></select></label>
+        </div>
+        <fieldset class="settings-group">
             <legend class="label" data-i18n="settings.background"></legend>
-            <div class="settings-pair">
-                <label><span data-i18n="settings.mode"></span><select name="mode"></select></label>
-                <label><span data-i18n="settings.color"></span><select name="color"></select></label>
-            </div>
+            <label class="settings-field"><span data-i18n="settings.mode"></span><select name="mode"></select></label>
             <p id="settings-matrix-hint" data-i18n="settings.matrixHint" hidden></p>
             <div class="settings-ranges"></div>
         </fieldset>

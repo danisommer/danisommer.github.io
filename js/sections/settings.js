@@ -1,5 +1,5 @@
 import {
-  BACKGROUND_COLORS,
+  COLORS,
   EFFECTS,
   PARAMS,
   appearance,
@@ -14,7 +14,7 @@ import {
   setParams,
 } from "../core/appearance.js";
 import { h, svg } from "../core/dom.js";
-import { getLanguage, label } from "../core/i18n.js";
+import { label } from "../core/i18n.js";
 
 const panel = document.getElementById("site-settings");
 let anchor;
@@ -121,10 +121,10 @@ export function setup() {
   };
   syncMatrix();
   document.addEventListener("funinstalled", syncMatrix);
-  color.append(choice("auto"), ...BACKGROUND_COLORS.map((preset) => h("option", { value: preset.id })));
+  color.append(...COLORS.map((id) => h("option", { value: id, "data-i18n": "appearance.colors." + id })));
   panel.querySelector(".settings-ranges").append(...Object.entries(PARAMS).map(([key, limits]) => addRange(key, limits)));
 
-  const syncBackground = () => {
+  const syncControls = () => {
     const { effect, color: current, params } = appearance();
     mode.value = effect;
     color.value = current;
@@ -134,7 +134,7 @@ export function setup() {
     }
   };
   const apply = (control) => {
-    if (applyControl(control) === null) syncBackground();
+    if (applyControl(control) === null) syncControls();
   };
 
   panel.addEventListener("change", ({ target }) => {
@@ -145,17 +145,11 @@ export function setup() {
   });
   panel.querySelector("[data-reset-background]").addEventListener("click", resetBackground);
   onAppearanceChange((state, changed) => {
-    if (["color", "effect", "params"].some((key) => changed.has(key))) syncBackground();
+    if (["color", "effect", "params"].some((key) => changed.has(key))) syncControls();
   });
-  syncBackground();
+  syncControls();
 }
 
 export function render() {
-  const language = getLanguage();
-  const options = panel.querySelector("[name=color]").options;
-  for (const preset of BACKGROUND_COLORS) {
-    const option = Array.from(options).find((item) => item.value === preset.id);
-    option.textContent = preset[language];
-  }
   for (const button of document.querySelectorAll(".settings-toggle")) button.title = label("settings.title");
 }

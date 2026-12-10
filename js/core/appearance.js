@@ -6,6 +6,7 @@ const STORAGE = { theme: "theme", color: "portfolio-color", background: "portfol
 const DECIMAL = /^(?:\d+\.?\d*|\.\d+)$/;
 
 export const THEMES = ["dark", "light"];
+export const COLORS = ["auto", "amber", "green", "blue", "violet", "rose"];
 export const EFFECTS = ["lava", "rain"];
 export const PARAMS = Object.freeze({ speed: [0.25, 4], size: [0.5, 1.4], opacity: [0, 1] });
 export const DEFAULTS = Object.freeze({
@@ -14,15 +15,6 @@ export const DEFAULTS = Object.freeze({
   effect: "lava",
   params: Object.freeze({ speed: 1, size: 1, opacity: 1 }),
 });
-export const BACKGROUND_COLORS = [
-  { id: "blue", pt: "Azul", en: "Blue", hex: "#2e72b2" },
-  { id: "green", pt: "Verde", en: "Green", hex: "#2f7d49" },
-  { id: "amber", pt: "Âmbar", en: "Amber", hex: "#98641e" },
-  { id: "violet", pt: "Violeta", en: "Violet", hex: "#835cb1" },
-  { id: "pink", pt: "Rosa", en: "Pink", hex: "#a7527c" },
-  { id: "cyan", pt: "Ciano", en: "Cyan", hex: "#127b82" },
-  { id: "red", pt: "Vermelho", en: "Red", hex: "#af5348" },
-];
 
 export const CHANGED = "changed";
 export const ALREADY = "already";
@@ -32,7 +24,7 @@ const state = load();
 const listeners = new Set();
 
 /**
- * Aparência do site: tema, cor, efeito do fundo e parâmetros do efeito. É o único lugar que guarda, valida e salva
+ * Aparência do site: tema, cor do site, efeito do fundo e parâmetros do efeito. É o único lugar que guarda, valida e salva
  * essas escolhas; terminal, menu e cabeçalho só pedem mudanças por estas funções e mostram o resultado
  * (CHANGED, ALREADY ou LOCKED). Quem desenha ou aplica a aparência escuta `onAppearanceChange`.
  */
@@ -51,8 +43,9 @@ export function setTheme(theme, { origin } = {}) {
   return update({ theme }, { origin });
 }
 
+/** Troca a cor do site (destaques e efeito do fundo); "auto" usa os destaques padrão e o efeito na cor do texto. */
 export function setColor(color) {
-  expect(color === DEFAULTS.color || BACKGROUND_COLORS.some((preset) => preset.id === color), "Cor", color);
+  expect(COLORS.includes(color), "Cor", color);
   return update({ color });
 }
 
@@ -69,8 +62,9 @@ export function setParams(changes) {
   return update({ params: { ...state.params, ...changes } });
 }
 
+/** Volta o fundo ao padrão (efeito e parâmetros); a cor do site não muda. */
 export function resetBackground() {
-  return update({ color: DEFAULTS.color, effect: DEFAULTS.effect, params: DEFAULTS.params });
+  return update({ effect: DEFAULTS.effect, params: DEFAULTS.params });
 }
 
 export function effectLocked(effect) {
@@ -82,12 +76,9 @@ export function parseEffect(raw) {
   return EFFECTS.includes(raw) ? raw : null;
 }
 
-/** Valida uma cor digitada ou salva (id, nome em português ou em inglês, sem diferenciar acentos); null se não existir. */
+/** Valida uma cor digitada ou salva (um dos ids de `COLORS`); null se não existir. */
 export function parseColor(raw) {
-  if (typeof raw !== "string") return null;
-  const token = fold(raw);
-  if (token === DEFAULTS.color) return DEFAULTS.color;
-  return BACKGROUND_COLORS.find((preset) => [preset.id, fold(preset.pt), fold(preset.en)].includes(token))?.id ?? null;
+  return COLORS.includes(raw) ? raw : null;
 }
 
 /** Valida um parâmetro digitado ou salvo (número decimal com ponto, dentro da faixa); null fora disso. */
@@ -98,11 +89,6 @@ export function parseParam(name, raw) {
   const value = Number(text);
   const [min, max] = PARAMS[name];
   return value >= min && value <= max ? value : null;
-}
-
-/** Cor em hex do efeito do fundo para uma cor escolhida; null para a automática. */
-export function backgroundColorHex(color) {
-  return BACKGROUND_COLORS.find((preset) => preset.id === color)?.hex ?? null;
 }
 
 function update(changes, context = {}) {
@@ -143,8 +129,4 @@ function equal(current, next) {
 
 function expect(valid, what, value) {
   if (!valid) throw new Error(`${what} inválido: ${value}`);
-}
-
-function fold(text) {
-  return text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }

@@ -146,7 +146,7 @@
     font-weight: 500;
 }
 
-.site-settings fieldset {
+.settings-group {
     min-width: 0;
     margin: 16px;
     border: 0;
@@ -156,20 +156,19 @@
     margin-bottom: 10px;
 }
 
-.settings-pair,
+.settings-field {
+    display: grid;
+    gap: 4px;
+}
+
+.settings-field > .label {
+    margin-bottom: 6px;
+}
+
 .settings-range {
     display: grid;
     gap: 4px 12px;
     align-items: center;
-}
-
-.settings-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.settings-pair label {
-    display: grid;
-    gap: 4px;
 }
 
 .site-settings :is(select, input[type=number]) {

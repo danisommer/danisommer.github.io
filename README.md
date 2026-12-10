@@ -2,7 +2,7 @@
 
 Portfólio pessoal publicado em <https://danisommer.github.io>. HTML, CSS e JavaScript puros, sem build e sem dependências externas: as fontes (Schibsted Grotesk, IBM Plex Mono e, no currículo, Source Sans 3) ficam em `fonts/`, com as licenças OFL ao lado, e os ícones (do Font Awesome 6 free, CC BY 4.0) num sprite SVG em `images/icons.svg`.
 
-O visual segue um grid de 12 colunas: nas seções, as 3 primeiras colunas guardam os metadados (número da seção, datas, empresa, rótulos) e as 9 restantes, o conteúdo. O tema escuro é o padrão; o claro fica a um clique e a escolha é lembrada.
+O visual segue um grid de 12 colunas: nas seções, as 3 primeiras colunas guardam os metadados (número da seção, datas, empresa, rótulos) e as 9 restantes, o conteúdo. O tema escuro é o padrão; o claro fica a um clique e a escolha é lembrada. A cor do site (automática, âmbar, verde, azul, violeta ou rosa) vale para os destaques e para o fundo de pontos, se escolhe nas preferências ou no terminal (`color`) e também é lembrada.
 
 Todo o conteúdo — textos, experiências, habilidades, projetos e contatos — fica em arquivos JSON na pasta `data/`, com português e inglês lado a lado. O HTML é só o esqueleto; o JavaScript lê os JSON e monta a página. O currículo em PDF sai dos mesmos arquivos (ver [Currículo em PDF](#currículo-em-pdf)).
 
@@ -27,6 +27,7 @@ O site carrega os JSON com `fetch`, que não funciona abrindo o `index.html` dir
 | Título da aba, descrição e imagem do preview de link (LinkedIn, WhatsApp) | `<head>` do `index.html` |
 | Ícone da aba | `images/favicon.svg` (a marca "D/", com as letras em Schibsted Grotesk convertidas em contorno); `images/favicon.png` (48 px) e `images/apple-touch-icon.png` (180 px) são versões em PNG dela, para navegadores sem SVG e para a tela inicial do iPhone |
 | Cores dos temas claro e escuro (e do topo, que é sempre preto) | `css/tokens.css` |
+| Cores do site: o tom de cada opção nos dois temas (`[data-color]`: preenchimento, texto, marcas e a cor do efeito do fundo), a lista de opções e os nomes delas | `css/tokens.css`; `COLORS` em `js/core/appearance.js`; `appearance.colors` do `data/ui.json` |
 | Fundo animado de pontos (um por seção, que é uma camada; rodapé e bordas ficam sem pontos): espaçamento, tamanho e brilho dos pontos no topo e no resto da página, raio do cursor, tamanho, frequência e duração dos "toques", frequência, profundidade, ritmo e preferência pela borda das pulsações, que só apagam um pouco o ponto (`pulse` e `PULSE`), a altura de cada canvas além da janela (`OVERSCAN`), a folga desenhada além da parte visível de cada camada para a rolagem não alcançar a borda do desenho (`MARGIN`), a densidade máxima de pixels do desenho (`MAX_RATIO`), quantos degraus de brilho cada ponto tem (`SPRITE_STEPS`), as manchas grandes, que se comportam como uma lâmpada de lava: quantos grupos por área, chance de par, tamanhos, quanto e em que ritmo sobem e descem, quanto esticam, limiar da fusão, brilho, variação de brilho e entrada ao carregar (`PATCH`), a onda que sai do título de cada seção (`WAVE`) e o "calor" que o cursor deixa nos pontos (`HEAT`) | constantes no início de `js/core/dot-field.js` |
 | Visual de uma seção | `css/sections/<seção>.css` |
 | Estrutura ou comportamento de uma seção | `js/sections/<seção>.js` |
@@ -207,10 +208,10 @@ Sem domínio próprio verificado no Resend, o remetente é `onboarding@resend.de
 ## Estrutura do código
 
 ```
-index.html            esqueleto da página; aplica o tema salvo (ou o escuro) antes da primeira pintura
+index.html            esqueleto da página; aplica o tema e a cor salvos (ou os padrões) antes da primeira pintura
 cv.html               página do currículo (vira o PDF); css/cv.css e js/cv.js
 data/                 conteúdo (JSON) + schemas de validação
-css/tokens.css        cores, fontes e medidas (tema escuro padrão e tema claro)
+css/tokens.css        cores, fontes e medidas (tema escuro padrão, tema claro e as cores do site)
 css/fonts.css         @font-face das fontes locais de fonts/ (woff2 por faixa de caracteres)
 css/base.css          reset, grid de 12 colunas, tipografia, links, botão, cabeçalho de seção
 css/layout.css        header, menu mobile, rodapé
@@ -222,8 +223,8 @@ js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),
                       links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js),
                       player de vídeo (video-player.js), atividade do GitHub (github-activity.js),
-                      eventos desta visita (visit.js) e aparência (appearance.js: tema, cor, efeito e
-                      parâmetros do fundo, as regras de cada troca e o que fica salvo; terminal, menu e
+                      eventos desta visita (visit.js) e aparência (appearance.js: tema, cor do site, efeito
+                      e parâmetros do fundo, as regras de cada troca e o que fica salvo; terminal, menu e
                       cabeçalho só pedem mudanças a ele)
 js/sections/          um módulo por seção: setup() liga os eventos uma vez; render() monta o HTML
                       e roda de novo quando o idioma muda; reveal.js (animações de entrada), visit-log.js

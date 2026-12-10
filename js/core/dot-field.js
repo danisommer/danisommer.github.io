@@ -1,4 +1,4 @@
-import { appearance, backgroundColorHex, onAppearanceChange } from "./appearance.js";
+import { appearance, onAppearanceChange } from "./appearance.js";
 import { h } from "./dom.js";
 
 const SPACING = 22;
@@ -74,7 +74,7 @@ const RAIN = {
   glyphs: [..."ｦｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789"],
   font: 0.68,
   steps: 8,
-  alpha: [0.12, 1],
+  alpha: [0.1, 0.6],
   speed: [5, 14],
   gap: [18, 40],
   trail: [6, 16],
@@ -82,10 +82,12 @@ const RAIN = {
   flicker: [900, 2600],
 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
-const OVERLAY_SETTINGS = Object.freeze({ effect: "lava", color: "auto", speed: 1, size: 1, opacity: 1 });
+const OVERLAY_SETTINGS = Object.freeze({ effect: "lava", speed: 1, size: 1, opacity: 1 });
+const OPAQUE_HEX = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const canvasSupported = Boolean(document.createElement("canvas").getContext("2d"));
+const probe = document.createElement("canvas").getContext("2d");
+const canvasSupported = Boolean(probe);
 const noise = createNoise();
 
 /**
@@ -95,7 +97,8 @@ const noise = createNoise();
  * área), sobem e descem em ciclos próprios, esticam como uma gota (a cauda para trás) enquanto se movem e, como o
  * brilho vem da soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma
  * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos. Todos os pontos ficam na cor do
- * texto quando inativos; o efeito ganha a cor escolhida nas preferências.
+ * texto quando inativos e, acesos, vão até a cor do efeito (`--color-effect`: a do texto na cor automática, a de
+ * destaque nas outras).
  * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam, também
  * quando a grade está encolhida por um transform (as janelas afastam o fundo junto com o conteúdo); cliques e
  * movimentos dentro de um diálogo são ignorados. A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
@@ -108,9 +111,9 @@ const noise = createNoise();
  * ele volta (`contextrestored`), é redesenhada inteira. Sem cursor em movimento, rolagem, cliques ou ondas, anima a `AMBIENT_FPS`. Pausa com a aba oculta; com
  * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
- * No modo de chuva, os caracteres ocupam os centros da mesma grade e as manchas ficam desativadas. O efeito, a cor e
- * os parâmetros vêm da aparência (appearance.js) e são reaplicados a cada mudança dela. gridOrigin() alinha
- * elementos à grade.
+ * No modo de chuva, os caracteres ocupam os centros da mesma grade e as manchas ficam desativadas. O efeito e os
+ * parâmetros vêm da aparência (appearance.js) e são reaplicados a cada mudança dela; as cores vêm dos tokens de cada
+ * camada e são relidas quando o tema ou a cor do site mudam. gridOrigin() alinha elementos à grade.
  */
 export function initDotField() {
   if (!canvasSupported) {
@@ -129,7 +132,7 @@ export function initDotField() {
     accepts: (target) => !(target instanceof Element && target.closest("dialog")),
   });
   onAppearanceChange((state, changed) => {
-    if (["color", "effect", "params"].some((key) => changed.has(key))) field.configure(pageSettings(state));
+    if (changed.has("effect") || changed.has("params")) field.configure(pageSettings(state));
   });
 
   return {
@@ -149,8 +152,8 @@ export function initDotField() {
   };
 }
 
-function pageSettings({ effect, color, params }) {
-  return { effect, color: backgroundColorHex(color) ?? "auto", ...params };
+function pageSettings({ effect, params }) {
+  return { effect, ...params };
 }
 
 /**
@@ -243,9 +246,8 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
   const readColors = () => {
     for (const layer of field.layers) {
       const style = getComputedStyle(layer.element);
-      const custom = field.settings.color === "auto" ? "" : field.settings.color;
-      layer.glyphColor = custom || cssValue(style, "--color-matrix");
       layer.color = cssValue(style, "--color-text");
+      layer.effectColor = cssValue(style, "--color-effect");
     }
   };
 
@@ -302,7 +304,7 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
     restyle();
   };
 
-  new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-color"] });
 
   window.addEventListener("resize", resize);
   new ResizeObserver(resize).observe(field.main);
@@ -384,6 +386,7 @@ function createLayer(element, mode) {
     context: canvas.getContext("2d"),
     look: mode.look ?? LOOK[element.classList.contains("hero") ? "hero" : "page"],
     color: "",
+    effectColor: "",
     sprites: null,
     allocated: false,
     lost: false,
@@ -719,14 +722,14 @@ function paint(field) {
 }
 
 /**
- * Tira de sprites da camada: na primeira linha, o ponto em `SPRITE_STEPS` níveis; com a chuva ligada, as células
- * crescem até o espaçamento da grade e cada linha seguinte traz todos os caracteres num nível de `RAIN.steps`.
+ * Tira de sprites da camada: na primeira linha, o ponto em `SPRITE_STEPS` níveis, da cor do texto à do efeito; com a
+ * chuva ligada, as células crescem até o espaçamento da grade e cada linha seguinte traz todos os caracteres, na cor
+ * do efeito, num nível de `RAIN.steps`.
  */
 function spritesFor(field, layer) {
   const { effect, size: scale, opacity } = field.settings;
   const rain = effect === "rain" && opacity > 0;
-  const effectColor = field.settings.color;
-  const key = [layer.color, layer.glyphColor, effectColor, field.ratio, effect, scale, opacity].join("|");
+  const key = [layer.color, layer.effectColor, field.ratio, effect, scale, opacity].join("|");
   if (layer.sprites?.key === key) return layer.sprites;
 
   const { size, alpha } = layer.look;
@@ -736,13 +739,12 @@ function spritesFor(field, layer) {
   const columns = rain ? Math.max(SPRITE_STEPS, RAIN.glyphs.length) : SPRITE_STEPS;
   const canvas = h("canvas", { width: cell * columns, height: cell * (rain ? 1 + RAIN.steps : 1) });
   const context = canvas.getContext("2d");
+  const resting = opaqueRgb(layer.color);
+  const lit = opaqueRgb(layer.effectColor);
 
-  context.fillStyle = layer.color;
   for (let step = 0; step < SPRITE_STEPS; step += 1) {
     const level = opacity * step / (SPRITE_STEPS - 1);
-    if (!rain && effectColor !== "auto" && level > 0) {
-      context.fillStyle = level === 1 ? effectColor : `color-mix(in srgb, ${layer.color}, ${effectColor} ${level * 100}%)`;
-    }
+    context.fillStyle = mixRgb(resting, lit, level);
     const diameter = size[0] + (activeSize - size[0]) * level;
     context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
     fillDot(context, step * cell + cell / 2, cell / 2, diameter * field.ratio / 2);
@@ -768,7 +770,7 @@ function drawGlyphs(context, layer, cell, ratio, scale, opacity) {
       }
     }
   }
-  context.fillStyle = layer.glyphColor;
+  context.fillStyle = layer.effectColor;
   const [low, high] = RAIN.alpha;
   context.font = `${Math.round(SPACING * RAIN.font * ratio * scale)}px ${cssValue(getComputedStyle(layer.element), "--font-mono")}`;
   context.textAlign = "center";
@@ -789,6 +791,19 @@ function cssValue(style, name) {
   const value = style.getPropertyValue(name).trim();
   if (!value) throw new Error(`${name} não definido para o fundo de pontos.`);
   return value;
+}
+
+/** Canais [r, g, b] de uma cor CSS opaca; erro se a cor for inválida ou tiver transparência. */
+function opaqueRgb(color) {
+  if (!CSS.supports("color", color)) throw new Error(`Cor inválida para o fundo de pontos: ${color}`);
+  probe.fillStyle = color;
+  const channels = OPAQUE_HEX.exec(probe.fillStyle);
+  if (!channels) throw new Error(`O fundo de pontos só mistura cores opacas: ${color}`);
+  return channels.slice(1).map((channel) => Number.parseInt(channel, 16));
+}
+
+function mixRgb(from, to, amount) {
+  return `rgb(${from.map((channel, index) => Math.round(channel + (to[index] - channel) * amount)).join(", ")})`;
 }
 
 function ensurePatches(field, layer, now) {

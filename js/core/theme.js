@@ -4,36 +4,39 @@ const SPREAD = { duration: 750, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.9)" };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
- * Liga os botões [data-theme-toggle] e aplica cada troca de tema da aparência. O tema inicial já foi aplicado pelo
- * script do <head>: o escuro é o padrão do site; o claro vale quando o visitante o escolhe. Com View Transitions, o
- * novo tema se espalha em círculo a partir do botão usado (ou do botão de tema visível); sem elas, ou com movimento
- * reduzido, a troca é imediata.
+ * Liga os botões [data-theme-toggle] e reflete a aparência na raiz do documento: `data-theme` e `data-color`, que
+ * escolhem os tokens de css/tokens.css. O script do <head> já aplicou o que estava salvo antes da primeira pintura (o
+ * tema escuro e a cor automática são os padrões); daqui em diante a raiz segue appearance.js. Com View Transitions, um
+ * novo tema se espalha em círculo a partir do botão usado (ou do botão de tema visível), já com a aparência que estiver
+ * valendo quando a transição acontecer; sem elas, ou com movimento reduzido, a troca é imediata. Uma troca só de cor é
+ * aplicada na hora.
  */
 export function initTheme() {
   for (const button of document.querySelectorAll("[data-theme-toggle]")) {
     button.addEventListener("click", () => setTheme(appearance().theme === "dark" ? "light" : "dark", { origin: button }));
   }
   onAppearanceChange((state, changed, { origin }) => {
-    if (changed.has("theme")) applyTheme(state.theme, origin ?? visibleToggle());
+    if (changed.has("theme")) spread(applyRoot, origin ?? visibleToggle());
+    else if (changed.has("color")) document.documentElement.dataset.color = state.color;
   });
 
+  applyRoot();
+}
+
+function applyRoot() {
+  const { theme, color } = appearance();
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.dataset.color = color;
   syncToggles();
 }
 
-function applyTheme(next, origin) {
-  const apply = () => {
-    document.documentElement.dataset.theme = next;
-    syncToggles();
-  };
-
+function spread(apply, origin) {
   if (!document.startViewTransition || reducedMotion.matches) {
     apply();
     return;
   }
-  spread(apply, origin);
-}
 
-function spread(apply, origin) {
   const root = document.documentElement;
   const box = origin?.getBoundingClientRect();
   const x = box ? box.left + box.width / 2 : window.innerWidth / 2;

@@ -1,5 +1,6 @@
 import {
-  BACKGROUND_COLORS,
+  ALREADY,
+  COLORS,
   EFFECTS,
   LOCKED,
   PARAMS,
@@ -15,7 +16,7 @@ import {
   setTheme,
 } from "../core/appearance.js";
 import { h } from "../core/dom.js";
-import { getLanguage, label, LANGUAGES } from "../core/i18n.js";
+import { label, LANGUAGES } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
 import { funInstalled, markFunInstalled } from "../core/fun.js";
 import { record } from "../core/visit.js";
@@ -36,6 +37,7 @@ const HELP = [
   ["cat cv", "cat"],
   ["ls skills [--tag=<tech>]", "ls"],
   ["theme <dark|light>", "theme"],
+  ["color [name]", "color"],
   ["bg [help]", "background"],
   ["lang <pt|en>", "lang"],
   ["whoami", "whoami"],
@@ -45,7 +47,7 @@ const HELP = [
   ["sudo …", "sudo"],
   [`apt install ${FUN_PACKAGE.name}`, "apt"],
 ];
-const BACKGROUND_KEYS = ["mode", "color", ...Object.keys(PARAMS)];
+const BACKGROUND_KEYS = ["mode", ...Object.keys(PARAMS)];
 const BACKGROUND_EXAMPLES = { speed: [0.5, 1, 2], size: [0.75, 1, 1.2], opacity: [0.25, 0.5, 0.75] };
 const HELP_COLUMN = 26;
 const MAX_OPTIONS = 8;
@@ -98,7 +100,8 @@ const COMMANDS = {
   cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
   ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
   bg: background,
-  theme: ([value]) => (THEMES.includes(value) ? act(() => setTheme(value)) : fail("theme: expected dark or light")),
+  theme,
+  color,
   lang: ([value]) => (LANGUAGES.includes(value) ? act(() => palette.context.changeLanguage(value)) : fail("lang: expected pt or en")),
   whoami: () => print(label("palette.whoami", { name: palette.context.content.profile.name })),
   log: () => act(showVisitLog),
@@ -329,7 +332,7 @@ function refresh() {
   const matchesMatrix = query.length > 0 && ("matrix".startsWith(query) || query.startsWith("matrix "));
   palette.guide.textContent = isParameter ? backgroundGuide(key) : "";
   if (!funInstalled && matchesMatrix) palette.guide.textContent = label("settings.matrixHint");
-  const matches = query ? candidates(query).filter((item) => fold(item).startsWith(fold(query))).slice(0, MAX_OPTIONS) : [];
+  const matches = query ? candidates(query).filter((item) => item.toLowerCase().startsWith(query)).slice(0, MAX_OPTIONS) : [];
   const numeric = Object.hasOwn(PARAMS, key);
   const preferTyped = isParameter && (numeric || query.trimEnd() === "bg " + key);
   showOptions(matches, preferTyped ? -1 : 0);
@@ -364,20 +367,11 @@ function setActive(index) {
 }
 
 function backgroundCandidates(query) {
-  const [, key, partial] = query.split(/\s+/);
+  const [, key] = query.split(/\s+/);
   const base = ["bg", "bg help", ...BACKGROUND_KEYS.map((name) => "bg " + name), "bg reset"];
   if (!query.startsWith("bg ") || !BACKGROUND_KEYS.includes(key)) return base;
 
-  let values;
-  if (key === "mode") values = EFFECTS;
-  else if (key === "color") {
-    const lang = getLanguage();
-    values = ["auto", ...BACKGROUND_COLORS.map((color) => color[lang])];
-    if (partial) values.push(...BACKGROUND_COLORS.map((color) => color[lang === "pt" ? "en" : "pt"]));
-  } else {
-    const [min, max] = PARAMS[key];
-    values = [min, ...BACKGROUND_EXAMPLES[key], max];
-  }
+  const values = key === "mode" ? EFFECTS : [PARAMS[key][0], ...BACKGROUND_EXAMPLES[key], PARAMS[key][1]];
   return [...new Set(values)].map((value) => "bg " + key + " " + value);
 }
 
@@ -391,7 +385,9 @@ function candidates(query) {
     "cat cv",
     "ls skills",
     ...skillTags().map((tag) => `ls skills --tag=${tag}`),
-    ...THEMES.map((theme) => `theme ${theme}`),
+    ...THEMES.map((name) => `theme ${name}`),
+    "color",
+    ...COLORS.map((name) => `color ${name}`),
     ...LANGUAGES.map((language) => `lang ${language}`),
     "whoami",
     "log",
@@ -615,35 +611,22 @@ function backgroundGuide(key) {
     const usage = "bg mode <" + EFFECTS.join(" | ") + ">";
     return funInstalled ? usage : usage + " · " + label("settings.matrixHint");
   }
-  if (key === "color") {
-    const names = BACKGROUND_COLORS.map((color) => color[getLanguage()]);
-    return "bg color <" + ["auto", ...names].join(" | ") + ">";
-  }
   const [min, max] = PARAMS[key];
   return "bg " + key + " <" + min + "–" + max + "> · " + label("palette.bgUnits." + key);
 }
 
-const BACKGROUND_SETTERS = {
-  mode: (raw) => {
+function applyBackground(key, raw) {
+  if (key === "mode") {
     const effect = parseEffect(raw);
     return effect === null ? null : setEffect(effect);
-  },
-  color: (raw) => {
-    const color = parseColor(raw);
-    return color === null ? null : setColor(color);
-  },
-};
-
-function applyBackground(key, raw) {
-  if (Object.hasOwn(BACKGROUND_SETTERS, key)) return BACKGROUND_SETTERS[key](raw);
+  }
   const value = parseParam(key, raw);
   return value === null ? null : setParams({ [key]: value });
 }
 
 function backgroundStatus() {
-  const { effect, color, params } = appearance();
-  const name = BACKGROUND_COLORS.find((preset) => preset.id === color)?.[getLanguage()] ?? color;
-  const values = { mode: effect, color: name, ...params };
+  const { effect, params } = appearance();
+  const values = { mode: effect, ...params };
   return print(Object.entries(values).map(([key, value]) => key + " " + value).join(" · "));
 }
 
@@ -669,8 +652,22 @@ function matrix(args) {
   return act(() => setEffect(on ? "rain" : "lava"));
 }
 
-function fold(text) {
-  return text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+function theme([value]) {
+  if (!THEMES.includes(value)) return fail("theme: expected dark or light");
+  if (setTheme(value) === ALREADY) return print(label("appearance.already.theme", { name: label(`appearance.themes.${value}`) }));
+  return print();
+}
+
+function color(args) {
+  if (args.length === 0) return print(`color ${appearance().color}`, colorUsage());
+  const choice = args.length === 1 ? parseColor(args[0]) : null;
+  if (choice === null) return fail(colorUsage());
+  if (setColor(choice) === ALREADY) return print(label("appearance.already.color", { name: label(`appearance.colors.${choice}`) }));
+  return print();
+}
+
+function colorUsage() {
+  return "color <" + COLORS.join(" | ") + ">";
 }
 
 async function logout(out) {
