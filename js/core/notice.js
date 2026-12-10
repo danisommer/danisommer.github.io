@@ -14,12 +14,22 @@ export function notify(text) {
   }, VISIBLE_MS);
 }
 
-/** Avisa a entrada e a saída do modo Matrix, por qualquer caminho; o modo restaurado ao recarregar a página não gera aviso. */
+/**
+ * Avisa a entrada e a saída do modo Matrix, por qualquer caminho; quando a saída veio de uma troca de tema, cor ou efeito,
+ * o aviso diz qual foi. O modo restaurado ao recarregar a página não gera aviso.
+ */
 export function initNotices() {
   let active = appearance().matrix.active;
-  onAppearanceChange(({ matrix }) => {
-    if (matrix.active === active) return;
-    active = matrix.active;
-    notify(label(active ? "appearance.matrix.on" : "appearance.matrix.off"));
+  onAppearanceChange((state, changed, { matrixLeftBy }) => {
+    if (state.matrix.active === active) return;
+    active = state.matrix.active;
+    notify(matrixNotice(state, matrixLeftBy));
   });
+}
+
+function matrixNotice(state, cause) {
+  if (state.matrix.active) return label("appearance.matrix.on");
+  if (!cause) return label("appearance.matrix.off");
+  const name = label(`appearance.${cause}s.${state[cause]}`);
+  return label("appearance.matrix.offBy", { change: label(`appearance.changed.${cause}`, { name }) });
 }

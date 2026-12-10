@@ -45,9 +45,15 @@
       "color": { "pt": "A cor \"{name}\" já está selecionada.", "en": "The \"{name}\" color is already selected." },
       "effect": { "pt": "O efeito \"{name}\" já está selecionado.", "en": "The \"{name}\" effect is already selected." }
     },
+    "changed": {
+      "theme": { "pt": "Tema alterado para {name}.", "en": "Theme changed to {name}." },
+      "color": { "pt": "Cor alterada para {name}.", "en": "Color changed to {name}." },
+      "effect": { "pt": "Efeito alterado para {name}.", "en": "Effect changed to {name}." }
+    },
     "matrix": {
       "on": { "pt": "Modo Matrix ativado. Execute matrix off para voltar.", "en": "Matrix mode on. Run matrix off to go back." },
-      "off": { "pt": "Modo Matrix desativado.", "en": "Matrix mode off." },
+      "off": { "pt": "Aparência anterior restaurada. Modo Matrix desativado.", "en": "Previous look restored. Matrix mode off." },
+      "offBy": { "pt": "{change} Modo Matrix desativado.", "en": "{change} Matrix mode off." },
       "alreadyOn": { "pt": "O modo Matrix já está ativo.", "en": "Matrix mode is already on." },
       "alreadyOff": { "pt": "O modo Matrix não está ativo.", "en": "Matrix mode is not on." },
       "lockedFun": { "pt": "Acesso negado. Comece com apt install fun.", "en": "Access denied. Start with apt install fun." },

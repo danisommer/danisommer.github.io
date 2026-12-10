@@ -38,7 +38,10 @@ export function appearance() {
   return { ...state, params: { ...state.params }, matrix: { ...state.matrix } };
 }
 
-/** Chama `listener(estado, chaves alteradas, contexto)` a cada mudança; o contexto traz, por exemplo, a `origin` do tema. */
+/**
+ * Chama `listener(estado, chaves alteradas, contexto)` a cada mudança; o contexto traz, por exemplo, a `origin` do tema
+ * e, quando uma troca de tema, cor ou efeito tirou do modo Matrix, qual delas (`matrixLeftBy`).
+ */
 export function onAppearanceChange(listener) {
   listeners.add(listener);
 }
@@ -118,9 +121,9 @@ export function parseParam(name, raw) {
 function update(requested, context = {}) {
   const changed = new Set(Object.keys(requested).filter((key) => !equal(state[key], requested[key])));
   if (changed.size === 0) return ALREADY;
-  const leaving = state.matrix.active && !changed.has("matrix") && LOOK.some((key) => changed.has(key));
-  const changes = leaving ? { ...requested, matrix: OUTSIDE } : requested;
-  if (leaving) changed.add("matrix");
+  const cause = state.matrix.active && !changed.has("matrix") ? LOOK.find((key) => changed.has(key)) : undefined;
+  const changes = cause ? { ...requested, matrix: OUTSIDE } : requested;
+  if (cause) changed.add("matrix");
   const wasActive = state.matrix.active;
 
   for (const key of changed) state[key] = changes[key];
@@ -128,7 +131,8 @@ function update(requested, context = {}) {
   if (changed.has("theme")) record("theme.change", { value: state.theme });
   if (state.matrix.active !== wasActive) record(state.matrix.active ? "matrix.on" : "matrix.off");
   const snapshot = appearance();
-  listeners.forEach((listener) => listener(snapshot, changed, context));
+  const told = cause ? { ...context, matrixLeftBy: cause } : context;
+  listeners.forEach((listener) => listener(snapshot, changed, told));
   return CHANGED;
 }
 
