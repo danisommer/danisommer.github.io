@@ -122,11 +122,14 @@ function measure() {
     win.hold = last ? 0 : hold;
     win.section.style.setProperty("--window-dwell", `${last ? 0 : hold + gap}px`);
   });
-  for (const win of windows) {
-    const height = win.section.offsetHeight;
-    win.stick = Math.min(header.offsetHeight, window.innerHeight - (height - win.hold));
-    win.start = win.stick + height;
-    win.section.style.setProperty("--window-stick", `${win.stick}px`);
+  const top = header.offsetHeight;
+  const heights = windows.map(({ section }) => section.offsetHeight);
+  windows.forEach((win, index) => {
+    win.stick = Math.min(top, window.innerHeight - (heights[index] - win.hold));
+    win.start = win.stick + heights[index];
+  });
+  for (const { section, stick } of windows) {
+    section.style.setProperty("--window-stick", `${stick}px`);
   }
 }
 
