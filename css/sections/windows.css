@@ -1,17 +1,13 @@
-.has-windows {
-    --window-dwell: 35vh;
-}
-
 .has-windows main > section[id] {
     position: sticky;
     top: var(--window-stick, 0px);
     background-color: var(--color-bg);
 }
 
-.has-windows main > section[id]:not(:last-of-type)::after {
+.has-windows main > section[id]::after {
     content: "";
     display: block;
-    height: var(--window-dwell);
+    height: var(--window-dwell, 0px);
 }
 
 .has-windows main > section[id][data-window="behind"] {

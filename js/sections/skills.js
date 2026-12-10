@@ -5,13 +5,15 @@ import { record } from "../core/visit.js";
 import { highlightProjects } from "./projects.js";
 
 const QUERY_NAMES = 3;
+const INTERACTIVE = "a, button, input, textarea, select, label, summary, video, [tabindex], dialog";
 
 const state = { links: new Map(), hovered: null, pinned: null, logged: null };
 
 /**
  * Liga cada competência aos projetos cujas tags batem com o nome dela (nomes com "/" valem por partes, ex.:
  * "gRPC / Protocol Buffers"; nomes traduzidos usam o "en"). Passar o mouse, focar pelo teclado ou tocar numa
- * competência ligada destaca esses projetos; o clique/toque fixa o destaque até um novo clique.
+ * competência ligada destaca esses projetos; o clique/toque fixa o destaque até um novo clique nela ou um clique
+ * em qualquer área sem controle (fora de links, botões, campos e diálogos).
  */
 export function setup({ content }) {
   const list = document.querySelector("#skills .skills-list");
@@ -30,6 +32,9 @@ export function setup({ content }) {
   list.addEventListener("click", (event) => {
     const key = skillOf(event.target);
     if (key) setPinned(state.pinned === key ? null : key);
+  });
+  document.addEventListener("click", (event) => {
+    if (state.pinned && !isInteractive(event.target) && !window.getSelection()?.toString()) clearSkillFilter();
   });
 }
 
@@ -72,6 +77,10 @@ function skillLinks(categories, projects) {
     if (matched.length > 0) links.set(logName.toLowerCase(), { skill, logName, terms, projects: matched });
   }
   return links;
+}
+
+function isInteractive(node) {
+  return node instanceof Element && Boolean(node.closest(INTERACTIVE));
 }
 
 function skillOf(node) {
