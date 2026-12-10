@@ -395,21 +395,25 @@ body:has(.mobile-nav.is-open) .palette {
     visibility: hidden;
 }
 
-.palette-bar {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
+.palette-bar,
+.settings-bar {
     display: flex;
     flex: none;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     height: 30px;
-    padding: 0 28px;
     border-bottom: 1px solid var(--color-line);
     background-color: var(--color-raised);
     font-size: 12px;
     color: var(--color-text-2);
+}
+
+.palette-bar {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    padding: 0 28px;
 }
 
 .palette-grip {

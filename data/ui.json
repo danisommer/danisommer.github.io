@@ -16,6 +16,7 @@
     "rainLocked": { "pt": "Matrix Rain (bloqueado)", "en": "Matrix Rain (locked)" },
     "locked": { "pt": "bloqueado", "en": "locked" },
     "matrixHint": { "pt": "Matrix bloqueado. Execute apt install fun no terminal para liberá-lo.", "en": "Matrix is locked. Run apt install fun in the terminal to unlock it." },
+    "lockedHint": { "pt": "Dados corrompidos. A chave está no terminal.", "en": "Corrupted data. The key is in the terminal." },
     "color": { "pt": "Cor", "en": "Color" },
     "speed": { "pt": "Velocidade", "en": "Speed" },
     "size": { "pt": "Tamanho", "en": "Size" },

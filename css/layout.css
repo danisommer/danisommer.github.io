@@ -100,7 +100,8 @@
     color: var(--color-text);
 }
 
-.theme-toggle {
+.theme-toggle,
+.settings-toggle {
     display: grid;
     place-items: center;
     width: 30px;
@@ -110,110 +111,10 @@
     transition: border-color 0.2s ease, color 0.2s ease;
 }
 
-.theme-toggle:hover {
+.theme-toggle:hover,
+.settings-toggle:hover {
     border-color: var(--color-text-2);
     color: var(--color-text);
-}
-
-.site-settings {
-    position: fixed;
-    inset: auto;
-    width: min(320px, calc(100vw - 16px));
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--color-line-strong);
-    background-color: var(--color-bg);
-    color: var(--color-text);
-    font: 13px/1.4 var(--font-sans);
-}
-
-.settings-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 36px;
-    padding: 4px 16px;
-    border-bottom: 1px solid var(--color-line);
-    background-color: var(--color-raised);
-    color: var(--color-text-2);
-    font-family: var(--font-mono);
-}
-
-.settings-heading h2 {
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.settings-group {
-    min-width: 0;
-    margin: 16px;
-    border: 0;
-}
-
-.site-settings legend {
-    margin-bottom: 10px;
-}
-
-.settings-field {
-    display: grid;
-    gap: 4px;
-}
-
-.settings-field > .label {
-    margin-bottom: 6px;
-}
-
-.settings-range {
-    display: grid;
-    gap: 4px 12px;
-    align-items: center;
-}
-
-.site-settings :is(select, input[type=number]) {
-    width: 100%;
-    min-width: 0;
-    height: 30px;
-    padding: 0 5px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 0;
-    background-color: var(--color-raised);
-    color: var(--color-text);
-}
-
-#settings-matrix-hint {
-    margin-top: 8px;
-    color: var(--color-text-2);
-    font-size: 12px;
-}
-
-.settings-range input[type=number] {
-    font: 12px var(--font-mono);
-}
-
-.settings-range {
-    grid-template-columns: minmax(0, 1fr) 76px;
-    margin-top: 12px;
-}
-
-.settings-range input {
-    min-width: 0;
-    width: 100%;
-    accent-color: var(--color-accent-mark);
-}
-
-.settings-bounds {
-    color: var(--color-text-3);
-    text-align: right;
-    font: 11px var(--font-mono);
-}
-
-.settings-actions {
-    padding: 10px 16px;
-    border-top: 1px solid var(--color-line);
-    background-color: var(--color-raised);
-    color: var(--color-text-2);
 }
 
 .mobile-controls .language-toggle {
@@ -378,7 +279,8 @@
 @media (max-width: 992px) {
     .nav-links,
     .header-tools .language-toggle,
-    .header-tools .theme-toggle {
+    .header-tools .theme-toggle,
+    .header-tools .settings-toggle {
         display: none;
     }
 

@@ -218,11 +218,12 @@ css/layout.css        header, menu mobile, rodapé
 css/sections/         um arquivo por seção
 css/terminal.css      camada "terminal": comandos, animações de entrada, métricas, registro, linha de comando
 css/decode.css        efeito de decodificar o texto (troca de idioma), usado pelo site e pelo currículo
+css/appearance.css    painel de preferências e listas de escolha (dropdown.js)
 css/player.css        player dos vídeos de demo (barra própria no lugar dos controles nativos)
 js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),
                       links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js),
-                      player de vídeo (video-player.js), atividade do GitHub (github-activity.js),
+                      player de vídeo (video-player.js), lista de escolha (dropdown.js), atividade do GitHub (github-activity.js),
                       eventos desta visita (visit.js) e aparência (appearance.js: tema, cor do site, efeito
                       e parâmetros do fundo, as regras de cada troca e o que fica salvo; terminal, menu e
                       cabeçalho só pedem mudanças a ele)

@@ -4,15 +4,19 @@ const TICK_MS = 40;
 const DURATION = { base: 250, perChar: 1.5, min: 320, max: 700 };
 const STAGGER_MS = 180;
 const SKIP =
-  "script, style, noscript, textarea, select, .decode-layer, .section-command, .visit-log-lines, .visit-log-latest, .palette-output > :not(.palette-welcome)";
+  "script, style, noscript, textarea, select, .decode-layer, .is-corrupted, .section-command, .visit-log-lines, .visit-log-latest, .palette-output > :not(.palette-welcome)";
 const GLYPHS = {
   upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   lower: "abcdefghijklmnopqrstuvwxyz",
   digit: "0123456789",
+  noise: "#%&*+=/\\<>?!",
 };
+const CORRUPT = { tick: 80, calm: 0.12, noise: 0.25, burst: [180, 520], every: [1400, 3600] };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const active = new Set();
+const corrupted = new Set();
+let corruptTimer = null;
 
 /** Textos visíveis na janela agora; passe o resultado para `decodeChanged` depois de trocar o conteúdo. */
 export function visibleTexts() {
@@ -58,6 +62,65 @@ export function decodeNodes(nodes, { duration, stagger = false } = {}) {
 
   active.add(finish);
   tick();
+}
+
+/**
+ * Texto corrompido em `element`, que vira aria-hidden: uma versão embaralhada de `text()` que fica parada e, em rajadas
+ * de tempos em tempos, se agita e deixa escapar partes do texto real, como um dado corrompido. `text` é lido a cada
+ * rajada, então a troca de idioma vale sozinha; o texto estável para leitores de tela vem por outro meio (ex.:
+ * aria-label de quem contém o elemento). Só anima enquanto o elemento está na tela; com movimento reduzido, fica parado
+ * numa versão embaralhada. Devolve a função que desfaz o efeito.
+ */
+export function corrupt(element, text) {
+  const job = { element, text, source: text(), bursting: false, burstUntil: 0, nextBurst: performance.now() + between(CORRUPT.every) };
+  element.setAttribute("aria-hidden", "true");
+  element.classList.add("is-corrupted");
+  element.textContent = garble(job.source, CORRUPT.calm);
+  corrupted.add(job);
+  corruptTimer ??= setInterval(stepCorruption, CORRUPT.tick);
+  return () => {
+    corrupted.delete(job);
+    element.classList.remove("is-corrupted");
+    element.removeAttribute("aria-hidden");
+  };
+}
+
+function stepCorruption() {
+  const now = performance.now();
+  for (const job of corrupted) {
+    if (!job.element.isConnected) corrupted.delete(job);
+    else if (job.element.getClientRects().length > 0) flicker(job, now, reducedMotion.matches);
+  }
+  if (corrupted.size > 0) return;
+  clearInterval(corruptTimer);
+  corruptTimer = null;
+}
+
+function flicker(job, now, still) {
+  const source = job.text();
+  if (!still && now >= job.nextBurst) {
+    job.burstUntil = now + between(CORRUPT.burst);
+    job.nextBurst = job.burstUntil + between(CORRUPT.every);
+  }
+  const bursting = !still && now < job.burstUntil;
+  if (bursting || job.bursting || source !== job.source) {
+    job.element.textContent = garble(source, bursting ? Math.random() * 0.8 : CORRUPT.calm);
+  }
+  job.bursting = bursting;
+  job.source = source;
+}
+
+function garble(text, reveal) {
+  return [...text].map((char) => (Math.random() < reveal ? char : noisy(char))).join("");
+}
+
+function noisy(char) {
+  if (!glyphsFor(char)) return char;
+  return Math.random() < CORRUPT.noise ? GLYPHS.noise[Math.floor(Math.random() * GLYPHS.noise.length)] : scramble(char);
+}
+
+function between([min, max]) {
+  return min + Math.random() * (max - min);
 }
 
 function visibleTextNodes() {

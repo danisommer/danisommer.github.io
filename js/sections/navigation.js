@@ -62,7 +62,7 @@ function setupMobileMenu() {
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && drawer.classList.contains("is-open") && !document.querySelector(":popover-open")) close();
+    if (event.key === "Escape" && drawer.classList.contains("is-open") && !event.defaultPrevented) close();
   });
 
   desktopLayout.addEventListener("change", (event) => {
