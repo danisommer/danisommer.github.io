@@ -167,7 +167,6 @@
   },
   "palette": {
     "hint": { "pt": "Abrir terminal", "en": "Open terminal" },
-    "customizeBackground": { "pt": "Personalizar o fundo pelo terminal", "en": "Customize the background in the terminal" },
     "input": { "pt": "Comando", "en": "Command" },
     "move": { "pt": "Arraste o título ou use as setas para mover. Arraste uma borda ou um canto ou use Shift + setas para redimensionar.", "en": "Drag the title or use the arrow keys to move. Drag an edge or corner or use Shift + arrow keys to resize." },
     "placeholder": { "pt": "digite help e Enter", "en": "type help and press Enter" },

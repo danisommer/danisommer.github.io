@@ -5,13 +5,13 @@ export function createVim(dialog, shell, prompt) {
   const text = (key) => label("palette.fun.vim." + key);
   const buffer = h("textarea", { class: "vim-buffer", "data-i18n-aria-label": "palette.fun.vim.note", spellcheck: false });
   const status = h("p", { role: "status" });
-  const button = (key) => h("button", { type: "button", class: "palette-close" }, key);
+  const button = (key) => h("button", { type: "button", class: "vim-key" }, key);
   const insert = button("i");
   const colon = button(":");
   const escape = button("Esc");
-  const command = h("input", { class: "palette-input", type: "text", "data-i18n-aria-label": "palette.input", autocomplete: "off", autocapitalize: "off", spellcheck: false });
+  const command = h("input", { class: "vim-input", type: "text", "data-i18n-aria-label": "palette.input", autocomplete: "off", autocapitalize: "off", spellcheck: false });
   const commandLine = h("form", { class: "vim-command" }, h("span", { "aria-hidden": "true" }, ":"), command,
-    h("button", { type: "submit", class: "palette-close" }, "Enter"));
+    h("button", { type: "submit", class: "vim-key" }, "Enter"));
   const panel = h("div", { class: "vim-panel", hidden: true }, buffer, commandLine,
     h("div", { class: "vim-bar" }, status, insert, colon, escape));
   dialog.append(panel);
@@ -28,6 +28,10 @@ export function createVim(dialog, shell, prompt) {
     command.value = "";
     const modeLabel = (key) => h("span", { "data-i18n": "palette.fun.vim." + key }, text(key));
     status.replaceChildren(...(message ? [modeLabel(message), " "] : []), modeLabel(mode));
+    focus();
+  }
+
+  function focus() {
     (mode === "command" ? command : buffer).focus();
   }
 
@@ -79,11 +83,6 @@ export function createVim(dialog, shell, prompt) {
       setMode(event.key === "i" ? "insert" : "command");
     }
   });
-  dialog.addEventListener("cancel", (event) => {
-    if (panel.hidden) return;
-    event.preventDefault();
-    setMode("normal");
-  });
   dialog.addEventListener("close", leave);
 
   function open() {
@@ -92,5 +91,5 @@ export function createVim(dialog, shell, prompt) {
     setMode("normal");
   }
 
-  return { open, leave };
+  return { open, leave, focus };
 }

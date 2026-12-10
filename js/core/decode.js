@@ -23,7 +23,7 @@ export function visibleTexts() {
 export function decodeChanged(previous) {
   active.forEach((finish) => finish());
   decodeNodes(
-    visibleTextNodes().filter((node) => !previous.has(node.data.trim()) || node.parentElement.closest("[data-decode-on-language]")),
+    visibleTextNodes().filter((node) => !previous.has(node.data.trim())),
     { stagger: true }
   );
 }

@@ -247,7 +247,7 @@ function createField({ mode, settings = BACKGROUND_DEFAULTS, container, header, 
       const style = getComputedStyle(layer.element);
       const custom = settings.color === "auto" ? "" : settings.color;
       layer.glyphColor = custom || cssValue(style, "--color-matrix");
-      layer.color = style.getPropertyValue("--dot-color").trim() || cssValue(style, "--color-text");
+      layer.color = cssValue(style, "--color-text");
     }
   };
 

@@ -150,11 +150,17 @@ export function setup(context) {
     palette.guide,
     palette.options
   );
-  palette.bar = h("div", { class: "palette-bar", tabindex: "0" }, h("span", { id: "palette-title" }, TITLE), palette.close);
+  palette.bar = h(
+    "div",
+    { class: "palette-bar", tabindex: "0", role: "group", "aria-labelledby": "palette-title", "aria-describedby": "palette-move" },
+    h("span", { id: "palette-title" }, TITLE),
+    palette.close
+  );
   palette.dialog = h(
     "dialog",
-    { class: "palette", "data-dots": true, "data-decode-on-language": true, "aria-labelledby": "palette-title" },
+    { class: "palette", "data-dots": true, "aria-labelledby": "palette-title" },
     palette.bar,
+    h("p", { id: "palette-move", "data-i18n": "palette.move", hidden: true }),
     palette.screen
   );
   document.body.append(palette.dialog);
@@ -220,8 +226,8 @@ function isEditable(target) {
 
 function open() {
   if (palette.dialog.open) {
-    const editor = palette.dialog.querySelector(".vim-command:not([hidden]) input") ?? palette.dialog.querySelector(".vim-buffer");
-    (palette.screen.hidden ? editor : palette.input).focus();
+    if (palette.screen.hidden) palette.editor.focus();
+    else palette.input.focus();
     return;
   }
   palette.input.value = "";
@@ -235,12 +241,6 @@ function open() {
   palette.fit();
   palette.input.focus();
   scrollToEnd();
-}
-
-export function openBackgroundHelp() {
-  open();
-  if (palette.screen.hidden) palette.editor.leave();
-  run("bg help");
 }
 
 function onInputKey(event) {

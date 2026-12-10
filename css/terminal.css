@@ -465,7 +465,8 @@ body:has(.mobile-nav.is-open) .palette {
     cursor: grabbing;
 }
 
-.palette-close {
+.palette-close,
+.vim-key {
     padding: 2px 8px;
     border: 1px solid var(--color-line-strong);
     font-size: 11px;
@@ -473,7 +474,8 @@ body:has(.mobile-nav.is-open) .palette {
     color: var(--color-text-2);
 }
 
-.palette-close:hover {
+.palette-close:hover,
+.vim-key:hover {
     color: var(--color-text);
 }
 
@@ -502,7 +504,8 @@ body:has(.mobile-nav.is-open) .palette {
     color: var(--color-accent-text);
 }
 
-.palette-input {
+.palette-input,
+.vim-input {
     flex: 1;
     min-width: 0;
     border: none;
@@ -602,11 +605,6 @@ body:has(.mobile-nav.is-open) .palette {
     gap: 10px;
     min-height: 0;
     padding: 12px 16px;
-}
-
-.vim-panel[hidden],
-.vim-command[hidden] {
-    display: none;
 }
 
 .vim-buffer {
