@@ -35,19 +35,20 @@ const PATCH = {
   areaPer: 900000,
   pair: 0.6,
   pairGap: [0, 50],
-  pairSpread: [120, 200],
+  pairSpread: [180, 280],
   radius: { large: [280, 380], small: [170, 250] },
   candidates: 12,
-  rise: { reach: [180, 300], period: [80000, 130000] },
-  sway: { reach: 24, period: 23000 },
-  stretch: 0.22,
+  inset: 0.15,
+  rise: { reach: [260, 420], period: [38000, 60000] },
+  sway: { reach: 40, period: 26000 },
+  stretch: { front: 0.12, tail: 0.5, narrow: 0.15 },
   threshold: [0.16, 0.62],
   warp: { scale: 240, amount: 0.06, period: 30000 },
   shade: 0.15,
   gain: 0.6,
   glow: { depth: 0.12, period: 18000 },
   fadeIn: 3000,
-  refresh: 60,
+  refresh: 30,
 };
 const PULSE = { apex: 0.85, beats: 2, edge: 2, life: [4200, 5800] };
 const WAVE = { speed: 0.95, width: 36, gain: 0.85, life: 1100 };
@@ -60,9 +61,9 @@ const noise = createNoise();
  * Fundo de pontos por camada: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com os próprios
  * toques que surgem e somem, manchas grandes, pulsações, ondas e rastro de calor; o que não é camada fica sem pontos.
  * As manchas se comportam como uma lâmpada de lava: são permanentes (um grupo de uma ou duas por `PATCH.areaPer` de
- * área), sobem e descem devagar em ciclos próprios, esticam na vertical enquanto se movem e, como o brilho vem da
- * soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma mesma coluna se
- * movem em sentidos opostos, então se cruzam de tempos em tempos.
+ * área), sobem e descem em ciclos próprios, esticam como uma gota (a cauda para trás) enquanto se movem e, como o
+ * brilho vem da soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma
+ * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos.
  * O cursor aceso e os toques do clique são compartilhados: valem em coordenadas da tela e acendem todas as camadas
  * por onde passam. Cada camada só mantém canvas alocado enquanto alguma parte dela está visível, e só desenha a
  * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona. Cada ponto é
@@ -570,7 +571,7 @@ function patchAnchor(field, layer) {
   let bestDistance = -1;
 
   for (let attempt = 0; attempt < PATCH.candidates; attempt += 1) {
-    const candidate = { x: Math.random() * field.width, y: Math.random() * layer.height };
+    const candidate = { x: field.width * (PATCH.inset + Math.random() * (1 - 2 * PATCH.inset)), y: Math.random() * layer.height };
     const distance = Math.min(...layer.patches.map((patch) => Math.hypot(patch.x - candidate.x, patch.y - candidate.y)));
     if (distance > bestDistance) {
       best = candidate;
@@ -599,13 +600,15 @@ function patchesAt(layer, now) {
 
   return layer.patches.map((patch) => {
     const angle = (now / patch.period) * Math.PI * 2 + patch.phase;
-    const speed = Math.abs(Math.cos(angle));
-    const height = patch.radius * (1 + stretch * speed);
+    const velocity = Math.cos(angle);
+    const speed = Math.abs(velocity);
     return {
       x: patch.x + sway.reach * Math.sin((now / sway.period) * Math.PI * 2 + patch.sway),
       y: patch.y + patch.rise * Math.sin(angle),
-      width: patch.radius * (1 - (stretch / 2) * speed),
-      height,
+      heading: Math.sign(velocity),
+      width: patch.radius * (1 - stretch.narrow * speed),
+      front: patch.radius * (1 + stretch.front * speed),
+      tail: patch.radius * (1 + stretch.tail * speed),
       weight:
         smoothstep(0, PATCH.fadeIn, now - patch.born) *
         (1 - glow.depth * (0.5 + 0.5 * Math.sin((now / glow.period) * Math.PI * 2 + patch.glow))),
@@ -626,7 +629,7 @@ function refreshPatchRow(field, layer, light, patches, row, now) {
 
   const y = row * SPACING + SPACING / 2;
   const offset = row * field.columns;
-  const near = patches.filter((patch) => Math.abs(patch.y - y) < patch.height);
+  const near = patches.filter((patch) => Math.abs(patch.y - y) < patch.tail);
   light.values.fill(0, offset, offset + field.columns);
   light.stamps[row] = now;
   if (near.length === 0) return;
@@ -641,7 +644,8 @@ function refreshPatchRow(field, layer, light, patches, row, now) {
 
     for (const patch of near) {
       const dx = (x - patch.x) / patch.width;
-      const dy = (y - patch.y) / patch.height;
+      const offset = y - patch.y;
+      const dy = offset / (offset * patch.heading < 0 ? patch.tail : patch.front);
       const inner = 1 - (dx * dx + dy * dy);
       if (inner > 0) sum += inner * inner * patch.weight;
     }
