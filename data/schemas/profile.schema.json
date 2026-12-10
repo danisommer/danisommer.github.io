@@ -35,12 +35,6 @@
       "minItems": 1,
       "items": { "$ref": "common.schema.json#/definitions/text" }
     },
-    "metrics": {
-      "type": "array",
-      "description": "Painel \"Em números\" do topo, abaixo dos botões: um número por item, na ordem (contam do zero quando aparecem). Opcional.",
-      "minItems": 1,
-      "items": { "$ref": "#/definitions/metric" }
-    },
     "portrait": {
       "type": "object",
       "description": "Retrato do topo, ao lado do nome (abaixo dele no celular), recortado em 4:5. Opcional: sem ele, o topo mostra só o texto.",
@@ -95,32 +89,6 @@
     }
   },
   "definitions": {
-    "metric": {
-      "type": "object",
-      "required": ["value", "label"],
-      "additionalProperties": false,
-      "properties": {
-        "value": {
-          "type": "string",
-          "pattern": "^~?[0-9]+$",
-          "description": "Número inteiro, com \"~\" na frente quando for aproximado, ex.: \"~900\" ou \"18\"."
-        },
-        "label": {
-          "description": "O que o número conta, ex.: \"commits em produção\".",
-          "$ref": "common.schema.json#/definitions/text"
-        }
-      },
-      "defaultSnippets": [
-        {
-          "label": "Nova métrica",
-          "description": "Número de destaque com a descrição em pt e en",
-          "body": {
-            "value": "${1:~100}",
-            "label": { "pt": "${2:descrição}", "en": "${3:description}" }
-          }
-        }
-      ]
-    },
     "contact": {
       "type": "object",
       "required": ["label", "url", "text"],

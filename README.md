@@ -17,7 +17,7 @@ O site carrega os JSON com `fetch`, que não funciona abrindo o `index.html` dir
 
 | Quero mudar… | Arquivo |
 |---|---|
-| Nome, linha de cima, texto, lista "Experiência com" e retrato do topo, painel "Em números" (`metrics`), "Sobre", contatos, frase do rodapé | `data/profile.json` |
+| Nome, linha de cima, texto, lista "Experiência com" e retrato do topo, "Sobre", contatos, frase do rodapé | `data/profile.json` |
 | Experiência, empresa júnior, formação, voluntariado, cursos | `data/experience.json` |
 | Competências (uma linha por categoria) e nomes dos níveis | `data/skills.json` |
 | Projetos (destaque, índice e modal) | `data/projects.json` |

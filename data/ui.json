@@ -14,8 +14,7 @@
     "now": { "pt": "Agora", "en": "Now" },
     "before": { "pt": "Antes", "en": "Previously" },
     "education": { "pt": "Formação", "en": "Education" },
-    "base": { "pt": "Base", "en": "Based in" },
-    "metrics": { "pt": "Em números", "en": "In numbers" }
+    "base": { "pt": "Base", "en": "Based in" }
   },
   "about": {
     "title": { "pt": "Sobre", "en": "About" },

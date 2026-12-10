@@ -21,7 +21,6 @@ const CASCADE = { gap: 45, last: 12 };
 const HEAD_MS = 640;
 const TITLE_DECODE_MS = 400;
 const INTRO_MS = 1200;
-const COUNT_MS = 900;
 const ENTRY_MARGIN = "0px 0px -12% 0px";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -67,7 +66,6 @@ export function setup({ dotField: field }) {
     section.dataset.reveal = "pending";
     observer.observe(section);
   }
-  watchMetrics(document.querySelector(".hero-metrics"));
 }
 
 export function render() {
@@ -207,20 +205,4 @@ function maskLines(element) {
     }
     mask.style.setProperty("--line", line);
   }
-}
-
-function watchMetrics(metrics) {
-  if (!metrics || !("registerProperty" in CSS)) return;
-  document.documentElement.classList.add("can-count");
-
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      metrics.classList.add("is-counting");
-      setTimeout(() => metrics.classList.replace("is-counting", "is-counted"), COUNT_MS);
-    },
-    { threshold: 0.6 }
-  );
-  observer.observe(metrics);
 }

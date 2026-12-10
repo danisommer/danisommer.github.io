@@ -20,12 +20,6 @@
     { "pt": "Reporte regulatório ao Bacen", "en": "Central Bank regulatory reporting" },
     { "pt": "Integração de sistemas", "en": "Systems integration" }
   ],
-  "metrics": [
-    { "value": "2", "label": { "pt": "anos de experiência profissional", "en": "years of professional experience" } },
-    { "value": "~900", "label": { "pt": "commits em produção na Trio", "en": "production commits at Trio" } },
-    { "value": "8", "label": { "pt": "serviços usando a busca que criei", "en": "services using the search I built" } },
-    { "value": "15", "label": { "pt": "projetos neste portfólio", "en": "projects in this portfolio" } }
-  ],
   "portrait": {
     "src": "images/retrato.jpg",
     "alt": {
