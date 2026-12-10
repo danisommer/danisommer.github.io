@@ -236,7 +236,7 @@
     </dialog>
 
     <dialog class="modal cv-viewer" id="cv-viewer" aria-labelledby="cv-viewer-title">
-        <div class="cv-viewer-panel" data-dots>
+        <div class="cv-viewer-panel">
             <div class="cv-viewer-bar">
                 <p class="cv-viewer-title" id="cv-viewer-title" data-i18n="cv.viewer.title"></p>
                 <div class="language-toggle" role="group" data-i18n-aria-label="cv.viewer.language">
@@ -247,7 +247,9 @@
                 <a class="btn cv-viewer-download" href="cv/pt.pdf" data-i18n="cv.viewer.download"></a>
                 <button type="button" class="cv-viewer-close" data-i18n="nav.close" data-i18n-aria-label="cv.viewer.close"></button>
             </div>
-            <iframe class="cv-viewer-frame"></iframe>
+            <div class="cv-viewer-page" data-dots>
+                <iframe class="cv-viewer-frame"></iframe>
+            </div>
         </div>
     </dialog>
 </body>

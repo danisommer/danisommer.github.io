@@ -5,8 +5,8 @@ let viewer = null;
 
 /**
  * Abre o currículo numa janela dentro do site (o #cv-viewer do index.html), mostrando a página cv.html de onde o
- * PDF é impresso, com o fundo em volta da folha no tema atual do site. A janela troca o idioma do currículo sem
- * mudar o do site e tem o botão de baixar o PDF.
+ * PDF é impresso, com o fundo em volta da folha transparente para deixar ver o fundo de pontos da janela. A janela
+ * troca o idioma do currículo sem mudar o do site e tem o botão de baixar o PDF.
  */
 export function openCvViewer(profile, language = getLanguage()) {
   viewer ??= setupViewer(document.getElementById("cv-viewer"));

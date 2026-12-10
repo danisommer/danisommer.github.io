@@ -22,6 +22,10 @@ html {
     background-color: var(--color-bg);
 }
 
+html[data-embedded] {
+    background-color: transparent;
+}
+
 body {
     color: var(--cv-text);
     font-family: "Source Sans 3", "Segoe UI", Arial, sans-serif;
