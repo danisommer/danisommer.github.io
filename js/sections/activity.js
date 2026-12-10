@@ -7,7 +7,7 @@ import { externalLink } from "../core/links.js";
 const CELL = DOT_SPACING;
 const ROWS = 7;
 const FRAME = 1;
-const SIDE = [2, 4, 6, 8, 10];
+const SIDE = [4, 6, 8, 10, 12];
 const DAY_FORMAT = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
 const TIP_GAP = 6;
 
