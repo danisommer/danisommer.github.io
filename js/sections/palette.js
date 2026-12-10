@@ -24,9 +24,10 @@ const HELP = [
   ["sudo …", "sudo"],
 ];
 const MAX_OPTIONS = 8;
-const OUTPUT_LINES = 14;
+const HISTORY_LINES = 200;
+const TITLE = "[portfolio] 6:shell";
 
-const palette = { dialog: null, input: null, options: null, output: null, matches: [], active: -1, context: null };
+const palette = { dialog: null, screen: null, input: null, options: null, output: null, close: null, matches: [], active: -1, context: null };
 
 const print = (...lines) => ({ lines });
 const fail = (line) => ({ lines: [line], error: true });
@@ -45,8 +46,9 @@ const COMMANDS = {
 };
 
 /**
- * Linha de comando aberta por "/" ou Ctrl/Cmd+K (e pela dica no cabeçalho): autocompletar com setas, Tab, Enter e
- * Esc. Comandos em `COMMANDS`; "help" lista todos. O menu normal continua igual.
+ * Linha de comando aberta por "/" ou Ctrl/Cmd+K (e pela dica no cabeçalho), numa janela de terminal: barra de
+ * título, tela rolável com o histórico da visita (comandos e saídas) e o prompt no fim, com as sugestões logo abaixo.
+ * Autocompletar com setas, Tab, Enter e Esc. Comandos em `COMMANDS`; "help" lista todos. O menu normal continua igual.
  */
 export function setup(context) {
   palette.context = context;
@@ -63,18 +65,26 @@ export function setup(context) {
   });
   palette.options = h("ul", { class: "palette-options", id: "palette-options", role: "listbox" });
   palette.output = h("div", { class: "palette-output", role: "log" });
+  palette.close = h("button", { type: "button", class: "palette-close" }, "esc");
+  palette.screen = h(
+    "div",
+    { class: "palette-screen" },
+    palette.output,
+    h("div", { class: "palette-line" }, h("span", { class: "palette-prompt", "aria-hidden": "true" }, "$"), palette.input),
+    palette.options
+  );
   palette.dialog = h(
     "dialog",
-    { class: "palette" },
-    h(
-      "div",
-      { class: "palette-box" },
-      h("div", { class: "palette-line" }, h("span", { class: "palette-prompt", "aria-hidden": "true" }, "$"), palette.input),
-      palette.options,
-      palette.output
-    )
+    { class: "palette", "data-dots": true },
+    h("div", { class: "palette-bar" }, h("span", { "aria-hidden": "true" }, TITLE), palette.close),
+    palette.screen
   );
   document.body.append(palette.dialog);
+
+  palette.close.addEventListener("click", () => palette.dialog.close());
+  palette.screen.addEventListener("click", (event) => {
+    if (event.target === palette.screen && !window.getSelection()?.toString()) palette.input.focus();
+  });
 
   palette.input.addEventListener("input", refresh);
   palette.input.addEventListener("keydown", onInputKey);
@@ -92,6 +102,7 @@ export function setup(context) {
 export function render() {
   palette.input.setAttribute("aria-label", label("palette.input"));
   palette.input.placeholder = label("palette.placeholder");
+  palette.close.setAttribute("aria-label", label("nav.close"));
 }
 
 function onGlobalKey(event) {
@@ -117,8 +128,10 @@ function isEditable(target) {
 function open() {
   palette.input.value = "";
   refresh();
+  if (!palette.output.hasChildNodes()) write(label("palette.welcome"), false, "palette-welcome");
   palette.dialog.showModal();
   palette.input.focus();
+  scrollToEnd();
 }
 
 function onInputKey(event) {
@@ -154,6 +167,7 @@ function refresh() {
   );
   palette.input.setAttribute("aria-expanded", String(palette.matches.length > 0));
   setActive(palette.matches.length > 0 ? 0 : -1);
+  scrollToEnd();
 }
 
 function setActive(index) {
@@ -200,8 +214,12 @@ function run(text) {
 
 function write(text, error, className = "") {
   palette.output.append(h("p", { class: [className, error && "is-error"].filter(Boolean).join(" ") || null }, text));
-  while (palette.output.children.length > OUTPUT_LINES) palette.output.firstElementChild.remove();
-  palette.output.scrollTop = palette.output.scrollHeight;
+  while (palette.output.children.length > HISTORY_LINES) palette.output.firstElementChild.remove();
+  scrollToEnd();
+}
+
+function scrollToEnd() {
+  palette.screen.scrollTop = palette.screen.scrollHeight;
 }
 
 function openSection(target = "") {

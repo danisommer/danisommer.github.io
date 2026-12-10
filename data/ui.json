@@ -153,6 +153,10 @@
     "hint": { "pt": "pressione / para rodar um comando", "en": "press / to run a command" },
     "input": { "pt": "Comando", "en": "Command" },
     "placeholder": { "pt": "digite help e Enter", "en": "type help and press Enter" },
+    "welcome": {
+      "pt": "Shell do portfólio. Digite help para ver os comandos; Tab completa, Esc fecha.",
+      "en": "Portfolio shell. Type help to list the commands; Tab completes, Esc closes."
+    },
     "whoami": {
       "pt": "{name} · backend e dados. Construo os sistemas por onde os dados passam e garanto que eles batem.",
       "en": "{name} · backend and data. I build the systems data flows through and make sure the numbers add up."

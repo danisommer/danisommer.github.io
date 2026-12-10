@@ -276,12 +276,21 @@
 
 .modal-content {
     position: relative;
+    display: flex;
+    flex-direction: column;
     width: min(860px, calc(100% - 2 * var(--margin)));
     max-height: 86vh;
-    padding: 40px;
-    overflow-y: auto;
+    overflow: hidden;
     border: 1px solid var(--color-line);
     background-color: var(--color-raised);
+}
+
+.modal-scroll {
+    position: relative;
+    min-height: 0;
+    padding: 40px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .close-modal {
@@ -412,6 +421,9 @@
 
     .modal-content {
         max-height: 90vh;
+    }
+
+    .modal-scroll {
         padding: 28px 22px;
     }
 }

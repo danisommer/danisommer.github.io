@@ -1,6 +1,6 @@
 import { loadContent } from "./core/content.js";
 import { decodeChanged, visibleTexts } from "./core/decode.js";
-import { initDotField } from "./core/dot-field.js";
+import { attachDotField, initDotField } from "./core/dot-field.js";
 import { h } from "./core/dom.js";
 import { getLanguage, setDictionary, setLanguage, translateDocument } from "./core/i18n.js";
 import { initTheme } from "./core/theme.js";
@@ -46,6 +46,7 @@ async function start() {
   };
 
   sections.forEach((section) => section.setup?.({ content, changeLanguage, dotField }));
+  document.querySelectorAll("[data-dots]").forEach(attachDotField);
   renderPage(content);
 }
 

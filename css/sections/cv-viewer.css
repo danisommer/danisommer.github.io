@@ -1,4 +1,5 @@
 .cv-viewer-panel {
+    position: relative;
     display: flex;
     flex-direction: column;
     width: min(980px, calc(100% - 2 * var(--margin)));

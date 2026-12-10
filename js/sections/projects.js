@@ -372,7 +372,7 @@ function openModal(dialog, project, trigger) {
     renderModal(dialog, project);
     document.body.classList.add("is-locked");
     dialog.showModal();
-    dialog.querySelector(".modal-content").scrollTop = 0;
+    dialog.querySelector(".modal-scroll").scrollTop = 0;
     syncPreview();
     if (trigger.hasAttribute("data-play-video")) playModalVideo(dialog);
   });

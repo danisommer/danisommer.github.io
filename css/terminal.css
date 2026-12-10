@@ -378,18 +378,23 @@ body:has(.visit-log[data-state="collapsed"]) .footer-bar {
 }
 
 .palette {
-    width: min(640px, calc(100% - 2 * var(--margin)));
+    width: min(820px, calc(100% - 2 * var(--margin)));
+    height: min(560px, 72vh);
     max-width: none;
-    margin: 14vh auto auto;
+    max-height: none;
+    margin: 12vh auto auto;
     padding: 0;
+    overflow: hidden;
     border: 1px solid var(--color-line-strong);
-    background-color: var(--color-raised);
+    background-color: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-mono);
     font-size: 14px;
 }
 
 .palette[open] {
+    display: flex;
+    flex-direction: column;
     animation: palette-in 0.18s ease-out;
 }
 
@@ -397,11 +402,46 @@ body:has(.visit-log[data-state="collapsed"]) .footer-bar {
     background-color: var(--color-overlay);
 }
 
+.palette-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 30px;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-raised);
+    font-size: 12px;
+    color: var(--color-text-2);
+}
+
+.palette-close {
+    padding: 2px 8px;
+    border: 1px solid var(--color-line-strong);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--color-text-2);
+}
+
+.palette-close:hover {
+    color: var(--color-text);
+}
+
+.palette-screen {
+    flex: 1;
+    min-height: 0;
+    padding: 10px 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 .palette-line {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 14px 16px;
+    margin-top: 10px;
+    padding: 6px 0 6px 10px;
 }
 
 .palette-line:focus-within {
@@ -421,7 +461,8 @@ body:has(.visit-log[data-state="collapsed"]) .footer-bar {
 }
 
 .palette-options {
-    border-top: 1px solid var(--color-line);
+    margin-left: 10px;
+    border-left: 1px solid var(--color-line);
     list-style: none;
 }
 
@@ -431,25 +472,25 @@ body:has(.visit-log[data-state="collapsed"]) .footer-bar {
 }
 
 .palette-options li {
-    padding: 7px 16px 7px 36px;
+    padding: 5px 12px 5px 18px;
     color: var(--color-text-2);
     cursor: pointer;
 }
 
 .palette-options li[aria-selected="true"] {
-    background-color: var(--color-bg);
+    background-color: var(--color-raised);
     box-shadow: inset 2px 0 0 var(--color-accent-mark);
     color: var(--color-text);
 }
 
 .palette-output {
-    max-height: 40vh;
-    padding: 4px 16px 14px;
-    overflow-y: auto;
-    border-top: 1px solid var(--color-line);
     font-size: 13px;
     color: var(--color-text-2);
     white-space: pre-wrap;
+}
+
+.palette-welcome {
+    color: var(--color-text-3);
 }
 
 .palette-echo {

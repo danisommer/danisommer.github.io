@@ -227,14 +227,16 @@
     </footer>
 
     <dialog class="modal" id="project-modal" aria-labelledby="project-modal-title">
-        <div class="modal-content">
-            <button type="button" class="close-modal" data-i18n="nav.close" data-i18n-aria-label="projects.close" autofocus></button>
-            <div class="project-details"></div>
+        <div class="modal-content" data-dots>
+            <div class="modal-scroll">
+                <button type="button" class="close-modal" data-i18n="nav.close" data-i18n-aria-label="projects.close" autofocus></button>
+                <div class="project-details"></div>
+            </div>
         </div>
     </dialog>
 
     <dialog class="modal cv-viewer" id="cv-viewer" aria-labelledby="cv-viewer-title">
-        <div class="cv-viewer-panel">
+        <div class="cv-viewer-panel" data-dots>
             <div class="cv-viewer-bar">
                 <p class="cv-viewer-title" id="cv-viewer-title" data-i18n="cv.viewer.title"></p>
                 <div class="language-toggle" role="group" data-i18n-aria-label="cv.viewer.language">

@@ -5,7 +5,6 @@ const SPACING = 22;
 /** Distância, em px, entre dois pontos vizinhos da grade. */
 export const DOT_SPACING = SPACING;
 const FRAME_MS = 1000 / 60;
-const OVERSCAN = 0.5;
 const MARGIN = 0.25;
 const MAX_RATIO = 2;
 const SPRITE_STEPS = 32;
@@ -29,11 +28,18 @@ const DROP = {
   life: [3600, 6400],
   gain: 1.5,
   shape: 0.7,
-  gap: [100, 280],
-  areaPerDrop: 220000,
-  count: [3, 8],
-  candidates: 8,
   pulse: { rate: 2, depth: 0.7, reach: 0.8 },
+};
+const FOCUS = {
+  radius: [34, 70],
+  life: [1400, 2600],
+  gain: 0.7,
+  shape: 0.7,
+  gap: [60, 160],
+  areaPerDrop: 50000,
+  count: [3, 9],
+  candidates: 8,
+  pulse: { rate: 3, depth: 0.7, reach: 0.8 },
 };
 const PATCH = {
   areaPer: 900000,
@@ -43,38 +49,44 @@ const PATCH = {
   radius: { large: [280, 380], small: [170, 250] },
   candidates: 12,
   inset: 0.15,
-  rise: { reach: [260, 420], period: [38000, 60000] },
-  sway: { reach: 40, period: 26000 },
+  rise: { reach: [280, 440], period: [18000, 28000] },
+  sway: { reach: 70, period: 12000 },
   stretch: { front: 0.12, tail: 0.5, narrow: 0.15 },
   threshold: [0.16, 0.62],
-  warp: { scale: 240, amount: 0.06, period: 30000 },
+  warp: { scale: 240, amount: 0.06, period: 16000 },
   shade: 0.15,
   gain: 0.8,
-  glow: { depth: 0.12, period: 18000 },
+  glow: { depth: 0.12, period: 10000 },
   fadeIn: 3000,
   refresh: 30,
+};
+const MODE = {
+  page: { lava: true, focus: null, overscan: 0.5 },
+  overlay: { lava: false, focus: FOCUS, overscan: 0 },
 };
 const PULSE = { apex: 0.85, beats: 2, edge: 2, life: [4200, 5800] };
 const WAVE = { speed: 0.95, width: 36, gain: 0.85, life: 1100 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const canvasSupported = Boolean(document.createElement("canvas").getContext("2d"));
 const noise = createNoise();
 
 /**
- * Fundo de pontos por camada: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com os próprios
- * toques que surgem e somem, manchas grandes, pulsações, ondas e rastro de calor; o que não é camada fica sem pontos.
+ * Fundo de pontos da página: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com manchas
+ * grandes, pulsações, ondas e rastro de calor; o que não é camada fica sem pontos.
  * As manchas se comportam como uma lâmpada de lava: são permanentes (um grupo de uma ou duas por `PATCH.areaPer` de
  * área), sobem e descem em ciclos próprios, esticam como uma gota (a cauda para trás) enquanto se movem e, como o
  * brilho vem da soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma
  * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos. Os pontos acesos pelas manchas
- * ganham cor, de `--color-lava-edge` na borda a `--color-lava-core` no núcleo, na proporção em que a mancha responde
- * pelo brilho deles; os demais ficam na cor do texto.
- * O cursor aceso e os toques do clique são compartilhados: valem em coordenadas da tela e acendem todas as camadas
- * por onde passam. Cada camada só mantém canvas alocado enquanto alguma parte dela está visível, e só desenha a
- * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona. Cada ponto é
- * carimbado de uma tira pré-desenhada em posição inteira de pixel, então todos rasterizam igual em qualquer escala.
- * Pausa com a aba oculta; com movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
+ * ganham cor, de `--color-lava-edge` na borda a `--color-lava-core` no núcleo, e os acesos pelo cursor e pelos toques
+ * do clique ganham a cor do núcleo, na proporção em que respondem pelo brilho deles; os demais ficam na cor do texto.
+ * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam;
+ * cliques e movimentos dentro de um diálogo ficam com o fundo do diálogo. Cada camada só mantém canvas alocado
+ * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
+ * uma folga para a rolagem assíncrona. Cada ponto é carimbado de uma tira pré-desenhada em posição inteira de pixel,
+ * então todos rasterizam igual em qualquer escala. Pausa com a aba oculta; com movimento reduzido, as grades ficam
+ * paradas. Sem canvas 2D, nada é criado.
  *
  * Devolve `{ wave(x, pageY), gridOrigin(element) }`. `wave`: onda na camada que está à frente no ponto (x na janela,
  * y na página); sem efeito quando as grades estão paradas. `gridOrigin`: centro, na janela, do primeiro ponto
@@ -82,15 +94,69 @@ const noise = createNoise();
  * camada ou sem canvas.
  */
 export function initDotField() {
-  if (!document.createElement("canvas").getContext("2d")) {
+  if (!canvasSupported) {
     console.warn("Canvas 2D indisponível: o fundo de pontos foi desativado.");
     return { wave() {}, gridOrigin: () => null };
   }
 
-  const field = {
-    main: document.querySelector("main"),
+  const main = document.querySelector("main");
+  const field = createField({
+    mode: MODE.page,
+    container: main,
     header: document.querySelector(".site-header"),
-    layers: [...document.querySelectorAll("main > section[id]")].map(createLayer),
+    elements: [...document.querySelectorAll("main > section[id]")],
+    shown: () => true,
+    accepts: (target) => !(target instanceof Element && target.closest("dialog")),
+  });
+
+  return {
+    wave(x, pageY) {
+      if (!field.running()) return;
+      const y = pageY - window.scrollY;
+      const layer = layerAt(field.layers, y);
+      if (!layer) return;
+      Object.assign(layer, frameOf(layer.element));
+      layer.waves.push({ x: localX(layer, x), y: localY(layer, y), born: performance.now() });
+    },
+    gridOrigin(element) {
+      const section = element.closest("main > section[id]");
+      if (!section) return null;
+      const box = section.getBoundingClientRect();
+      return { x: box.left + gridOffset(main.clientWidth), y: box.top + SPACING / 2 };
+    },
+  };
+}
+
+/**
+ * Fundo de pontos do painel de um `<dialog>` (o próprio diálogo ou um elemento dentro dele): uma grade do tamanho do
+ * painel, atrás do conteúdo e fora da área escurecida, sem manchas, com toques neutros que surgem e somem depressa
+ * (`FOCUS`), além do cursor e dos cliques dentro do painel. O painel não deve rolar: o conteúdo rolável fica num
+ * filho dele, para a grade ficar parada. Só anima e só mantém canvas enquanto o diálogo está aberto. Sem canvas 2D,
+ * nada é criado.
+ */
+export function attachDotField(panel) {
+  if (!canvasSupported) return;
+  const dialog = panel.closest("dialog");
+  if (!dialog) throw new Error("attachDotField: o painel precisa estar dentro de um <dialog>.");
+
+  panel.classList.add("has-dots");
+  const field = createField({
+    mode: MODE.overlay,
+    container: panel,
+    header: null,
+    elements: [panel],
+    shown: () => dialog.open,
+    accepts: (target) => target instanceof Node && panel.contains(target),
+  });
+  new MutationObserver(field.sync).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+}
+
+function createField({ mode, container, header, elements, shown, accepts }) {
+  const field = {
+    mode,
+    main: container,
+    header,
+    layers: elements.map(createLayer),
     ratio: 0,
     width: 0,
     height: 0,
@@ -109,7 +175,7 @@ export function initDotField() {
     moving: false,
   };
 
-  const running = () => !document.hidden && !reducedMotion.matches;
+  const running = () => !document.hidden && !reducedMotion.matches && shown();
 
   const loop = (now) => {
     field.frame = null;
@@ -137,6 +203,7 @@ export function initDotField() {
     }
     if (field.frame !== null) cancelAnimationFrame(field.frame);
     field.frame = null;
+    field.lastFrame = null;
     field.clicks = [];
     field.cursor.strength = 0;
     field.layers.forEach(resetLayer);
@@ -156,12 +223,12 @@ export function initDotField() {
     const height = window.innerHeight;
     const ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1);
     const regrid = width !== field.width;
-    const canvasHeight = Math.round(height * (1 + 2 * OVERSCAN));
+    const canvasHeight = Math.round(height * (1 + 2 * field.mode.overscan));
 
     field.height = height;
-    field.overscan = Math.round(height * OVERSCAN);
+    field.overscan = Math.round(height * field.mode.overscan);
     field.margin = Math.round(height * MARGIN);
-    field.top = field.header.offsetHeight;
+    field.top = field.header?.offsetHeight ?? 0;
 
     if (regrid) {
       field.width = width;
@@ -185,6 +252,10 @@ export function initDotField() {
     if (event.pointerType !== "mouse") return;
     const { cursor } = field;
 
+    if (!accepts(event.target)) {
+      cursor.targetStrength = 0;
+      return;
+    }
     if (cursor.strength < 0.01) {
       cursor.x = event.clientX;
       cursor.y = event.clientY;
@@ -199,9 +270,9 @@ export function initDotField() {
   });
 
   window.addEventListener("pointerdown", (event) => {
-    if (!running()) return;
+    if (!running() || !accepts(event.target)) return;
     const now = performance.now();
-    field.clicks.push(createDrop(event.clientX, event.clientY + window.scrollY, now));
+    field.clicks.push(createDrop(event.clientX, event.clientY + window.scrollY, now, DROP));
     if (event.pointerType === "mouse") return;
     for (const layer of field.layers) {
       addHeat(field, layer, localX(layer, event.clientX), localY(layer, event.clientY), HEAT.touch, now);
@@ -224,22 +295,7 @@ export function initDotField() {
   resize();
   sync();
 
-  return {
-    wave(x, pageY) {
-      if (!running()) return;
-      const y = pageY - window.scrollY;
-      const layer = layerAt(field.layers, y);
-      if (!layer) return;
-      Object.assign(layer, frameOf(layer.element));
-      layer.waves.push({ x: localX(layer, x), y: localY(layer, y), born: performance.now() });
-    },
-    gridOrigin(element) {
-      const section = element.closest("main > section[id]");
-      if (!section) return null;
-      const box = section.getBoundingClientRect();
-      return { x: box.left + gridOffset(field.main.clientWidth), y: box.top + SPACING / 2 };
-    },
-  };
+  return { layers: field.layers, running, sync };
 }
 
 function gridOffset(width) {
@@ -357,23 +413,17 @@ function stepLayer(field, layer, now, frames, scroll) {
   const { cursor } = field;
   const top = localY(layer, layer.live.top);
   const bottom = localY(layer, layer.live.bottom);
-  const share = Math.max(0, layer.live.bottom - layer.live.top) / (field.height - field.top);
-  const target = Math.round(targetDrops(field) * share);
 
   layer.drops = layer.drops.filter((drop) => now - drop.born < drop.life && drop.y + drop.radius > top && drop.y - drop.radius < bottom);
-  if (layer.drops.length < target && now - layer.lastDrop >= spawnGap(layer.drops.length, target)) {
-    const point = spawnPoint(field, layer, top, bottom);
-    layer.drops.push(createDrop(point.x, point.y, now));
-    layer.lastDrop = now;
-  }
+  if (field.mode.focus) spawnFocus(field, layer, field.mode.focus, top, bottom, now);
   for (const drop of layer.drops) {
     drop.strength = dropStrength(drop, now);
-    if (atApex(drop) && happens(DROP.pulse.rate, frames)) addPulse(field, layer, drop.x, drop.y, drop.radius, DROP.pulse, now);
+    if (atApex(drop) && happens(drop.pulse.rate, frames)) addPulse(field, layer, drop.x, drop.y, drop.radius, drop.pulse, now);
   }
   for (const drop of field.clicks) {
     const y = drop.y - scroll;
-    if (atApex(drop) && inside(y, layer.live) && happens(DROP.pulse.rate, frames)) {
-      addPulse(field, layer, localX(layer, drop.x), localY(layer, y), drop.radius, DROP.pulse, now);
+    if (atApex(drop) && inside(y, layer.live) && happens(drop.pulse.rate, frames)) {
+      addPulse(field, layer, localX(layer, drop.x), localY(layer, y), drop.radius, drop.pulse, now);
     }
   }
   if (cursor.strength >= PULSE.apex && inside(cursor.y, layer.live) && happens(CURSOR.pulse.rate, frames)) {
@@ -458,25 +508,35 @@ function updatePulses(pulses, now) {
   }
 }
 
-function spawnGap(count, target) {
-  const [min, max] = DROP.gap;
+function spawnFocus(field, layer, focus, top, bottom, now) {
+  const share = Math.max(0, layer.live.bottom - layer.live.top) / (field.height - field.top);
+  const target = Math.round(targetDrops(field, focus) * share);
+  if (layer.drops.length >= target || now - layer.lastDrop < spawnGap(focus, layer.drops.length, target)) return;
+
+  const point = spawnPoint(field, layer, focus, top, bottom);
+  layer.drops.push(createDrop(point.x, point.y, now, focus));
+  layer.lastDrop = now;
+}
+
+function spawnGap({ gap }, count, target) {
+  const [min, max] = gap;
   return min + (max - min) * (count / target);
 }
 
-function targetDrops({ width, height }) {
-  const [min, max] = DROP.count;
-  return Math.min(max, Math.max(min, Math.round((width * height) / DROP.areaPerDrop)));
+function targetDrops({ width, height }, { count, areaPerDrop }) {
+  const [min, max] = count;
+  return Math.min(max, Math.max(min, Math.round((width * height) / areaPerDrop)));
 }
 
 function onScreen(y, radius, height) {
   return y > -radius && y < height + radius;
 }
 
-function spawnPoint(field, layer, top, bottom) {
+function spawnPoint(field, layer, { candidates }, top, bottom) {
   let best = null;
   let bestDistance = -1;
 
-  for (let attempt = 0; attempt < DROP.candidates; attempt += 1) {
+  for (let attempt = 0; attempt < candidates; attempt += 1) {
     const candidate = { x: Math.random() * field.width, y: top + Math.random() * (bottom - top) };
     const distance = Math.min(...layer.drops.map((drop) => Math.hypot(drop.x - candidate.x, drop.y - candidate.y)));
     if (distance > bestDistance) {
@@ -487,16 +547,16 @@ function spawnPoint(field, layer, top, bottom) {
   return best;
 }
 
-function createDrop(x, y, now) {
-  return { x, y, born: now, life: between(DROP.life), radius: between(DROP.radius), strength: 0 };
+function createDrop(x, y, now, { life, radius, gain, shape, pulse }) {
+  return { x, y, born: now, life: between(life), radius: between(radius), gain, shape, pulse, strength: 0 };
 }
 
 function dropStrength(drop, now) {
-  return DROP.gain * Math.sin(Math.PI * ((now - drop.born) / drop.life)) ** DROP.shape;
+  return drop.gain * Math.sin(Math.PI * ((now - drop.born) / drop.life)) ** drop.shape;
 }
 
 function atApex(drop) {
-  return drop.strength >= DROP.gain * PULSE.apex;
+  return drop.strength >= drop.gain * PULSE.apex;
 }
 
 function allocate(field, layer) {
@@ -573,10 +633,10 @@ function spritesFor(field, layer) {
   return layer.sprites;
 }
 
-function tintRow(patch, glow) {
-  if (patch <= 0) return 0;
-  const share = Math.round(Math.sqrt(Math.min(1, patch / glow)) * (TINT.share - 1));
-  const depth = Math.round(Math.min(1, patch / PATCH.gain) * (TINT.depth - 1));
+function tintRow(lava, glow, heat) {
+  if (lava <= 0) return 0;
+  const share = Math.round(Math.sqrt(Math.min(1, lava / glow)) * (TINT.share - 1));
+  const depth = Math.round(Math.min(1, heat) * (TINT.depth - 1));
   return share * TINT.depth + depth;
 }
 
@@ -715,7 +775,7 @@ function drawLayer(field, layer, scroll) {
   const { context, canvas, canvasTop, pulses, heat } = layer;
   const { columns, offsetX, canvasHeight, now, ratio } = field;
   const sprites = spritesFor(field, layer);
-  ensurePatches(field, layer, now);
+  if (field.mode.lava) ensurePatches(field, layer, now);
   const patches = patchesAt(layer, now);
   const light = patchLightRows(field, layer);
   const half = sprites.cell / 2;
@@ -737,19 +797,24 @@ function drawLayer(field, layer, scroll) {
       const key = row * columns + column;
       const dim = pulses.get(key)?.dim ?? 0;
       const patch = light.values[key];
-      const glow =
-        sharedGlow(field, layer.left + x, screenY, scroll) + ownGlow(layer, x, y, now) + patch + heatAt(heat, key, now);
+      const touch = cursorGlow(field.cursor, layer.left + x, screenY) + clickGlow(field.clicks, layer.left + x, screenY, scroll);
+      const glow = touch + ownGlow(layer, x, y, now) + patch + heatAt(heat, key, now);
       const level = Math.min(1, glow) * (1 - dim);
       const sprite = Math.round(level * (SPRITE_STEPS - 1)) * sprites.cell;
-      const tint = tintRow(patch, glow) * sprites.cell;
+      const lava = field.mode.lava ? patch + touch : 0;
+      const tint = tintRow(lava, glow, lava > 0 ? (patch * (patch / PATCH.gain) + touch) / lava : 0) * sprites.cell;
 
       context.drawImage(sprites.canvas, sprite, tint, sprites.cell, sprites.cell, Math.round(x * ratio) - half, drawY, sprites.cell, sprites.cell);
     }
   }
 }
 
-function sharedGlow({ cursor, clicks }, x, y, scroll) {
-  let total = cursor.strength * CURSOR.gain * falloff(x, y, cursor.x, cursor.y, CURSOR.radius);
+function cursorGlow(cursor, x, y) {
+  return cursor.strength * CURSOR.gain * falloff(x, y, cursor.x, cursor.y, CURSOR.radius);
+}
+
+function clickGlow(clicks, x, y, scroll) {
+  let total = 0;
   for (const drop of clicks) {
     total += drop.strength * falloff(x, y, drop.x, drop.y - scroll, drop.radius);
   }
