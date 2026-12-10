@@ -1,7 +1,17 @@
+.has-windows {
+    --window-dwell: 35vh;
+}
+
 .has-windows main > section[id] {
     position: sticky;
     top: var(--window-stick, 0px);
     background-color: var(--color-bg);
+}
+
+.has-windows main > section[id]:not(:last-of-type)::after {
+    content: "";
+    display: block;
+    height: var(--window-dwell);
 }
 
 .has-windows main > section[id][data-window="behind"] {
@@ -112,6 +122,10 @@
     .has-windows main > section[id] {
         position: static;
         box-shadow: none;
+    }
+
+    .has-windows main > section[id]::after {
+        content: none;
     }
 
     .has-windows main > section[id] > :is(.wrap, .window-bar) {
