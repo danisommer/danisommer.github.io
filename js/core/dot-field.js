@@ -81,7 +81,7 @@ const noise = createNoise();
  * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos. Todos os pontos ficam na cor do
  * texto.
  * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam;
- * cliques e movimentos dentro de um diálogo ficam com o fundo do diálogo. Cada camada só mantém canvas alocado
+ * cliques e movimentos dentro de um diálogo são ignorados. Cada camada só mantém canvas alocado
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
  * uma folga para a rolagem assíncrona. Cada ponto é carimbado de uma tira pré-desenhada em posição inteira de pixel,
  * então todos rasterizam igual em qualquer escala. Pausa com a aba oculta; com movimento reduzido, as grades ficam
@@ -129,7 +129,7 @@ export function initDotField() {
 /**
  * Fundo de pontos do painel de um `<dialog>` (o próprio diálogo ou um elemento dentro dele): uma grade do tamanho do
  * painel, atrás do conteúdo e fora da área escurecida, mais apagada que a da página, sem manchas, com toques que surgem e somem depressa
- * (`FOCUS`), além do cursor e dos cliques dentro do painel. O painel não deve rolar: o conteúdo rolável fica num
+ * (`FOCUS`); não reage ao cursor nem aos cliques. O painel não deve rolar: o conteúdo rolável fica num
  * filho dele, para a grade ficar parada. Só anima e só mantém canvas enquanto o diálogo está aberto. Sem canvas 2D,
  * nada é criado.
  */
@@ -145,7 +145,6 @@ export function attachDotField(panel) {
     header: null,
     elements: [panel],
     shown: () => dialog.open,
-    accepts: (target) => target instanceof Node && panel.contains(target),
   });
   new MutationObserver(field.sync).observe(dialog, { attributes: true, attributeFilter: ["open"] });
 }
@@ -246,6 +245,28 @@ function createField({ mode, container, header, elements, shown, accepts }) {
     drawIfStill();
   };
 
+  if (accepts) followPointer(field, running, accepts);
+
+  new MutationObserver(() => {
+    readColors();
+    drawIfStill();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  window.addEventListener("resize", resize);
+  new ResizeObserver(resize).observe(field.main);
+  window.addEventListener("scroll", drawIfStill, { passive: true });
+  document.addEventListener("visibilitychange", sync);
+  reducedMotion.addEventListener("change", sync);
+
+  document.documentElement.classList.add("has-dot-field");
+  readColors();
+  resize();
+  sync();
+
+  return { layers: field.layers, running, sync };
+}
+
+function followPointer(field, running, accepts) {
   window.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
     const { cursor } = field;
@@ -276,24 +297,6 @@ function createField({ mode, container, header, elements, shown, accepts }) {
       addHeat(field, layer, localX(layer, event.clientX), localY(layer, event.clientY), HEAT.touch, now);
     }
   });
-
-  new MutationObserver(() => {
-    readColors();
-    drawIfStill();
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-
-  window.addEventListener("resize", resize);
-  new ResizeObserver(resize).observe(field.main);
-  window.addEventListener("scroll", drawIfStill, { passive: true });
-  document.addEventListener("visibilitychange", sync);
-  reducedMotion.addEventListener("change", sync);
-
-  document.documentElement.classList.add("has-dot-field");
-  readColors();
-  resize();
-  sync();
-
-  return { layers: field.layers, running, sync };
 }
 
 function gridOffset(width) {

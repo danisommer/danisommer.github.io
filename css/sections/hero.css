@@ -145,30 +145,30 @@
     overflow: visible;
 }
 
-.hero-activity circle {
+.hero-activity rect {
     fill: var(--color-accent-mark);
     stroke: transparent;
     transition: fill 0.15s ease, fill-opacity 0.15s ease;
 }
 
-.hero-activity circle[data-level="0"] {
+.hero-activity rect[data-level="0"] {
     fill: var(--color-text);
     fill-opacity: 0.22;
 }
 
-.hero-activity circle[data-level="1"] {
+.hero-activity rect[data-level="1"] {
     fill-opacity: 0.5;
 }
 
-.hero-activity circle[data-level="2"] {
+.hero-activity rect[data-level="2"] {
     fill-opacity: 0.7;
 }
 
-.hero-activity circle[data-level="3"] {
+.hero-activity rect[data-level="3"] {
     fill-opacity: 0.88;
 }
 
-.activity-matrix circle:hover {
+.activity-matrix rect:hover {
     fill: var(--color-text);
     fill-opacity: 1;
 }

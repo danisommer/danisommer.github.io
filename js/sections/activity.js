@@ -7,7 +7,7 @@ import { externalLink } from "../core/links.js";
 const CELL = DOT_SPACING;
 const ROWS = 7;
 const FRAME = 1;
-const RADIUS = [0.7, 2.2, 3, 3.8, 4.6];
+const SIDE = [2, 4, 6, 8, 10];
 const DAY_FORMAT = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
 const TIP_GAP = 6;
 
@@ -15,7 +15,7 @@ const state = { activity: null, dotField: null, weeks: 0 };
 
 /**
  * Guarda a grade do fundo, carrega a atividade uma vez e reencaixa a placa sempre que o layout do topo muda. Passar
- * o ponteiro (ou tocar) num dia mostra a contagem dele num balão acima do ponto.
+ * o ponteiro (ou tocar) num dia mostra a contagem dele num balão acima do quadrado.
  */
 export function setup({ dotField }) {
   state.dotField = dotField;
@@ -34,7 +34,7 @@ export function setup({ dotField }) {
 /**
  * Contribuições no GitHub dos últimos 12 meses no topo da página, numa placa encaixada na grade do fundo e centrada
  * no bloco (na posição da grade mais próxima do centro): a moldura fica entre duas fileiras de pontos e cada dia
- * ocupa um ponto da grade (coluna = semana, linha = dia da semana), maior e mais forte conforme o nível. O fundo da
+ * é um quadrado num ponto da grade (coluna = semana, linha = dia da semana), maior e mais forte conforme o nível. O fundo da
  * placa é opaco, então manchas, cursor e toques não entram nela. Sem espaço para o ano inteiro, mostra as semanas
  * mais recentes que cabem e avisa quantas. Refeita ao trocar o idioma.
  */
@@ -124,8 +124,8 @@ function matrix(weeks, activity, locale) {
     },
     weeks.flatMap((week, column) =>
       week.map((day) =>
-        svg("circle", {
-          ...dot(column, day.weekday, day.level),
+        svg("rect", {
+          ...square(column, day.weekday, day.level),
           "data-level": day.level,
           "data-label": countLabel("activity.day", day.count, locale, { date: formatDay(day.date, locale) }),
         })
@@ -135,17 +135,17 @@ function matrix(weeks, activity, locale) {
 }
 
 function pointAt(board, target) {
-  const circle = target.closest(".activity-matrix circle");
-  if (!circle) {
+  const cell = target.closest(".activity-matrix rect");
+  if (!cell) {
     hideTip(board);
     return;
   }
 
   const tip = board.querySelector(".activity-tip");
-  tip.textContent = circle.dataset.label;
+  tip.textContent = cell.dataset.label;
   tip.hidden = false;
   const area = board.getBoundingClientRect();
-  const spot = circle.getBoundingClientRect();
+  const spot = cell.getBoundingClientRect();
   const centered = spot.left + spot.width / 2 - area.left - tip.offsetWidth / 2;
   tip.style.left = `${Math.max(0, Math.min(centered, area.width - tip.offsetWidth))}px`;
   tip.style.top = `${spot.top - area.top - tip.offsetHeight - TIP_GAP}px`;
@@ -163,16 +163,17 @@ function legend() {
     label("activity.less"),
     svg(
       "svg",
-      { viewBox: `0 0 ${RADIUS.length * CELL} ${CELL}`, width: RADIUS.length * CELL, height: CELL, "aria-hidden": "true" },
-      RADIUS.map((_, level) => svg("circle", { ...dot(level, 0, level), "data-level": level }))
+      { viewBox: `0 0 ${SIDE.length * CELL} ${CELL}`, width: SIDE.length * CELL, height: CELL, "aria-hidden": "true" },
+      SIDE.map((_, level) => svg("rect", { ...square(level, 0, level), "data-level": level }))
     ),
     label("activity.more")
   );
 }
 
-function dot(column, row, level) {
-  const radius = RADIUS[level];
-  return { cx: column * CELL + CELL / 2, cy: row * CELL + CELL / 2, r: radius, "stroke-width": CELL - 2 * radius };
+function square(column, row, level) {
+  const side = SIDE[level];
+  const inset = (CELL - side) / 2;
+  return { x: column * CELL + inset, y: row * CELL + inset, width: side, height: side, "stroke-width": CELL - side };
 }
 
 function locale() {
