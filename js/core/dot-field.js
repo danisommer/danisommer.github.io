@@ -31,37 +31,38 @@ const DROP = {
   candidates: 8,
   pulse: { rate: 2, depth: 0.7, reach: 0.8 },
 };
-const BREATH = {
-  scale: 380,
-  detail: { scale: 0.42, weight: 0.3, speed: 1.6 },
-  period: 11000,
-  threshold: 0.08,
-  soft: 0.34,
-  steps: 4,
-  gain: 0.7,
-  beat: { period: 6800, depth: 0.35 },
+const PATCH = {
+  areaPer: 900000,
+  pair: 0.6,
+  pairGap: [0, 50],
+  pairSpread: [120, 200],
+  radius: { large: [280, 380], small: [170, 250] },
+  candidates: 12,
+  rise: { reach: [180, 300], period: [80000, 130000] },
+  sway: { reach: 24, period: 23000 },
+  stretch: 0.22,
+  threshold: [0.16, 0.62],
+  warp: { scale: 240, amount: 0.06, period: 30000 },
+  shade: 0.15,
+  gain: 0.6,
+  glow: { depth: 0.12, period: 18000 },
+  fadeIn: 3000,
   refresh: 60,
 };
 const PULSE = { apex: 0.85, beats: 2, edge: 2, life: [4200, 5800] };
 const WAVE = { speed: 0.95, width: 36, gain: 0.85, life: 1100 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
-const PACKET = { max: 3, rate: 0.5, length: [20, 40], minLength: 10, speed: 0.008, tail: 6, turn: 0.6, turnAt: [0.3, 0.7], attempts: 4 };
-const DIRECTIONS = [
-  [0, 1],
-  [1, 0],
-  [0, -1],
-  [-1, 0],
-];
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const noise = createNoise();
 
 /**
  * Fundo de pontos por camada: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com os próprios
- * toques que surgem e somem, manchas grandes que respiram, pulsações, pacotes, ondas e rastro de calor; o que não é
- * camada fica sem pontos. As manchas vêm de um campo de ruído lento por camada: formas irregulares que crescem e
- * somem ao longo de `BREATH.period`, acesas em `BREATH.steps` degraus e com o brilho pulsando de leve. Os pacotes
- * percorrem trechos de linha ou coluna com um rastro que esmaece e, às vezes, uma curva em ângulo reto.
+ * toques que surgem e somem, manchas grandes, pulsações, ondas e rastro de calor; o que não é camada fica sem pontos.
+ * As manchas se comportam como uma lâmpada de lava: são permanentes (um grupo de uma ou duas por `PATCH.areaPer` de
+ * área), sobem e descem devagar em ciclos próprios, esticam na vertical enquanto se movem e, como o brilho vem da
+ * soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma mesma coluna se
+ * movem em sentidos opostos, então se cruzam de tempos em tempos.
  * O cursor aceso e os toques do clique são compartilhados: valem em coordenadas da tela e acendem todas as camadas
  * por onde passam. Cada camada só mantém canvas alocado enquanto alguma parte dela está visível, e só desenha a
  * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona. Cada ponto é
@@ -96,6 +97,7 @@ export function initDotField() {
     lastPrune: 0,
     lastFrame: null,
     frame: null,
+    moving: false,
   };
 
   const running = () => !document.hidden && !reducedMotion.matches;
@@ -103,12 +105,14 @@ export function initDotField() {
   const loop = (now) => {
     field.frame = null;
     if (!running()) return;
+    field.moving = true;
     step(field, now);
     paint(field);
     field.frame = requestAnimationFrame(loop);
   };
 
   const still = () => {
+    field.moving = false;
     measure(field);
     paint(field);
   };
@@ -155,8 +159,7 @@ export function initDotField() {
       field.layers.forEach((layer) => {
         layer.pulses.clear();
         layer.heat.clear();
-        layer.packets = [];
-        layer.breath = null;
+        layer.patchLight = null;
       });
     }
     if (regrid || ratio !== field.ratio || canvasHeight > field.canvasHeight) {
@@ -240,25 +243,23 @@ function createLayer(element) {
     height: 0,
     live: { top: 0, bottom: 0 },
     draw: null,
-    seed: { x: Math.random() * 1000, y: Math.random() * 1000, z: Math.random() * 1000, beat: Math.random() * Math.PI * 2 },
-    breath: null,
+    seed: { x: Math.random() * 1000, y: Math.random() * 1000, z: Math.random() * 1000 },
+    patches: [],
+    patchGroups: 0,
+    patchLight: null,
     drops: [],
     lastDrop: -Infinity,
     pulses: new Map(),
     waves: [],
     heat: new Map(),
-    packets: [],
-    lit: new Map(),
   };
 }
 
 function resetLayer(layer) {
   layer.drops = [];
   layer.waves = [];
-  layer.packets = [];
   layer.pulses.clear();
   layer.heat.clear();
-  layer.lit.clear();
 }
 
 function frameOf(element) {
@@ -362,11 +363,6 @@ function stepLayer(field, layer, now, frames, scroll) {
   if (cursor.strength > 0.5) {
     addHeat(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), HEAT.rate * frames * FRAME_MS * cursor.strength, now);
   }
-  if (layer.packets.length < PACKET.max && happens(PACKET.rate * share, frames)) {
-    const packet = createPacket(field, top, bottom, now);
-    if (packet) layer.packets.push(packet);
-  }
-  updatePackets(layer, now);
 }
 
 function inside(y, { top, bottom }) {
@@ -403,51 +399,6 @@ function pruneHeat(heat, now) {
   for (const key of heat.keys()) {
     if (heatAt(heat, key, now) < HEAT.floor) heat.delete(key);
   }
-}
-
-function createPacket(field, top, bottom, now) {
-  const [firstRow, lastRow] = rowsWithin(top, bottom);
-  if (lastRow < firstRow) return null;
-
-  for (let attempt = 0; attempt < PACKET.attempts; attempt += 1) {
-    const cells = packetPath(field.columns, firstRow, lastRow);
-    if (cells.length >= PACKET.minLength) return { cells, born: now };
-  }
-  return null;
-}
-
-function packetPath(columns, firstRow, lastRow) {
-  const length = Math.round(between(PACKET.length));
-  const turnAt = Math.random() < PACKET.turn ? Math.round(length * between(PACKET.turnAt)) : length;
-  const turn = Math.random() < 0.5 ? 1 : 3;
-  let direction = Math.floor(Math.random() * DIRECTIONS.length);
-  let row = firstRow + Math.floor(Math.random() * (lastRow - firstRow + 1));
-  let column = Math.floor(Math.random() * columns);
-  const cells = [];
-
-  for (let index = 0; index < length; index += 1) {
-    if (row < firstRow || row > lastRow || column < 0 || column >= columns) break;
-    cells.push(row * columns + column);
-    if (index + 1 === turnAt) direction = (direction + turn) % DIRECTIONS.length;
-    row += DIRECTIONS[direction][0];
-    column += DIRECTIONS[direction][1];
-  }
-  return cells;
-}
-
-function updatePackets(layer, now) {
-  layer.lit.clear();
-  layer.packets = layer.packets.filter((packet) => {
-    const head = Math.floor((now - packet.born) * PACKET.speed);
-    if (head >= packet.cells.length + PACKET.tail) return false;
-
-    for (let behind = 0; behind <= PACKET.tail; behind += 1) {
-      const key = packet.cells[head - behind];
-      if (key === undefined) continue;
-      layer.lit.set(key, Math.max(layer.lit.get(key) ?? 0, 1 - behind / (PACKET.tail + 1)));
-    }
-    return true;
-  });
 }
 
 function perFrames(rate, frames) {
@@ -543,9 +494,7 @@ function release(layer) {
   layer.allocated = false;
   layer.drops = [];
   layer.waves = [];
-  layer.packets = [];
   layer.pulses.clear();
-  layer.lit.clear();
 }
 
 function place(field, layer) {
@@ -594,44 +543,123 @@ function spritesFor(field, layer) {
   return layer.sprites;
 }
 
-function breathRows(field, layer) {
-  const rows = Math.ceil(layer.height / SPACING) + 1;
-  if (layer.breath && layer.breath.stamps.length >= rows) return layer.breath;
-
-  layer.breath = { values: new Float32Array(rows * field.columns), stamps: new Float64Array(rows).fill(-Infinity) };
-  return layer.breath;
+function ensurePatches(field, layer, now) {
+  const target = Math.max(1, Math.round((field.width * layer.height) / PATCH.areaPer));
+  while (layer.patchGroups < target) {
+    layer.patches.push(...createPatchGroup(field, layer, field.moving ? now : -Infinity));
+    layer.patchGroups += 1;
+  }
 }
 
-function refreshBreathRow(field, layer, breath, row, now) {
-  if (now - breath.stamps[row] < BREATH.refresh) return;
+function createPatchGroup(field, layer, born) {
+  const anchor = patchAnchor(field, layer);
+  const { large, small } = PATCH.radius;
+  if (Math.random() >= PATCH.pair) return [createPatch(anchor.x, anchor.y, large, Math.random() * Math.PI * 2, born)];
 
-  const { seed } = layer;
-  const { detail } = BREATH;
-  const time = now / BREATH.period + seed.z;
+  const gap = between(PATCH.pairGap);
+  const spread = between(PATCH.pairSpread);
+  const phase = Math.random() * Math.PI * 2;
+  return [
+    createPatch(anchor.x - gap, anchor.y - spread, large, phase, born),
+    createPatch(anchor.x + gap, anchor.y + spread, small, phase + Math.PI, born),
+  ];
+}
+
+function patchAnchor(field, layer) {
+  let best = null;
+  let bestDistance = -1;
+
+  for (let attempt = 0; attempt < PATCH.candidates; attempt += 1) {
+    const candidate = { x: Math.random() * field.width, y: Math.random() * layer.height };
+    const distance = Math.min(...layer.patches.map((patch) => Math.hypot(patch.x - candidate.x, patch.y - candidate.y)));
+    if (distance > bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+function createPatch(x, y, radius, phase, born) {
+  return {
+    x,
+    y,
+    radius: between(radius),
+    rise: between(PATCH.rise.reach),
+    period: between(PATCH.rise.period),
+    phase,
+    sway: Math.random() * Math.PI * 2,
+    glow: Math.random() * Math.PI * 2,
+    born,
+  };
+}
+
+function patchesAt(layer, now) {
+  const { sway, glow, stretch } = PATCH;
+
+  return layer.patches.map((patch) => {
+    const angle = (now / patch.period) * Math.PI * 2 + patch.phase;
+    const speed = Math.abs(Math.cos(angle));
+    const height = patch.radius * (1 + stretch * speed);
+    return {
+      x: patch.x + sway.reach * Math.sin((now / sway.period) * Math.PI * 2 + patch.sway),
+      y: patch.y + patch.rise * Math.sin(angle),
+      width: patch.radius * (1 - (stretch / 2) * speed),
+      height,
+      weight:
+        smoothstep(0, PATCH.fadeIn, now - patch.born) *
+        (1 - glow.depth * (0.5 + 0.5 * Math.sin((now / glow.period) * Math.PI * 2 + patch.glow))),
+    };
+  });
+}
+
+function patchLightRows(field, layer) {
+  const rows = Math.ceil(layer.height / SPACING) + 1;
+  if (layer.patchLight && layer.patchLight.stamps.length >= rows) return layer.patchLight;
+
+  layer.patchLight = { values: new Float32Array(rows * field.columns), stamps: new Float64Array(rows).fill(-Infinity) };
+  return layer.patchLight;
+}
+
+function refreshPatchRow(field, layer, light, patches, row, now) {
+  if (now - light.stamps[row] < PATCH.refresh) return;
+
   const y = row * SPACING + SPACING / 2;
+  const offset = row * field.columns;
+  const near = patches.filter((patch) => Math.abs(patch.y - y) < patch.height);
+  light.values.fill(0, offset, offset + field.columns);
+  light.stamps[row] = now;
+  if (near.length === 0) return;
+
+  const { warp, shade, threshold, gain } = PATCH;
+  const { seed } = layer;
+  const time = now / warp.period + seed.z;
 
   for (let column = 0; column < field.columns; column += 1) {
     const x = field.offsetX + column * SPACING;
-    const shape =
-      noise(x / BREATH.scale + seed.x, y / BREATH.scale + seed.y, time) * (1 - detail.weight) +
-      noise(x / (BREATH.scale * detail.scale) + seed.y, y / (BREATH.scale * detail.scale) + seed.x, time * detail.speed) * detail.weight;
-    const patch = smoothstep(BREATH.threshold, BREATH.threshold + BREATH.soft, shape);
-    breath.values[row * field.columns + column] = Math.floor(patch * BREATH.steps) / BREATH.steps;
-  }
-  breath.stamps[row] = now;
-}
+    let sum = 0;
 
-function breathGain(layer, now) {
-  const { period, depth } = BREATH.beat;
-  return BREATH.gain * (1 - depth * (0.5 + 0.5 * Math.sin((now / period) * Math.PI * 2 + layer.seed.beat)));
+    for (const patch of near) {
+      const dx = (x - patch.x) / patch.width;
+      const dy = (y - patch.y) / patch.height;
+      const inner = 1 - (dx * dx + dy * dy);
+      if (inner > 0) sum += inner * inner * patch.weight;
+    }
+    if (sum === 0) continue;
+
+    const bend = noise(x / warp.scale + seed.x, y / warp.scale + seed.y, time);
+    const level = smoothstep(threshold[0], threshold[1], sum * (1 + warp.amount * bend));
+    light.values[offset + column] = gain * level * (1 - shade * (0.5 + 0.5 * bend));
+  }
 }
 
 function drawLayer(field, layer, scroll) {
-  const { context, canvas, canvasTop, pulses, heat, lit } = layer;
+  const { context, canvas, canvasTop, pulses, heat } = layer;
   const { columns, offsetX, canvasHeight, now, ratio } = field;
   const sprites = spritesFor(field, layer);
-  const breath = breathRows(field, layer);
-  const breathing = breathGain(layer, now);
+  ensurePatches(field, layer, now);
+  const patches = patchesAt(layer, now);
+  const light = patchLightRows(field, layer);
   const half = sprites.cell / 2;
   const from = Math.max(localY(layer, layer.draw.top), canvasTop);
   const to = Math.min(localY(layer, layer.draw.bottom), canvasTop + canvasHeight);
@@ -644,7 +672,7 @@ function drawLayer(field, layer, scroll) {
     const y = row * SPACING + SPACING / 2;
     const screenY = layer.top + y;
     const drawY = Math.round((y - canvasTop) * ratio) - half;
-    refreshBreathRow(field, layer, breath, row, now);
+    refreshPatchRow(field, layer, light, patches, row, now);
 
     for (let column = 0; column < columns; column += 1) {
       const x = offsetX + column * SPACING;
@@ -653,9 +681,8 @@ function drawLayer(field, layer, scroll) {
       const glow =
         sharedGlow(field, layer.left + x, screenY, scroll) +
         ownGlow(layer, x, y, now) +
-        breath.values[key] * breathing +
-        heatAt(heat, key, now) +
-        (lit.get(key) ?? 0);
+        light.values[key] +
+        heatAt(heat, key, now);
       const level = Math.min(1, glow) * (1 - dim);
       const sprite = Math.round(level * (SPRITE_STEPS - 1)) * sprites.cell;
 
