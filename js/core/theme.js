@@ -47,8 +47,11 @@ function spread(apply, origin) {
   const y = box ? box.top + box.height / 2 : 0;
   const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
-  root.classList.add("is-theme-switching");
-  const transition = document.startViewTransition(apply);
+  root.classList.add("is-theme-switching", "is-theme-capturing");
+  const transition = document.startViewTransition(() => {
+    root.classList.remove("is-theme-capturing");
+    apply();
+  });
   transition.ready.then(() =>
     root.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },

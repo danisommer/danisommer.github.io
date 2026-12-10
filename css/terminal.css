@@ -52,6 +52,14 @@
     pointer-events: none;
 }
 
+.is-theme-capturing .decode-real {
+    opacity: 1;
+}
+
+.is-theme-capturing .decode-layer {
+    visibility: hidden;
+}
+
 .decode-layer.is-multiline {
     overflow: hidden;
     white-space: normal;
