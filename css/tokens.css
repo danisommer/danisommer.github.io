@@ -14,6 +14,7 @@
     --color-accent-mark: #f2b14c;
     --color-on-accent: #141413;
     --color-effect: var(--color-text);
+    --color-matrix: #5fd38a;
     --color-figure: #0f1114;
     --color-on-figure: #f2f0ea;
     --color-overlay: rgba(10, 10, 9, 0.78);
@@ -48,6 +49,7 @@
     --color-accent-text: #8a5000;
     --color-accent-mark: #a86200;
     --color-on-accent: #191917;
+    --color-matrix: #20683d;
     --color-overlay: rgba(25, 25, 23, 0.55);
     --color-dim: rgba(235, 233, 227, 0.5);
     --color-success: #3d7a1c;

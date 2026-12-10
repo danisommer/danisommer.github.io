@@ -11,7 +11,7 @@ const GLYPHS = {
   digit: "0123456789",
   noise: "#%&*+=/\\<>?!",
 };
-const CORRUPT = { tick: 80, calm: 0.12, noise: 0.25, burst: [180, 520], every: [1400, 3600] };
+const CORRUPT = { tick: 70, noise: 0.25, still: 0.6, range: [0.15, 1], waves: [0.0009, 0.0023], drift: 0.03 };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const active = new Set();
@@ -65,17 +65,17 @@ export function decodeNodes(nodes, { duration, stagger = false } = {}) {
 }
 
 /**
- * Texto corrompido em `element`, que vira aria-hidden: uma versão embaralhada de `text()` que fica parada e, em rajadas
- * de tempos em tempos, se agita e deixa escapar partes do texto real, como um dado corrompido. `text` é lido a cada
- * rajada, então a troca de idioma vale sozinha; o texto estável para leitores de tela vem por outro meio (ex.:
- * aria-label de quem contém o elemento). Só anima enquanto o elemento está na tela; com movimento reduzido, fica parado
- * numa versão embaralhada. Devolve a função que desfaz o efeito.
+ * Texto corrompido em `element`, que vira aria-hidden: `text()` com parte das letras embaralhando sem parar, como um
+ * dado corrompido. A parte embaralhada cresce e diminui devagar (de algumas letras a quase todas) e vai mudando de
+ * lugar. `text` é lido a cada quadro, então a troca de idioma vale sozinha; o texto estável para leitores de tela vem
+ * por outro meio (ex.: aria-label de quem contém o elemento). Só anima enquanto o elemento está na tela; com movimento
+ * reduzido, fica parado numa versão embaralhada. Devolve a função que desfaz o efeito.
  */
 export function corrupt(element, text) {
-  const job = { element, text, source: text(), bursting: false, burstUntil: 0, nextBurst: performance.now() + between(CORRUPT.every) };
+  const job = { element, text, source: text(), seeds: [], phase: Math.random() * Math.PI * 2 };
   element.setAttribute("aria-hidden", "true");
   element.classList.add("is-corrupted");
-  element.textContent = garble(job.source, CORRUPT.calm);
+  render(job, CORRUPT.still);
   corrupted.add(job);
   corruptTimer ??= setInterval(stepCorruption, CORRUPT.tick);
   return () => {
@@ -89,38 +89,44 @@ function stepCorruption() {
   const now = performance.now();
   for (const job of corrupted) {
     if (!job.element.isConnected) corrupted.delete(job);
-    else if (job.element.getClientRects().length > 0) flicker(job, now, reducedMotion.matches);
+    else if (job.element.getClientRects().length === 0) continue;
+    else if (reducedMotion.matches) settle(job);
+    else churn(job, now);
   }
   if (corrupted.size > 0) return;
   clearInterval(corruptTimer);
   corruptTimer = null;
 }
 
-function flicker(job, now, still) {
+function settle(job) {
   const source = job.text();
-  if (!still && now >= job.nextBurst) {
-    job.burstUntil = now + between(CORRUPT.burst);
-    job.nextBurst = job.burstUntil + between(CORRUPT.every);
-  }
-  const bursting = !still && now < job.burstUntil;
-  if (bursting || job.bursting || source !== job.source) {
-    job.element.textContent = garble(source, bursting ? Math.random() * 0.8 : CORRUPT.calm);
-  }
-  job.bursting = bursting;
+  if (source === job.source) return;
   job.source = source;
+  render(job, CORRUPT.still);
 }
 
-function garble(text, reveal) {
-  return [...text].map((char) => (Math.random() < reveal ? char : noisy(char))).join("");
+function churn(job, now) {
+  job.source = job.text();
+  job.seeds = job.seeds.map((seed) => (Math.random() < CORRUPT.drift ? Math.random() : seed));
+  render(job, intensity(job, now));
+}
+
+function intensity({ phase }, now) {
+  const [low, high] = CORRUPT.range;
+  const [slow, fast] = CORRUPT.waves;
+  const wave = (Math.sin(now * slow + phase) + Math.sin(now * fast + phase * 2)) / 4 + 0.5;
+  return low + (high - low) * wave;
+}
+
+function render(job, amount) {
+  const chars = [...job.source];
+  while (job.seeds.length < chars.length) job.seeds.push(Math.random());
+  job.element.textContent = chars.map((char, index) => (job.seeds[index] < amount ? noisy(char) : char)).join("");
 }
 
 function noisy(char) {
   if (!glyphsFor(char)) return char;
   return Math.random() < CORRUPT.noise ? GLYPHS.noise[Math.floor(Math.random() * GLYPHS.noise.length)] : scramble(char);
-}
-
-function between([min, max]) {
-  return min + Math.random() * (max - min);
 }
 
 function visibleTextNodes() {

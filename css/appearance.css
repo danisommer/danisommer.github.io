@@ -101,6 +101,7 @@
 }
 
 .is-corrupted {
+    color: var(--color-matrix);
     font-family: var(--font-mono);
     white-space: pre;
 }

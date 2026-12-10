@@ -250,6 +250,7 @@
       "hire": { "pt": "a melhor decisão do dia", "en": "the best decision of the day" },
       "sl": { "pt": "você quis dizer ls?", "en": "did you mean ls?" },
       "matrix": { "pt": "entra no modo Matrix (matrix off sai)", "en": "enter Matrix mode (matrix off leaves)" },
+      "matrixLocked": { "pt": "sinal interceptado. Execute para ver.", "en": "intercepted signal. Run it to see." },
       "vim": { "pt": "abre o editor de notas", "en": "open the notes editor" },
       "rm": { "pt": "não faça isso", "en": "don't" },
       "exit": { "pt": "sai do shell", "en": "leave the shell" }

@@ -100,7 +100,7 @@ const act = (action) => ({ action });
 const stream = (play) => ({ play });
 
 const COMMANDS = {
-  help: () => table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : ["matrix".padEnd(HELP_COLUMN) + label("appearance.matrix.lockedFun")])),
+  help: () => table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : [matrixHelpRow()])),
   open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
   cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
   ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
@@ -348,11 +348,12 @@ function showOptions(matches, initial = 0) {
   palette.options.replaceChildren(
     ...palette.matches.map((match, index) => {
       const attributes = { role: "option", id: `palette-option-${index}`, "aria-selected": "false" };
-      if (!lockedOption(match)) return h("li", attributes, match);
-      const [lead, hidden] = match === "bg effect rain" ? ["bg effect ", "rain"] : ["", match];
-      const glitch = h("span");
-      corrupt(glitch, () => hidden);
-      return h("li", { ...attributes, "aria-label": match + " (" + label("settings.locked") + ")" }, lead, glitch);
+      const matrixCommand = match.split(" ")[0] === "matrix";
+      if (!effectLocked("rain") || !(matrixCommand || match === "bg effect rain")) return h("li", attributes, match);
+      const [lead, hidden] = matrixCommand ? ["", match] : ["bg effect ", "rain"];
+      const blocked = matrixAccess() === "missing" || !matrixCommand;
+      const name = blocked ? match + " (" + label("settings.locked") + ")" : match;
+      return h("li", { ...attributes, "aria-label": name }, lead, glitched(hidden));
     })
   );
   palette.input.setAttribute("aria-expanded", String(palette.matches.length > 0));
@@ -360,9 +361,22 @@ function showOptions(matches, initial = 0) {
   scrollToEnd();
 }
 
-function lockedOption(match) {
-  if (match === "bg effect rain") return effectLocked("rain");
-  return !funInstalled && match.split(" ")[0] === "matrix";
+function glitched(text) {
+  const element = h("span");
+  corrupt(element, () => text);
+  return element;
+}
+
+function matrixAccess() {
+  if (!funInstalled) return "missing";
+  return effectLocked("rain") ? "locked" : "open";
+}
+
+function matrixHelpRow() {
+  const text = label(MATRIX_HELP[matrixAccess()]);
+  const gap = " ".repeat(HELP_COLUMN - "matrix".length);
+  if (!effectLocked("rain")) return "matrix" + gap + text;
+  return [h("span", { class: "visually-hidden" }, "matrix"), glitched("matrix"), gap + text];
 }
 
 function setActive(index) {
@@ -528,7 +542,7 @@ function funHelp() {
 
 function funHelpRows() {
   const { name, version } = FUN_PACKAGE;
-  return [helpRow([`# ${name} ${version}`, "funHeader"]), ...funHelp().map(helpRow)];
+  return [helpRow([`# ${name} ${version}`, "funHeader"]), ...funHelp().map((row) => (row[0] === "matrix" ? matrixHelpRow() : helpRow(row)))];
 }
 
 function candidate() {
@@ -660,6 +674,7 @@ function background(args) {
   return backgroundStatus();
 }
 
+const MATRIX_HELP = { missing: "appearance.matrix.lockedFun", locked: "palette.help.matrixLocked", open: "palette.help.matrix" };
 const MATRIX_REPLIES = {
   on: { run: enterMatrix, [CHANGED]: "appearance.matrix.on", [ALREADY]: "appearance.matrix.alreadyOn", [LOCKED]: "appearance.matrix.lockedFun" },
   off: { run: leaveMatrix, [CHANGED]: "appearance.matrix.off", [ALREADY]: "appearance.matrix.alreadyOff" },
