@@ -2,7 +2,7 @@ import { savePreference } from "./storage.js";
 import { record } from "./visit.js";
 
 const STORAGE_KEY = "theme";
-const THEMES = ["dark", "light"];
+export const THEMES = ["dark", "light"];
 const SPREAD = { duration: 750, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.9)" };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 

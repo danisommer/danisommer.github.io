@@ -86,9 +86,11 @@ export function createVim(dialog, shell, prompt) {
   });
   dialog.addEventListener("close", leave);
 
-  return () => {
+  function open() {
     shell.hidden = true;
     panel.hidden = false;
     setMode("normal");
-  };
+  }
+
+  return { open, leave };
 }

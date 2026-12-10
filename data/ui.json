@@ -9,6 +9,22 @@
     "menu": { "pt": "Menu", "en": "Menu" },
     "close": { "pt": "Fechar", "en": "Close" }
   },
+  "settings": {
+    "title": { "pt": "Preferências", "en": "Preferences" },
+    "background": { "pt": "Fundo da página", "en": "Page background" },
+    "mode": { "pt": "Efeito", "en": "Effect" },
+    "lava": { "pt": "Lâmpadas de lava", "en": "Lava lamps" },
+    "rain": { "pt": "Chuva Matrix", "en": "Matrix rain" },
+    "rainLocked": { "pt": "Chuva Matrix (bloqueada)", "en": "Matrix rain (locked)" },
+    "locked": { "pt": "bloqueado", "en": "locked" },
+    "matrixHint": { "pt": "Matrix bloqueado. Execute apt install fun no terminal para liberá-lo.", "en": "Matrix is locked. Run apt install fun in the terminal to unlock it." },
+    "color": { "pt": "Cor", "en": "Color" },
+    "auto": { "pt": "Automática", "en": "Automatic" },
+    "speed": { "pt": "Velocidade", "en": "Speed" },
+    "size": { "pt": "Tamanho", "en": "Size" },
+    "opacity": { "pt": "Opacidade", "en": "Opacity" },
+    "reset": { "pt": "Restaurar fundo padrão", "en": "Restore default background" }
+  },
   "hero": {
     "focus": { "pt": "Experiência com", "en": "Experience with" },
     "now": { "pt": "Agora", "en": "Now" },
@@ -150,7 +166,8 @@
     "close": { "pt": "Fechar registro", "en": "Close log" }
   },
   "palette": {
-    "hint": { "pt": "pressione / para rodar um comando", "en": "press / to run a command" },
+    "hint": { "pt": "Abrir terminal", "en": "Open terminal" },
+    "customizeBackground": { "pt": "Personalizar o fundo pelo terminal", "en": "Customize the background in the terminal" },
     "input": { "pt": "Comando", "en": "Command" },
     "move": { "pt": "Arraste o título ou use as setas para mover. Arraste uma borda ou um canto ou use Shift + setas para redimensionar.", "en": "Drag the title or use the arrow keys to move. Drag an edge or corner or use Shift + arrow keys to resize." },
     "placeholder": { "pt": "digite help e Enter", "en": "type help and press Enter" },

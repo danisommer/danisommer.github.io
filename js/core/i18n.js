@@ -1,6 +1,7 @@
 import { readPreference, savePreference } from "./storage.js";
 
 const LOCALES = { pt: "pt-BR", en: "en" };
+export const LANGUAGES = Object.keys(LOCALES);
 const FALLBACK_LANGUAGE = "pt";
 const STORAGE_KEY = "language";
 const DATE_PATTERN = /^(\d{4})(?:-(0[1-9]|1[0-2]))?$/;

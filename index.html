@@ -69,9 +69,10 @@
                 <a href="#contact" data-i18n="nav.contact"></a>
             </nav>
             <div class="header-tools">
-                <button type="button" class="palette-hint" data-palette-open data-i18n-aria-label="palette.hint" aria-keyshortcuts="/ Control+K Meta+K">
+                <button type="button" class="palette-hint" data-palette-open aria-haspopup="dialog" data-i18n-aria-label="palette.hint" aria-keyshortcuts="/ Control+K Meta+K">
+                    <span class="palette-symbol" aria-hidden="true">&gt;_</span>
+                    Terminal
                     <kbd aria-hidden="true">/</kbd>
-                    <span data-i18n="palette.hint"></span>
                 </button>
                 <div class="language-toggle" role="group" data-i18n-aria-label="a11y.language">
                     <button type="button" data-lang="pt" lang="pt-BR" title="Português">PT</button>
@@ -108,6 +109,25 @@
     </div>
 
     <div class="overlay" aria-hidden="true"></div>
+
+    <section id="site-settings" class="site-settings" popover="manual" role="dialog" aria-labelledby="settings-title">
+        <div class="settings-heading">
+            <h2 id="settings-title" data-i18n="settings.title"></h2>
+            <button type="button" class="palette-close" popovertarget="site-settings" popovertargetaction="hide" data-i18n="nav.close"></button>
+        </div>
+        <fieldset>
+            <legend class="label" data-i18n="settings.background"></legend>
+            <div class="settings-pair">
+                <label><span data-i18n="settings.mode"></span><select name="mode"></select></label>
+                <label><span data-i18n="settings.color"></span><select name="color"></select></label>
+            </div>
+            <p id="settings-matrix-hint" data-i18n="settings.matrixHint" hidden></p>
+            <div class="settings-ranges"></div>
+        </fieldset>
+        <div class="settings-actions">
+            <button type="button" class="link" data-reset-background data-i18n="settings.reset"></button>
+        </div>
+    </section>
 
     <main id="top">
         <section id="home" class="hero">

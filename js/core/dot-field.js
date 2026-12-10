@@ -94,7 +94,7 @@ const noise = createNoise();
  * área), sobem e descem em ciclos próprios, esticam como uma gota (a cauda para trás) enquanto se movem e, como o
  * brilho vem da soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma
  * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos. Todos os pontos ficam na cor do
- * texto.
+ * texto quando inativos; o efeito ganha a cor escolhida nas preferências.
  * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam, também
  * quando a grade está encolhida por um transform (as janelas afastam o fundo junto com o conteúdo); cliques e
  * movimentos dentro de um diálogo são ignorados. A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
@@ -115,6 +115,7 @@ export function initDotField() {
   const configure = (changes) => {
     Object.assign(settings, changes);
     saveBackground(settings);
+    document.dispatchEvent(new Event("backgroundchange"));
   };
   if (!canvasSupported) {
     console.warn("Canvas 2D indisponível: o fundo de pontos foi desativado.");
@@ -246,7 +247,7 @@ function createField({ mode, settings = BACKGROUND_DEFAULTS, container, header, 
       const style = getComputedStyle(layer.element);
       const custom = settings.color === "auto" ? "" : settings.color;
       layer.glyphColor = custom || cssValue(style, "--color-matrix");
-      layer.color = custom || style.getPropertyValue("--dot-color").trim() || cssValue(style, "--color-text");
+      layer.color = style.getPropertyValue("--dot-color").trim() || cssValue(style, "--color-text");
     }
   };
 
@@ -718,12 +719,14 @@ function paint(field) {
  */
 function spritesFor(field, layer) {
   const { mode, size: scale, opacity } = field.settings;
-  const rain = mode === "rain";
-  const key = [layer.color, layer.glyphColor, field.ratio, mode, scale, opacity].join("|");
+  const rain = mode === "rain" && opacity > 0;
+  const effectColor = field.settings.color;
+  const key = [layer.color, layer.glyphColor, effectColor, field.ratio, mode, scale, opacity].join("|");
   if (layer.sprites?.key === key) return layer.sprites;
 
   const { size, alpha } = layer.look;
-  const dot = 2 * Math.ceil((size[1] * scale * field.ratio) / 2 + 1);
+  const activeSize = size[1] * scale;
+  const dot = 2 * Math.ceil(Math.max(size[0], activeSize) * field.ratio / 2 + 1);
   const cell = rain ? 2 * Math.floor((SPACING * field.ratio) / 2) : dot;
   const columns = rain ? Math.max(SPRITE_STEPS, RAIN.glyphs.length) : SPRITE_STEPS;
   const canvas = h("canvas", { width: cell * columns, height: cell * (rain ? 1 + RAIN.steps : 1) });
@@ -731,21 +734,38 @@ function spritesFor(field, layer) {
 
   context.fillStyle = layer.color;
   for (let step = 0; step < SPRITE_STEPS; step += 1) {
-    const level = step / (SPRITE_STEPS - 1);
-    context.globalAlpha = opacity * (alpha[0] + (alpha[1] - alpha[0]) * level);
-    context.beginPath();
-    context.arc(step * cell + cell / 2, cell / 2, ((size[0] + (size[1] - size[0]) * level) / 2) * scale * field.ratio, 0, Math.PI * 2);
-    context.fill();
+    const level = opacity * step / (SPRITE_STEPS - 1);
+    if (!rain && effectColor !== "auto" && level > 0) {
+      context.fillStyle = level === 1 ? effectColor : `color-mix(in srgb, ${layer.color}, ${effectColor} ${level * 100}%)`;
+    }
+    const diameter = size[0] + (activeSize - size[0]) * level;
+    context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
+    fillDot(context, step * cell + cell / 2, cell / 2, diameter * field.ratio / 2);
   }
-  if (rain) drawGlyphs(context, layer, cell, field.ratio * scale, opacity);
+  if (rain) drawGlyphs(context, layer, cell, field.ratio, scale, opacity);
   layer.sprites = { key, canvas, cell };
   return layer.sprites;
 }
 
-function drawGlyphs(context, layer, cell, ratio, opacity) {
+function fillDot(context, x, y, radius) {
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.fill();
+}
+
+function drawGlyphs(context, layer, cell, ratio, scale, opacity) {
+  if (opacity < 1) {
+    context.fillStyle = layer.color;
+    context.globalAlpha = layer.look.alpha[0] * (1 - opacity);
+    for (let row = 1; row <= RAIN.steps; row += 1) {
+      for (let column = 0; column < RAIN.glyphs.length; column += 1) {
+        fillDot(context, (column + 0.5) * cell, (row + 0.5) * cell, layer.look.size[0] * ratio / 2);
+      }
+    }
+  }
   context.fillStyle = layer.glyphColor;
   const [low, high] = RAIN.alpha;
-  context.font = `${Math.round(SPACING * RAIN.font * ratio)}px ${cssValue(getComputedStyle(layer.element), "--font-mono")}`;
+  context.font = `${Math.round(SPACING * RAIN.font * ratio * scale)}px ${cssValue(getComputedStyle(layer.element), "--font-mono")}`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   for (let step = 0; step < RAIN.steps; step += 1) {
@@ -885,8 +905,9 @@ function drawLayer(field, layer, scroll) {
   const sprites = spritesFor(field, layer);
   const drawn = drawnCells(field, layer, sprites);
   const { cell } = sprites;
-  const raining = field.settings.mode === "rain";
-  const lava = field.mode.lava && !raining;
+  const effectsVisible = field.settings.opacity > 0;
+  const raining = effectsVisible && field.settings.mode === "rain";
+  const lava = effectsVisible && field.mode.lava && !raining;
   if (lava) ensurePatches(field, layer, field.ambientTime);
   const patches = lava ? patchesAt(layer, field.ambientTime) : null;
   const light = lava ? patchLightRows(field, layer) : null;
@@ -911,11 +932,14 @@ function drawLayer(field, layer, scroll) {
 
     for (let column = firstColumn; column <= lastColumn; column += 1) {
       const x = offsetX + column * SPACING;
-      const dotX = screenX(layer, x);
-      const glow = cursorGlow(field.cursor, dotX, dotY) + clickGlow(field.clicks, dotX, dotY, scroll) + ownGlow(layer, x, y, now);
-      const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, row * columns + column, glow, now) : Math.min(1, glow);
-      const glyph = rain ? rainSprite(rain[column - firstColumn], layer.seed.rain, column, row, level, field.ambientTime) : -1;
-      const sprite = glyph >= 0 ? glyph : Math.round(level * (SPRITE_STEPS - 1));
+      let sprite = 0;
+      if (effectsVisible) {
+        const dotX = screenX(layer, x);
+        const glow = cursorGlow(field.cursor, dotX, dotY) + clickGlow(field.clicks, dotX, dotY, scroll) + ownGlow(layer, x, y, now);
+        const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, row * columns + column, glow, now) : Math.min(1, glow);
+        const glyph = rain ? rainSprite(rain[column - firstColumn], layer.seed.rain, column, row, level, field.ambientTime) : -1;
+        sprite = glyph >= 0 ? glyph : Math.round(level * (SPRITE_STEPS - 1));
+      }
       const slot = rowSlot + column;
       if (drawn.steps[slot] === sprite) continue;
 

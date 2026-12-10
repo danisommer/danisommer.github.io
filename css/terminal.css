@@ -338,15 +338,22 @@ body:has(.visit-log[data-state="collapsed"]) .footer-bar {
 .palette-hint {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
+    min-height: 32px;
+    padding: 3px 9px;
+    border: 1px solid var(--color-line-strong);
     font-family: var(--font-mono);
     font-size: 12px;
-    color: var(--color-text-3);
-    transition: color 0.2s ease;
+    color: var(--color-text);
+    transition: border-color 0.2s ease;
+}
+
+.palette-symbol {
+    color: var(--color-accent-text);
 }
 
 .palette-hint:hover {
-    color: var(--color-text);
+    border-color: var(--color-accent-mark);
 }
 
 .palette-hint kbd {
@@ -694,8 +701,8 @@ body:has(.mobile-nav.is-open) .palette {
     }
 }
 
-@media (max-width: 1240px) {
-    .palette-hint span {
+@media (max-width: 992px) {
+    .palette-hint kbd {
         display: none;
     }
 }

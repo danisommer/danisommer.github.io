@@ -1,9 +1,9 @@
-import { BACKGROUND_COLORS, BACKGROUND_DEFAULTS, BACKGROUND_RANGES, backgroundPreset, backgroundValue, colorToken } from "../core/background.js";
+import { BACKGROUND_COLORS, BACKGROUND_DEFAULTS, BACKGROUND_MODES, BACKGROUND_RANGES, backgroundPreset, backgroundValue, colorToken } from "../core/background.js";
 import { h } from "../core/dom.js";
-import { getLanguage, label } from "../core/i18n.js";
+import { getLanguage, label, LANGUAGES } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
-import { readPreference, savePreference } from "../core/storage.js";
-import { setTheme } from "../core/theme.js";
+import { funInstalled, markFunInstalled } from "../core/fun.js";
+import { setTheme, THEMES } from "../core/theme.js";
 import { record } from "../core/visit.js";
 import { positionTerminal } from "./terminal-window.js";
 import { createVim } from "./vim.js";
@@ -14,9 +14,6 @@ import { showVisitLog } from "./visit-log.js";
 import { scrollToSection } from "./windows.js";
 
 const SECTIONS = ["experience", "projects", "skills", "about", "contact"];
-const THEMES = ["dark", "light"];
-const LANGUAGES = ["pt", "en"];
-const FUN_STORAGE_KEY = "portfolio-fun-installed";
 const FUN_PACKAGE = { name: "fun", version: "1.0", size: "4.2 kB" };
 const HELP = [
   ["help", "help"],
@@ -70,7 +67,6 @@ const palette = {
   history: [],
   recall: null,
   draft: "",
-  installed: readPreference(FUN_STORAGE_KEY) === "true",
   stream: null,
   fortune: null,
 };
@@ -82,7 +78,7 @@ const act = (action) => ({ action });
 const stream = (play) => ({ play });
 
 const COMMANDS = {
-  help: () => table(...HELP.map(helpRow), ...(palette.installed ? funHelpRows() : [])),
+  help: () => table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : ["matrix".padEnd(HELP_COLUMN) + label("settings.matrixHint")])),
   open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
   cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
   ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
@@ -163,7 +159,7 @@ export function setup(context) {
   );
   document.body.append(palette.dialog);
   palette.fit = positionTerminal(palette.dialog, palette.bar);
-  palette.openEditor = createVim(palette.dialog, palette.screen, palette.input);
+  palette.editor = createVim(palette.dialog, palette.screen, palette.input);
 
   palette.close.addEventListener("click", () => palette.dialog.close());
   palette.screen.addEventListener("click", (event) => {
@@ -177,7 +173,7 @@ export function setup(context) {
   palette.input.addEventListener("keydown", onInputKey);
   palette.options.addEventListener("click", (event) => {
     const option = event.target.closest("[role=option]");
-    if (option) run(palette.matches[Array.from(palette.options.children).indexOf(option)]);
+    if (option) submit(palette.matches[Array.from(palette.options.children).indexOf(option)]);
   });
   palette.dialog.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !event.defaultPrevented) {
@@ -241,6 +237,12 @@ function open() {
   scrollToEnd();
 }
 
+export function openBackgroundHelp() {
+  open();
+  if (palette.screen.hidden) palette.editor.leave();
+  run("bg help");
+}
+
 function onInputKey(event) {
   if (palette.stream) {
     if (event.ctrlKey && event.key.toLowerCase() === "c") {
@@ -274,7 +276,7 @@ function onInputKey(event) {
       return;
     case "Enter":
       event.preventDefault();
-      run(palette.active >= 0 ? palette.matches[palette.active] : palette.input.value);
+      submit(palette.active >= 0 ? palette.matches[palette.active] : palette.input.value);
       return;
     default:
       return;
@@ -309,7 +311,9 @@ function refresh() {
   const query = palette.input.value.trimStart().toLowerCase();
   const [, key] = query.split(/\s+/);
   const isParameter = query.startsWith("bg ") && Object.hasOwn(BACKGROUND_DEFAULTS, key);
+  const matchesMatrix = query.length > 0 && ("matrix".startsWith(query) || query.startsWith("matrix "));
   palette.guide.textContent = isParameter ? backgroundGuide(key) : "";
+  if (!funInstalled && matchesMatrix) palette.guide.textContent = label("settings.matrixHint");
   const matches = query ? candidates(query).filter((item) => colorToken(item).startsWith(colorToken(query))).slice(0, MAX_OPTIONS) : [];
   const numeric = Object.hasOwn(BACKGROUND_RANGES, key);
   const preferTyped = isParameter && (numeric || query.trimEnd() === "bg " + key);
@@ -319,7 +323,11 @@ function refresh() {
 function showOptions(matches, initial = 0) {
   palette.matches = matches;
   palette.options.replaceChildren(
-    ...palette.matches.map((match, index) => h("li", { role: "option", id: `palette-option-${index}`, "aria-selected": "false" }, match))
+    ...palette.matches.map((match, index) => {
+      const locked = !funInstalled && (match.split(" ")[0] === "matrix" || match === "bg mode rain");
+      const text = locked ? match + " (" + label("settings.locked") + ")" : match;
+      return h("li", { role: "option", id: `palette-option-${index}`, "aria-selected": "false" }, text);
+    })
   );
   palette.input.setAttribute("aria-expanded", String(palette.matches.length > 0));
   setActive(palette.matches.length > 0 ? initial : -1);
@@ -347,7 +355,7 @@ function backgroundCandidates(query) {
   if (!query.startsWith("bg ") || !keys.includes(key)) return base;
 
   let values;
-  if (key === "mode") values = ["lava", "rain"];
+  if (key === "mode") values = BACKGROUND_MODES;
   else if (key === "color") {
     const lang = getLanguage();
     values = ["auto", ...BACKGROUND_COLORS.map((color) => color[lang])];
@@ -376,29 +384,33 @@ function candidates(query) {
     "history",
     "clear",
     `apt install ${FUN_PACKAGE.name}`,
-    ...(palette.installed ? [...funHelp().map(([usage]) => usage), "matrix on", "matrix off"] : []),
+    ...(funInstalled ? funHelp().map(([usage]) => usage) : ["matrix"]),
+    "matrix on", "matrix off",
   ];
 }
 
-function run(text) {
+function submit(text) {
   const line = text.trim();
   if (!line || palette.stream) return;
-
-  const [name, ...args] = line.split(/\s+/);
-  record("command.run", { input: `"${line}"` });
-  remember(line);
-  const result = execute(name, args);
 
   palette.input.value = "";
   palette.recall = null;
   refresh();
+  run(line);
+}
+
+function run(line) {
+  const [name, ...args] = line.split(/\s+/);
+  record("command.run", { input: `"${line}"` });
+  remember(line);
+  const result = execute(name, args);
   if (result.clear) {
     palette.output.replaceChildren();
     return;
   }
   write(`$ ${line}`, false, "palette-echo");
   if (result.editor) {
-    palette.openEditor();
+    palette.editor.open();
     return;
   }
   if (result.action) {
@@ -415,7 +427,8 @@ function run(text) {
 function execute(name, args) {
   if (Object.hasOwn(COMMANDS, name)) return COMMANDS[name](args);
   if (!Object.hasOwn(FUN, name)) return fail(`${name}: command not found (try help)`);
-  if (!palette.installed) return print(`Command '${name}' not found, but can be installed with:`, `apt install ${FUN_PACKAGE.name}`);
+  if (!funInstalled && name === "matrix") return fail(label("settings.matrixHint"));
+  if (!funInstalled) return print(`Command '${name}' not found, but can be installed with:`, `apt install ${FUN_PACKAGE.name}`);
   return FUN[name](args);
 }
 
@@ -505,7 +518,7 @@ function aptInstall([operation = "", ...packages]) {
   if (packages.length === 0) return fail("E: No packages specified");
   const unknown = packages.find((requested) => requested !== name);
   if (unknown) return fail(`E: Unable to locate package ${unknown}`);
-  if (palette.installed) {
+  if (funInstalled) {
     return print(`${name} is already the newest version (${version}).`, "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.");
   }
   return stream(download);
@@ -533,8 +546,7 @@ async function download(out) {
   out.write(`Unpacking ${name} (${version}) ...`);
   await out.wait(300);
   out.write(`Setting up ${name} (${version}) ...`);
-  palette.installed = true;
-  savePreference(FUN_STORAGE_KEY, "true");
+  markFunInstalled();
   out.write(label("palette.fun.installed", { name, version, count: funHelp().length }));
 }
 
@@ -585,7 +597,10 @@ async function train(out) {
 }
 
 function backgroundGuide(key) {
-  if (key === "mode") return "bg mode <lava | rain>";
+  if (key === "mode") {
+    const usage = "bg mode <" + BACKGROUND_MODES.join(" | ") + ">";
+    return funInstalled ? usage : usage + " · " + label("settings.matrixHint");
+  }
   if (key === "color") {
     const names = BACKGROUND_COLORS.map((color) => color[getLanguage()]);
     return "bg color <" + ["auto", ...names].join(" | ") + ">";
@@ -610,6 +625,7 @@ function background(args) {
     field.configure(BACKGROUND_DEFAULTS);
     return status();
   }
+  if (key === "mode" && raw === "rain" && !funInstalled) return fail(label("settings.matrixHint"));
   const value = args.length === 2 ? backgroundValue(key, raw) : null;
   if (value === null) {
     if (Object.hasOwn(BACKGROUND_DEFAULTS, key)) return args.length === 1 ? print(backgroundGuide(key)) : fail(backgroundGuide(key));

@@ -1,6 +1,7 @@
 import { h } from "../core/dom.js";
 import { formatNumericPeriod, label, t } from "../core/i18n.js";
 import { contactLink, cvLink, featuredContacts } from "../core/links.js";
+import { openBackgroundHelp } from "./palette.js";
 
 const ONGOING_TYPES = ["work", "junior-enterprise"];
 
@@ -12,9 +13,12 @@ export function render({ profile, experience }) {
   hero.querySelector(".hero-lede").textContent = t(profile.intro);
   renderPortrait(hero.querySelector(".hero-portrait"), profile.portrait);
   renderFocus(hero.querySelector(".hero-focus"), profile.focus);
+  const customize = h("button", { type: "button", class: "link", "aria-haspopup": "dialog" }, label("palette.customizeBackground"));
+  customize.addEventListener("click", openBackgroundHelp);
   hero.querySelector(".hero-actions").replaceChildren(
     cvLink(profile, "btn"),
-    ...featuredContacts(profile).map((contact) => contactLink(contact, "link"))
+    ...featuredContacts(profile).map((contact) => contactLink(contact, "link")),
+    customize
   );
   hero.querySelector(".hero-facts").replaceChildren(...facts(profile, experience.items));
 }
