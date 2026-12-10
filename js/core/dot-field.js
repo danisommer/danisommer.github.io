@@ -644,7 +644,9 @@ function createDrop(x, y, now, { life, radius, gain, shape, pulse }) {
 }
 
 function dropStrength(drop, now) {
-  return drop.gain * Math.sin(Math.PI * ((now - drop.born) / drop.life)) ** drop.shape;
+  const age = now - drop.born;
+  if (age < 0) return 0;
+  return drop.gain * Math.sin(Math.PI * (age / drop.life)) ** drop.shape;
 }
 
 function atApex(drop) {
