@@ -6,6 +6,9 @@ const STORAGE_KEY = "language";
 const DATE_PATTERN = /^(\d{4})(?:-(0[1-9]|1[0-2]))?$/;
 const NUMERIC_MONTH = { month: "2-digit", year: "numeric" };
 
+const dateFormats = new WeakMap();
+const pluralRulesByLocale = new Map();
+
 let language = initialLanguage();
 let dictionary = {};
 
@@ -60,6 +63,17 @@ export function label(key, values = {}) {
   return t(entry).replace(/\{(\w+)\}/g, (marker, name) => String(values[name] ?? marker));
 }
 
+/** `Intl.DateTimeFormat` de `locale` com `options` (um objeto constante), criado uma vez por par e reutilizado. */
+export function dateFormat(locale, options) {
+  const byLocale = dateFormats.get(options) ?? dateFormats.set(options, new Map()).get(options);
+  return byLocale.get(locale) ?? byLocale.set(locale, new Intl.DateTimeFormat(locale, options)).get(locale);
+}
+
+/** `Intl.PluralRules` de `locale`, criado uma vez e reutilizado. */
+export function pluralRules(locale) {
+  return pluralRulesByLocale.get(locale) ?? pluralRulesByLocale.set(locale, new Intl.PluralRules(locale)).get(locale);
+}
+
 /** Período "07/2025 – Presente" no idioma atual; sem fim, exibe "Presente". */
 export function formatNumericPeriod(start, end) {
   return period(start, end, NUMERIC_MONTH);
@@ -92,7 +106,7 @@ function formatDate(value, format) {
   const [, year, month] = match;
   if (!month) return year;
 
-  return new Intl.DateTimeFormat(LOCALES[language], format).format(new Date(Number(year), Number(month) - 1));
+  return dateFormat(LOCALES[language], format).format(new Date(Number(year), Number(month) - 1));
 }
 
 function initialLanguage() {

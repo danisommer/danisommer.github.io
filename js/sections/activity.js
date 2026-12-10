@@ -1,7 +1,7 @@
 import { DOT_SPACING } from "../core/dot-field.js";
 import { h, svg } from "../core/dom.js";
 import { loadGithubActivity } from "../core/github-activity.js";
-import { label } from "../core/i18n.js";
+import { dateFormat, label, pluralRules } from "../core/i18n.js";
 import { externalLink } from "../core/links.js";
 
 const CELL = DOT_SPACING;
@@ -256,7 +256,7 @@ function countLabel(key, count, locale, values = {}) {
 
 function pluralForm(count, locale) {
   if (count === 0) return "none";
-  return new Intl.PluralRules(locale).select(count) === "one" ? "one" : "other";
+  return pluralRules(locale).select(count) === "one" ? "one" : "other";
 }
 
 function formatDay(isoDay, locale) {
@@ -264,5 +264,5 @@ function formatDay(isoDay, locale) {
 }
 
 function formatDate(date, locale) {
-  return new Intl.DateTimeFormat(locale, DAY_FORMAT).format(date);
+  return dateFormat(locale, DAY_FORMAT).format(date);
 }
