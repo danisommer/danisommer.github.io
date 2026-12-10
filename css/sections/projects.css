@@ -52,7 +52,7 @@
 .project-feature-index {
     font-family: var(--font-mono);
     font-size: 13px;
-    color: var(--color-cool-text);
+    color: var(--color-accent-text);
 }
 
 .project-feature-title {
