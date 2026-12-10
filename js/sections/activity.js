@@ -93,10 +93,55 @@ function snapOffset(board) {
   const origin = state.dotField.gridOrigin(board);
   if (!origin) return { x: 0, y: 0 };
 
-  const box = board.getBoundingClientRect();
-  const naturalLeft = box.left - (parseFloat(board.style.getPropertyValue("--snap-x")) || 0);
-  const naturalTop = box.top - (parseFloat(board.style.getPropertyValue("--snap-y")) || 0);
+  const placed = layoutOffset(board, origin.layer);
+  const naturalLeft = placed.x - (parseFloat(board.style.getPropertyValue("--snap-x")) || 0);
+  const naturalTop = placed.y - (parseFloat(board.style.getPropertyValue("--snap-y")) || 0);
   return { x: towardGrid(origin.x - CELL / 2 - naturalLeft), y: towardGrid(origin.y - CELL / 2 - naturalTop) };
+}
+
+/**
+ * Posição de `element` em relação a `ancestor` no layout, com precisão de subpixel e desfazendo os transforms do
+ * caminho (as janelas encolhem o conteúdo das seções). Só aceita escala e translação; outro transform levanta erro.
+ */
+function layoutOffset(element, ancestor) {
+  const box = element.getBoundingClientRect();
+  return layoutPoint({ x: box.left, y: box.top }, element, ancestor);
+}
+
+function layoutPoint(point, node, ancestor) {
+  if (node === ancestor) {
+    const frame = ancestor.getBoundingClientRect();
+    const scale = screenScale(ancestor);
+    return { x: (point.x - frame.left) / scale.x, y: (point.y - frame.top) / scale.y };
+  }
+
+  const style = getComputedStyle(node);
+  if (style.transform === "none") return layoutPoint(point, node.parentElement, ancestor);
+
+  const { a, d, e, f } = scaleMatrix(style);
+  const [originX, originY] = style.transformOrigin.split(" ").map(parseFloat);
+  const frame = node.getBoundingClientRect();
+  const scale = screenScale(node);
+  const corner = layoutPoint({ x: frame.left, y: frame.top }, node.parentElement, ancestor);
+  return {
+    x: corner.x - (originX - a * originX + e) + (point.x - frame.left) / scale.x,
+    y: corner.y - (originY - d * originY + f) + (point.y - frame.top) / scale.y,
+  };
+}
+
+function screenScale(node) {
+  if (!node) return { x: 1, y: 1 };
+  const style = getComputedStyle(node);
+  const outer = screenScale(node.parentElement);
+  if (style.transform === "none") return outer;
+  const { a, d } = scaleMatrix(style);
+  return { x: outer.x * a, y: outer.y * d };
+}
+
+function scaleMatrix(style) {
+  const matrix = new DOMMatrixReadOnly(style.transform);
+  if (!matrix.is2D || matrix.b !== 0 || matrix.c !== 0) throw new Error(`Transform não suportado ao encaixar a placa: ${style.transform}`);
+  return matrix;
 }
 
 function centeredOnGrid(free, snap) {

@@ -88,9 +88,9 @@ const noise = createNoise();
  * paradas. Sem canvas 2D, nada é criado.
  *
  * Devolve `{ wave(x, pageY), gridOrigin(element) }`. `wave`: onda na camada que está à frente no ponto (x na janela,
- * y na página); sem efeito quando as grades estão paradas. `gridOrigin`: centro, na janela, do primeiro ponto
- * (coluna e linha 0) da grade da camada que contém o elemento, para alinhar algo aos pontos; null fora de uma
- * camada ou sem canvas.
+ * y na página); sem efeito quando as grades estão paradas. `gridOrigin`: `{ layer, x, y }`, a camada que contém o
+ * elemento e o centro do primeiro ponto (coluna e linha 0) da grade dela, em relação ao canto da camada, para alinhar
+ * algo aos pontos; null fora de uma camada ou sem canvas.
  */
 export function initDotField() {
   if (!canvasSupported) {
@@ -120,8 +120,7 @@ export function initDotField() {
     gridOrigin(element) {
       const section = element.closest("main > section[id]");
       if (!section) return null;
-      const box = section.getBoundingClientRect();
-      return { x: box.left + gridOffset(main.clientWidth), y: box.top + SPACING / 2 };
+      return { layer: section, x: gridOffset(main.clientWidth), y: SPACING / 2 };
     },
   };
 }
