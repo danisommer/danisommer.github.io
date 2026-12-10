@@ -7,7 +7,8 @@ import { externalLink } from "../core/links.js";
 const CELL = DOT_SPACING;
 const ROWS = 7;
 const FRAME = 1;
-const SIDE = [4, 6, 8, 10, 12];
+const SIDE = [2, 6, 8, 10, 12];
+const SQUIRCLE_CORNER = 0.05;
 const DAY_FORMAT = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
 const TIP_GAP = 6;
 
@@ -15,7 +16,7 @@ const state = { activity: null, dotField: null, weeks: 0 };
 
 /**
  * Guarda a grade do fundo, carrega a atividade uma vez e reencaixa a placa sempre que o layout do topo muda. Passar
- * o ponteiro (ou tocar) num dia mostra a contagem dele num balão acima do quadrado.
+ * o ponteiro (ou tocar) num dia mostra a contagem dele num balão acima da marca.
  */
 export function setup({ dotField }) {
   state.dotField = dotField;
@@ -34,8 +35,8 @@ export function setup({ dotField }) {
 /**
  * Contribuições no GitHub dos últimos 12 meses no topo da página, numa placa encaixada na grade do fundo e centrada
  * no bloco (na posição da grade mais próxima do centro): a moldura fica entre duas fileiras de pontos e cada dia
- * é um quadrado num ponto da grade (coluna = semana, linha = dia da semana), maior e mais forte conforme o nível. O fundo da
- * placa é opaco, então manchas, cursor e toques não entram nela. Sem espaço para o ano inteiro, mostra as semanas
+ * ocupa um ponto da grade (coluna = semana, linha = dia da semana): um quadradinho quando não há contribuição, senão
+ * um squircle, maior e mais forte conforme o nível. O fundo da placa é opaco, então manchas, cursor e toques não entram nela. Sem espaço para o ano inteiro, mostra as semanas
  * mais recentes que cabem e avisa quantas. Refeita ao trocar o idioma.
  */
 export function render() {
@@ -124,9 +125,8 @@ function matrix(weeks, activity, locale) {
     },
     weeks.flatMap((week, column) =>
       week.map((day) =>
-        svg("rect", {
-          ...square(column, day.weekday, day.level),
-          "data-level": day.level,
+        svg("path", {
+          ...mark(column, day.weekday, day.level),
           "data-label": countLabel("activity.day", day.count, locale, { date: formatDay(day.date, locale) }),
         })
       )
@@ -135,7 +135,7 @@ function matrix(weeks, activity, locale) {
 }
 
 function pointAt(board, target) {
-  const cell = target.closest(".activity-matrix rect");
+  const cell = target.closest(".activity-matrix .activity-day");
   if (!cell) {
     hideTip(board);
     return;
@@ -164,16 +164,41 @@ function legend() {
     svg(
       "svg",
       { viewBox: `0 0 ${SIDE.length * CELL} ${CELL}`, width: SIDE.length * CELL, height: CELL, "aria-hidden": "true" },
-      SIDE.map((_, level) => svg("rect", { ...square(level, 0, level), "data-level": level }))
+      SIDE.map((_, level) => svg("path", mark(level, 0, level)))
     ),
     label("activity.more")
   );
 }
 
-function square(column, row, level) {
+function mark(column, row, level) {
   const side = SIDE[level];
   const inset = (CELL - side) / 2;
-  return { x: column * CELL + inset, y: row * CELL + inset, width: side, height: side, "stroke-width": CELL - side };
+  const outline = level === 0 ? square : squircle;
+  return {
+    class: "activity-day",
+    d: outline(column * CELL + inset, row * CELL + inset, side),
+    "stroke-width": CELL - side,
+    "data-level": level,
+  };
+}
+
+function square(x, y, side) {
+  return `M${x} ${y}h${side}v${side}h${-side}Z`;
+}
+
+function squircle(x, y, side) {
+  const half = side / 2;
+  const corner = side * SQUIRCLE_CORNER;
+  const [left, centerX, right] = [x, x + half, x + side];
+  const [top, centerY, bottom] = [y, y + half, y + side];
+
+  return [
+    `M${left} ${centerY}`,
+    `C${left} ${top + corner} ${left + corner} ${top} ${centerX} ${top}`,
+    `S${right} ${top + corner} ${right} ${centerY}`,
+    `S${right - corner} ${bottom} ${centerX} ${bottom}`,
+    `S${left} ${bottom - corner} ${left} ${centerY}Z`,
+  ].join("");
 }
 
 function locale() {
