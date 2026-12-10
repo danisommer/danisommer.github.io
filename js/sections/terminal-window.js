@@ -1,0 +1,111 @@
+import { h } from "../core/dom.js";
+import { readPreference, savePreference } from "../core/storage.js";
+
+const STORAGE_KEY = "portfolio-terminal-window";
+const MIN_WIDTH = 260;
+const MIN_HEIGHT = 150;
+const ARROWS = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
+
+function clamp(value, min, max) {
+  return Math.max(0, Math.min(max, Math.max(min, value)));
+}
+
+function loadLayout() {
+  let saved;
+  try {
+    saved = JSON.parse(readPreference(STORAGE_KEY));
+  } catch {
+    return null;
+  }
+  if (!Number.isFinite(saved?.x) || !Number.isFinite(saved.y)) return null;
+  const layout = { x: saved.x, y: saved.y };
+  if (Number.isFinite(saved.width) && saved.width > 0 && Number.isFinite(saved.height) && saved.height > 0) {
+    layout.width = saved.width;
+    layout.height = saved.height;
+  }
+  return layout;
+}
+
+/** Move ou redimensiona a janela mantendo-a dentro da área visível. */
+export function positionTerminal(dialog, handle) {
+  let layout = loadLayout();
+  let drag = null;
+
+  function place(x, y) {
+    dialog.style.left = clamp(x, 0, document.documentElement.clientWidth - dialog.offsetWidth) + "px";
+    dialog.style.top = clamp(y, 0, window.innerHeight - dialog.offsetHeight) + "px";
+  }
+
+  function resize(width, height, maxWidth, maxHeight) {
+    dialog.style.width = clamp(width, MIN_WIDTH, maxWidth) + "px";
+    dialog.style.height = clamp(height, MIN_HEIGHT, maxHeight) + "px";
+  }
+
+  function fit() {
+    if (!dialog.open || !layout) return;
+    if (layout.width !== undefined) resize(layout.width, layout.height, document.documentElement.clientWidth, window.innerHeight);
+    place(layout.x, layout.y);
+  }
+
+  function remember(resized) {
+    layout = { ...layout, x: dialog.offsetLeft, y: dialog.offsetTop };
+    if (resized) {
+      layout.width = dialog.offsetWidth;
+      layout.height = dialog.offsetHeight;
+    }
+    savePreference(STORAGE_KEY, JSON.stringify(layout));
+  }
+
+  function bindDrag(target, operation) {
+    target.addEventListener("pointerdown", (event) => {
+      if (drag || event.button !== 0 || !event.isPrimary || event.target.closest("button")) return;
+      if (operation !== "move") event.preventDefault();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, rect: dialog.getBoundingClientRect(), changed: false };
+      target.setPointerCapture(event.pointerId);
+    });
+
+    target.addEventListener("pointermove", (event) => {
+      if (drag?.id !== event.pointerId || !target.hasPointerCapture(event.pointerId)) return;
+      drag.changed = true;
+      const { rect } = drag;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (operation === "move") {
+        place(rect.left + dx, rect.top + dy);
+      } else if (operation === "nw") {
+        resize(rect.width - dx, rect.height - dy, rect.right, rect.bottom);
+        place(rect.right - dialog.offsetWidth, rect.bottom - dialog.offsetHeight);
+      } else {
+        resize(rect.width + dx, rect.height + dy, document.documentElement.clientWidth - rect.left, window.innerHeight - rect.top);
+        place(rect.left, rect.top);
+      }
+    });
+    target.addEventListener("lostpointercapture", () => {
+      if (drag?.changed && dialog.open) remember(operation !== "move");
+      drag = null;
+    });
+  }
+
+  bindDrag(handle, "move");
+  for (const corner of ["nw", "se"]) {
+    const grip = h("span", { class: "palette-grip " + corner, "aria-hidden": "true" });
+    dialog.append(grip);
+    bindDrag(grip, corner);
+  }
+
+  handle.addEventListener("keydown", (event) => {
+    if (event.target !== handle || !Object.hasOwn(ARROWS, event.key)) return;
+    event.preventDefault();
+    const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = dialog;
+    const [dx, dy] = ARROWS[event.key];
+    if (event.shiftKey) {
+      resize(width + dx, height + dy, document.documentElement.clientWidth, window.innerHeight);
+      place(x, y);
+    } else {
+      place(x + dx, y + dy);
+    }
+    remember(event.shiftKey);
+  });
+  window.addEventListener("resize", fit);
+  return fit;
+}

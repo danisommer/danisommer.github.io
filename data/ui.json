@@ -152,6 +152,7 @@
   "palette": {
     "hint": { "pt": "pressione / para rodar um comando", "en": "press / to run a command" },
     "input": { "pt": "Comando", "en": "Command" },
+    "move": { "pt": "Arraste o título ou use as setas para mover. Arraste um canto marcado ou use Shift + setas para redimensionar.", "en": "Drag the title or use the arrow keys to move. Drag a marked corner or use Shift + arrow keys to resize." },
     "placeholder": { "pt": "digite help e Enter", "en": "type help and press Enter" },
     "welcome": {
       "pt": "Shell do portfólio. Digite help para ver os comandos; Tab completa, ↑/↓ percorre os comandos anteriores, Esc fecha.",
@@ -165,7 +166,17 @@
       "pt": "visitante não está no arquivo sudoers. Este incidente não será reportado: nada sai desta página.",
       "en": "visitor is not in the sudoers file. This incident will not be reported: nothing leaves this page."
     },
+    "backgroundUsage": {
+      "pt": "bg mostra os valores atuais. bg reset restaura os padrões. Use ponto nos valores decimais.",
+      "en": "bg shows current values. bg reset restores defaults. Use a decimal point for fractional values."
+    },
+    "bgUnits": {
+      "speed": { "pt": "velocidade · 1 é a normal, 2 é o dobro", "en": "speed · 1 is normal, 2 is twice as fast" },
+      "size": { "pt": "tamanho · 1 é o original, 0.5 é metade", "en": "size · 1 is the original size, 0.5 is half" },
+      "opacity": { "pt": "opacidade · 0 é invisível, 1 é a intensidade máxima", "en": "opacity · 0 is invisible, 1 is full intensity" }
+    },
     "help": {
+      "background": { "pt": "ajusta o fundo (bg help lista os parâmetros)", "en": "adjust the background (bg help lists settings)" },
       "help": { "pt": "esta lista", "en": "this list" },
       "open": { "pt": "vai até uma seção", "en": "go to a section" },
       "openProject": { "pt": "abre os detalhes de um projeto", "en": "open a project's details" },
@@ -182,14 +193,12 @@
       "funHeader": { "pt": "pacote instalado", "en": "installed package" },
       "fortune": { "pt": "um biscoito da sorte", "en": "a fortune cookie" },
       "uptime": { "pt": "há quanto tempo você está aqui", "en": "how long you have been here" },
-      "ping": { "pt": "mede a latência do Pix", "en": "measure Pix latency" },
-      "iex": { "pt": "abre um shell Elixir", "en": "open an Elixir shell" },
       "blame": { "pt": "descobre quem escreveu isto", "en": "find out who wrote this" },
       "coffee": { "pt": "passa um café", "en": "brew some coffee" },
       "hire": { "pt": "a melhor decisão do dia", "en": "the best decision of the day" },
       "sl": { "pt": "você quis dizer ls?", "en": "did you mean ls?" },
-      "matrix": { "pt": "siga o coelho branco", "en": "follow the white rabbit" },
-      "vim": { "pt": "boa sorte para sair", "en": "good luck getting out" },
+      "matrix": { "pt": "alterna a chuva de letras (on/off)", "en": "toggle letter rain (on/off)" },
+      "vim": { "pt": "abre o editor de notas da visita", "en": "open the scratch editor for this visit" },
       "rm": { "pt": "não faça isso", "en": "don't" },
       "exit": { "pt": "sai do shell", "en": "leave the shell" }
     },
@@ -203,15 +212,17 @@
         "pt": "O servidor se recusa a passar café porque é um bule (RFC 2324). Aceita um chá?",
         "en": "The server refuses to brew coffee because it is a teapot (RFC 2324). Tea, perhaps?"
       },
-      "settled": { "pt": "liquidado", "en": "settled" },
-      "ping": { "pt": "Disponível 24/7, inclusive nos feriados.", "en": "Available 24/7, holidays included." },
       "hire": { "pt": "Ótima decisão. Abrindo o formulário de contato…", "en": "Great call. Opening the contact form…" },
       "hireSubject": { "pt": "Proposta de trabalho", "en": "Job opportunity" },
       "hireOther": { "pt": "hire: só há um candidato disponível: {name}", "en": "hire: only one candidate available: {name}" },
-      "matrix": { "pt": "Acorda, Neo…", "en": "Wake up, Neo…" },
       "vim": {
-        "pt": "Você entrou no vim. Ninguém nunca saiu. (Dica: aqui o Esc funciona.)",
-        "en": "You are now in vim. No one has ever left. (Hint: Esc works here.)"
+        "note": { "pt": "Nota desta visita", "en": "Scratch note for this visit" },
+        "normal": { "pt": "NORMAL · i para editar · : para comandos", "en": "NORMAL · i to edit · : for commands" },
+        "insert": { "pt": "INSERÇÃO · Esc volta ao modo normal", "en": "INSERT · Esc returns to normal mode" },
+        "command": { "pt": ":w salva · :q sai · :wq salva e sai · :q! descarta", "en": ":w saves · :q quits · :wq saves and quits · :q! discards" },
+        "unsaved": { "pt": "Alterações pendentes. Use :wq para salvar e sair ou :q! para descartar.", "en": "Unsaved changes. Use :wq to save and quit or :q! to discard." },
+        "saved": { "pt": "Nota salva nesta visita.", "en": "Note saved for this visit." },
+        "unknown": { "pt": "Comando desconhecido.", "en": "Unknown command." }
       },
       "rm": {
         "pt": "Boa tentativa. Isto roda no seu navegador: o máximo que dá para apagar é a aba.",

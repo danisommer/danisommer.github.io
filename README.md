@@ -222,8 +222,7 @@ js/main.js            carrega data/*.json e monta cada seção
 js/core/              idioma (i18n.js), tema, carga do conteúdo, criação de elementos (dom.js),
                       links compartilhados: currículo e contatos (links.js), fundo de pontos (dot-field.js),
                       player de vídeo (video-player.js), atividade do GitHub (github-activity.js),
-                      eventos desta visita, só na memória da página (visit.js), chuva de caracteres do
-                      comando matrix (digital-rain.js)
+                      eventos desta visita (visit.js) e preferências do fundo (background.js)
 js/sections/          um módulo por seção: setup() liga os eventos uma vez; render() monta o HTML
                       e roda de novo quando o idioma muda; reveal.js (animações de entrada), visit-log.js
                       (registro da visita), palette.js (linha de comando) e activity.js (matriz de atividade

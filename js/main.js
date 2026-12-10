@@ -38,6 +38,7 @@ async function start() {
   record("page.load", { lang: getLanguage(), theme: document.documentElement.dataset.theme });
 
   const changeLanguage = (language) => {
+    if (language === getLanguage()) return;
     const previous = visibleTexts();
     setLanguage(language);
     record("lang.change", { value: language });

@@ -1,3 +1,4 @@
+import { BACKGROUND_DEFAULTS, loadBackground, saveBackground } from "./background.js";
 import { h } from "./dom.js";
 
 const SPACING = 22;
@@ -69,6 +70,17 @@ const MODE = {
 };
 const PULSE = { apex: 0.85, beats: 2, edge: 2, life: [4200, 5800] };
 const WAVE = { speed: 0.95, width: 36, gain: 0.85, life: 1100 };
+const RAIN = {
+  glyphs: [..."ｦｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789"],
+  font: 0.68,
+  steps: 8,
+  alpha: [0.12, 1],
+  speed: [5, 14],
+  gap: [18, 40],
+  trail: [6, 16],
+  base: 0.55,
+  flicker: [900, 2600],
+};
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -95,23 +107,24 @@ const noise = createNoise();
  * ele volta (`contextrestored`), é redesenhada inteira. Sem cursor em movimento, rolagem, cliques ou ondas, anima a `AMBIENT_FPS`. Pausa com a aba oculta; com
  * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
- * A cor dos pontos é `--dot-color` da camada, quando definida, senão `--color-text`; é relida ao trocar o tema e em
- * `restyle()`.
- *
- * Devolve `{ wave(x, pageY), gridOrigin(element), restyle() }`. `wave`: onda na camada que está à frente no ponto (x na janela,
- * y na página); sem efeito quando as grades estão paradas. `gridOrigin`: `{ layer, x, y }`, a camada que contém o
- * elemento e o centro do primeiro ponto (coluna e linha 0) da grade dela, em relação ao canto da camada, para alinhar
- * algo aos pontos; null fora de uma camada ou sem canvas. `restyle`: relê as cores, para quem mudou `--dot-color`.
+ * No modo de chuva, os caracteres ocupam os centros da mesma grade e as manchas ficam desativadas.
+ * configure() aplica e salva as preferências da página. gridOrigin() alinha elementos à grade.
  */
 export function initDotField() {
+  const settings = loadBackground();
+  const configure = (changes) => {
+    Object.assign(settings, changes);
+    saveBackground(settings);
+  };
   if (!canvasSupported) {
     console.warn("Canvas 2D indisponível: o fundo de pontos foi desativado.");
-    return { wave() {}, gridOrigin: () => null, restyle() {} };
+    return { wave() {}, gridOrigin: () => null, settings, configure };
   }
 
   const main = document.querySelector("main");
   const field = createField({
     mode: MODE.page,
+    settings,
     container: main,
     header: document.querySelector(".site-header"),
     elements: [...document.querySelectorAll("main > section[id]")],
@@ -133,7 +146,11 @@ export function initDotField() {
       if (!section) return null;
       return { layer: section, x: gridOffset(main.clientWidth), y: SPACING / 2 };
     },
-    restyle: field.restyle,
+    settings,
+    configure(changes) {
+      configure(changes);
+      field.restyle();
+    },
   };
 }
 
@@ -160,7 +177,7 @@ export function attachDotField(panel) {
   new MutationObserver(field.sync).observe(dialog, { attributes: true, attributeFilter: ["open"] });
 }
 
-function createField({ mode, container, header, elements, shown, accepts }) {
+function createField({ mode, settings = BACKGROUND_DEFAULTS, container, header, elements, shown, accepts }) {
   const field = {
     mode,
     main: container,
@@ -182,6 +199,8 @@ function createField({ mode, container, header, elements, shown, accepts }) {
     lastPrune: 0,
     lastFrame: null,
     scrolled: false,
+    settings,
+    ambientTime: 0,
     frame: null,
     moving: false,
   };
@@ -225,7 +244,9 @@ function createField({ mode, container, header, elements, shown, accepts }) {
   const readColors = () => {
     for (const layer of field.layers) {
       const style = getComputedStyle(layer.element);
-      layer.color = style.getPropertyValue("--dot-color").trim() || cssColor(style, "--color-text");
+      const custom = settings.color === "auto" ? "" : settings.color;
+      layer.glyphColor = custom || cssValue(style, "--color-matrix");
+      layer.color = custom || style.getPropertyValue("--dot-color").trim() || cssValue(style, "--color-text");
     }
   };
 
@@ -372,7 +393,8 @@ function createLayer(element, mode) {
     span: { left: 0, right: 0 },
     live: { top: 0, bottom: 0 },
     draw: null,
-    seed: { x: Math.random() * 1000, y: Math.random() * 1000, z: Math.random() * 1000 },
+    seed: { x: Math.random() * 1000, y: Math.random() * 1000, z: Math.random() * 1000, rain: Math.floor(Math.random() * 2 ** 31) },
+    rainColumns: new Map(),
     patches: [],
     patchGroups: 0,
     patchLight: null,
@@ -451,6 +473,7 @@ function step(field, now) {
   const follow = Math.min(CURSOR.followMax, CURSOR.follow + Math.hypot(dx, dy) * CURSOR.followPerPx);
   const fade = cursor.targetStrength > cursor.strength ? CURSOR.fadeIn : CURSOR.fadeOut;
 
+  if (field.lastFrame !== null) field.ambientTime += (now - field.lastFrame) * field.settings.speed;
   field.lastFrame = now;
   field.scrolled = false;
   field.now = now;
@@ -689,30 +712,57 @@ function paint(field) {
   }
 }
 
+/**
+ * Tira de sprites da camada: na primeira linha, o ponto em `SPRITE_STEPS` níveis; com a chuva ligada, as células
+ * crescem até o espaçamento da grade e cada linha seguinte traz todos os caracteres num nível de `RAIN.steps`.
+ */
 function spritesFor(field, layer) {
-  const key = `${layer.color}|${field.ratio}`;
+  const { mode, size: scale, opacity } = field.settings;
+  const rain = mode === "rain";
+  const key = [layer.color, layer.glyphColor, field.ratio, mode, scale, opacity].join("|");
   if (layer.sprites?.key === key) return layer.sprites;
 
   const { size, alpha } = layer.look;
-  const cell = 2 * Math.ceil((size[1] * field.ratio) / 2 + 1);
-  const canvas = h("canvas", { width: cell * SPRITE_STEPS, height: cell });
+  const dot = 2 * Math.ceil((size[1] * scale * field.ratio) / 2 + 1);
+  const cell = rain ? 2 * Math.floor((SPACING * field.ratio) / 2) : dot;
+  const columns = rain ? Math.max(SPRITE_STEPS, RAIN.glyphs.length) : SPRITE_STEPS;
+  const canvas = h("canvas", { width: cell * columns, height: cell * (rain ? 1 + RAIN.steps : 1) });
   const context = canvas.getContext("2d");
 
   context.fillStyle = layer.color;
   for (let step = 0; step < SPRITE_STEPS; step += 1) {
     const level = step / (SPRITE_STEPS - 1);
-    context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
+    context.globalAlpha = opacity * (alpha[0] + (alpha[1] - alpha[0]) * level);
     context.beginPath();
-    context.arc(step * cell + cell / 2, cell / 2, ((size[0] + (size[1] - size[0]) * level) / 2) * field.ratio, 0, Math.PI * 2);
+    context.arc(step * cell + cell / 2, cell / 2, ((size[0] + (size[1] - size[0]) * level) / 2) * scale * field.ratio, 0, Math.PI * 2);
     context.fill();
   }
+  if (rain) drawGlyphs(context, layer, cell, field.ratio * scale, opacity);
   layer.sprites = { key, canvas, cell };
   return layer.sprites;
 }
 
-function cssColor(style, name) {
+function drawGlyphs(context, layer, cell, ratio, opacity) {
+  context.fillStyle = layer.glyphColor;
+  const [low, high] = RAIN.alpha;
+  context.font = `${Math.round(SPACING * RAIN.font * ratio)}px ${cssValue(getComputedStyle(layer.element), "--font-mono")}`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  for (let step = 0; step < RAIN.steps; step += 1) {
+    context.globalAlpha = opacity * (low + ((high - low) * step) / (RAIN.steps - 1));
+    RAIN.glyphs.forEach((glyph, index) => context.fillText(glyph, index * cell + cell / 2, (step + 1) * cell + cell / 2));
+  }
+}
+
+function spriteOrigin({ cell }, sprite) {
+  if (sprite < SPRITE_STEPS) return [sprite * cell, 0];
+  const glyph = sprite - SPRITE_STEPS;
+  return [(glyph % RAIN.glyphs.length) * cell, (1 + Math.floor(glyph / RAIN.glyphs.length)) * cell];
+}
+
+function cssValue(style, name) {
   const value = style.getPropertyValue(name).trim();
-  if (!value) throw new Error(`Cor ${name} não definida para o fundo de pontos.`);
+  if (!value) throw new Error(`${name} não definido para o fundo de pontos.`);
   return value;
 }
 
@@ -835,9 +885,11 @@ function drawLayer(field, layer, scroll) {
   const sprites = spritesFor(field, layer);
   const drawn = drawnCells(field, layer, sprites);
   const { cell } = sprites;
-  if (field.mode.lava) ensurePatches(field, layer, now);
-  const patches = patchesAt(layer, now);
-  const light = patchLightRows(field, layer);
+  const raining = field.settings.mode === "rain";
+  const lava = field.mode.lava && !raining;
+  if (lava) ensurePatches(field, layer, field.ambientTime);
+  const patches = lava ? patchesAt(layer, field.ambientTime) : null;
+  const light = lava ? patchLightRows(field, layer) : null;
   const half = sprites.cell / 2;
   const from = Math.max(localY(layer, layer.draw.top), canvasTop);
   const to = Math.min(localY(layer, layer.draw.bottom), canvasTop + canvasHeight);
@@ -847,6 +899,7 @@ function drawLayer(field, layer, scroll) {
   const maxX = Math.min(layer.span.right + SPACING / 2, field.width + field.bleed - SPACING / 2);
   const firstColumn = Math.ceil((minX - offsetX) / SPACING);
   const lastColumn = Math.floor((maxX - offsetX) / SPACING);
+  const rain = raining ? rainHeads(layer, firstColumn, lastColumn, field.ambientTime) : null;
 
   for (let row = firstRow; row <= lastRow; row += 1) {
     const y = row * SPACING + SPACING / 2;
@@ -854,20 +907,22 @@ function drawLayer(field, layer, scroll) {
     const drawY = Math.round((y - canvasTop) * ratio) - half;
     const gridRow = row >= 0 && row <= lastGridRow;
     const rowSlot = (row - drawn.rowBase) * drawn.stride - drawn.columnBase;
-    if (gridRow) refreshPatchRow(field, layer, light, patches, row, now);
+    if (light && gridRow) refreshPatchRow(field, layer, light, patches, row, field.ambientTime);
 
     for (let column = firstColumn; column <= lastColumn; column += 1) {
       const x = offsetX + column * SPACING;
       const dotX = screenX(layer, x);
       const glow = cursorGlow(field.cursor, dotX, dotY) + clickGlow(field.clicks, dotX, dotY, scroll) + ownGlow(layer, x, y, now);
       const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, row * columns + column, glow, now) : Math.min(1, glow);
-      const sprite = Math.round(level * (SPRITE_STEPS - 1));
+      const glyph = rain ? rainSprite(rain[column - firstColumn], layer.seed.rain, column, row, level, field.ambientTime) : -1;
+      const sprite = glyph >= 0 ? glyph : Math.round(level * (SPRITE_STEPS - 1));
       const slot = rowSlot + column;
       if (drawn.steps[slot] === sprite) continue;
 
       const drawX = Math.round((x + field.bleed) * ratio) - half;
       if (drawn.steps[slot] !== UNDRAWN) context.clearRect(drawX, drawY, cell, cell);
-      context.drawImage(sprites.canvas, sprite * cell, 0, cell, cell, drawX, drawY, cell, cell);
+      const [sourceX, sourceY] = spriteOrigin(sprites, sprite);
+      context.drawImage(sprites.canvas, sourceX, sourceY, cell, cell, drawX, drawY, cell, cell);
       drawn.steps[slot] = sprite;
     }
   }
@@ -891,14 +946,56 @@ function drawnCells(field, layer, sprites) {
     stride,
     rowBase: Math.floor(canvasTop / SPACING) - 1,
     columnBase: Math.floor((-field.bleed - field.offsetX) / SPACING) - 1,
-    steps: new Int8Array(rows * stride).fill(UNDRAWN),
+    steps: new Int16Array(rows * stride).fill(UNDRAWN),
   };
   return layer.drawn;
 }
 
+function rainHeads(layer, firstColumn, lastColumn, now) {
+  const heads = [];
+  for (let column = firstColumn; column <= lastColumn; column += 1) {
+    const { phase, speed, gap, trail } = rainColumn(layer, column);
+    heads.push({ head: Math.floor(phase + (speed * now) / 1000), gap, trail });
+  }
+  return heads;
+}
+
+function rainColumn(layer, column) {
+  const cached = layer.rainColumns.get(column);
+  if (cached) return cached;
+
+  const pick = (salt, [min, max]) => min + hash(layer.seed.rain, column, salt) * (max - min);
+  const params = {
+    phase: pick(1, [0, 1000]),
+    speed: pick(2, RAIN.speed),
+    gap: Math.round(pick(3, RAIN.gap)),
+    trail: Math.round(pick(4, RAIN.trail)),
+  };
+  layer.rainColumns.set(column, params);
+  return params;
+}
+
+function rainSprite({ head, gap, trail }, seed, column, row, level, now) {
+  const distance = (((head - row) % gap) + gap) % gap;
+  if (distance >= trail) return -1;
+
+  const strength = Math.min(1, (1 - distance / trail) * (RAIN.base + (1 - RAIN.base) * level));
+  const salt = hash(seed, column, row);
+  const epoch = Math.floor(now / (RAIN.flicker[0] + salt * (RAIN.flicker[1] - RAIN.flicker[0])) + salt * 7);
+  const glyph = Math.floor(hash(seed ^ epoch, column, row) * RAIN.glyphs.length);
+  return SPRITE_STEPS + Math.round(strength * (RAIN.steps - 1)) * RAIN.glyphs.length + glyph;
+}
+
+function hash(a, b, c) {
+  let value = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul(c | 0, 0x9e3779b1);
+  value = Math.imul(value ^ (value >>> 15), 0x85ebca6b);
+  value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
+  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+}
+
 function gridLevel({ pulses, heat }, light, key, glow, now) {
   const dim = pulses.get(key)?.dim ?? 0;
-  return Math.min(1, glow + light.values[key] + heatAt(heat, key, now)) * (1 - dim);
+  return Math.min(1, glow + (light?.values[key] ?? 0) + heatAt(heat, key, now)) * (1 - dim);
 }
 
 function cursorGlow(cursor, x, y) {

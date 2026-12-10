@@ -1,9 +1,12 @@
-import { startDigitalRain } from "../core/digital-rain.js";
+import { BACKGROUND_COLORS, BACKGROUND_DEFAULTS, BACKGROUND_RANGES, backgroundPreset, backgroundValue, colorToken } from "../core/background.js";
 import { h } from "../core/dom.js";
-import { label } from "../core/i18n.js";
+import { getLanguage, label } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
+import { readPreference, savePreference } from "../core/storage.js";
 import { setTheme } from "../core/theme.js";
 import { record } from "../core/visit.js";
+import { positionTerminal } from "./terminal-window.js";
+import { createVim } from "./vim.js";
 import { startMessage } from "./contact.js";
 import { openProjectById } from "./projects.js";
 import { clearSkillFilter, selectSkillByTag, skillTags } from "./skills.js";
@@ -13,6 +16,7 @@ import { scrollToSection } from "./windows.js";
 const SECTIONS = ["experience", "projects", "skills", "about", "contact"];
 const THEMES = ["dark", "light"];
 const LANGUAGES = ["pt", "en"];
+const FUN_STORAGE_KEY = "portfolio-fun-installed";
 const FUN_PACKAGE = { name: "fun", version: "1.0", size: "4.2 kB" };
 const HELP = [
   ["help", "help"],
@@ -21,6 +25,7 @@ const HELP = [
   ["cat cv", "cat"],
   ["ls skills [--tag=<tech>]", "ls"],
   ["theme <dark|light>", "theme"],
+  ["bg [help]", "background"],
   ["lang <pt|en>", "lang"],
   ["whoami", "whoami"],
   ["log", "log"],
@@ -29,6 +34,7 @@ const HELP = [
   ["sudo …", "sudo"],
   [`apt install ${FUN_PACKAGE.name}`, "apt"],
 ];
+const BACKGROUND_EXAMPLES = { speed: [0.5, 1, 2], size: [0.75, 1, 1.2], opacity: [0.25, 0.5, 0.75] };
 const HELP_COLUMN = 26;
 const MAX_OPTIONS = 8;
 const HISTORY_LINES = 200;
@@ -38,18 +44,8 @@ const INTERRUPT = "interrupt";
 const CLOSED = "closed";
 const PROGRESS_WIDTH = 20;
 const PROGRESS_MS = 60;
-const PING_COUNT = 4;
-const PING_MS = 700;
-const PIX_ADDRESS = "192.0.2.1";
 const LEAVE_MS = 700;
 const TRAIN_MS = 4000;
-const MATRIX_MS = 8000;
-const IEX = [
-  "Erlang/OTP 27 [erts-15.0] [source] [64-bit] [smp:8:8] [ds:8:8:10] [async-threads:1] [jit]",
-  "Interactive Elixir (1.17.0) - press Ctrl+C to exit (type h() ENTER for help)",
-  'iex(1)> "let it crash"',
-  '"let it crash"',
-];
 const TRAIN = [
   "      o  O  o  O  o",
   "     o",
@@ -74,10 +70,9 @@ const palette = {
   history: [],
   recall: null,
   draft: "",
-  installed: false,
+  installed: readPreference(FUN_STORAGE_KEY) === "true",
   stream: null,
   fortune: null,
-  matrix: null,
 };
 
 const print = (...lines) => ({ lines });
@@ -91,6 +86,7 @@ const COMMANDS = {
   open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
   cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
   ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
+  bg: background,
   theme: ([value]) => (THEMES.includes(value) ? act(() => setTheme(value)) : fail("theme: expected dark or light")),
   lang: ([value]) => (LANGUAGES.includes(value) ? act(() => palette.context.changeLanguage(value)) : fail("lang: expected pt or en")),
   whoami: () => print(label("palette.whoami", { name: palette.context.content.profile.name })),
@@ -105,8 +101,6 @@ const COMMANDS = {
 const FUN = {
   fortune: () => print(fortune()),
   uptime: () => print(uptime()),
-  ping: ([host = ""]) => (host === "pix" ? stream(pingPix) : fail(`ping: ${host}: Name or service not known`)),
-  iex: () => print(...IEX),
   git: ([command = ""]) =>
     command === "blame"
       ? print(label("palette.fun.blame", { name: palette.context.content.profile.name }))
@@ -115,8 +109,8 @@ const FUN = {
   make: ([target = ""]) => (target === "coffee" ? teapot() : fail(`make: *** No rule to make target '${target}'.  Stop.`)),
   hire: ([name = ""]) => (name.toLowerCase() === candidate() ? stream(hire) : fail(label("palette.fun.hireOther", { name: candidate() }))),
   sl: () => stream(train),
-  matrix: () => stream(matrix),
-  vim: () => print(label("palette.fun.vim")),
+  matrix,
+  vim: () => ({ editor: true }),
   rm: (args) => (args.join(" ") === "-rf /" ? print(label("palette.fun.rm")) : fail("rm: cannot remove: Read-only file system")),
   exit: () => stream(logout),
   logout: () => stream(logout),
@@ -129,7 +123,7 @@ const FUN = {
  * comandos já rodados nesta visita, como no bash: repetições seguidas entram uma vez só, ↓ depois do mais recente
  * volta ao que estava digitado, e editar a linha sai do histórico. Comandos em `COMMANDS`; "help" lista todos. Os de
  * `FUN` só respondem depois de "apt install fun", que simula o download do pacote e os acrescenta ao help e ao
- * autocompletar até o fim da visita. Comandos com saída em etapas travam o prompt até terminar; Ctrl+C interrompe, e
+ * autocompletar, inclusive nas próximas visitas neste navegador. Comandos com saída em etapas travam o prompt até terminar; Ctrl+C interrompe, e
  * fechar o shell também. O menu normal continua igual.
  */
 export function setup(context) {
@@ -145,6 +139,8 @@ export function setup(context) {
     autocapitalize: "off",
     spellcheck: "false",
   });
+  palette.guide = h("p", { id: "palette-guide", class: "palette-guide" });
+  palette.input.setAttribute("aria-describedby", "palette-guide");
   palette.options = h("ul", { class: "palette-options", id: "palette-options", role: "listbox" });
   palette.output = h("div", { class: "palette-output", role: "log", style: `--table-column: ${HELP_COLUMN}ch` });
   palette.close = h("button", { type: "button", class: "palette-close" }, "esc");
@@ -153,15 +149,19 @@ export function setup(context) {
     { class: "palette-screen" },
     palette.output,
     h("div", { class: "palette-line" }, h("span", { class: "palette-prompt", "aria-hidden": "true" }, "$"), palette.input),
+    palette.guide,
     palette.options
   );
+  palette.bar = h("div", { class: "palette-bar", tabindex: "0" }, h("span", { id: "palette-title" }, TITLE), palette.close);
   palette.dialog = h(
     "dialog",
-    { class: "palette", "data-dots": true },
-    h("div", { class: "palette-bar" }, h("span", { "aria-hidden": "true" }, TITLE), palette.close),
+    { class: "palette", "data-dots": true, "data-decode-on-language": true, "aria-labelledby": "palette-title" },
+    palette.bar,
     palette.screen
   );
   document.body.append(palette.dialog);
+  palette.fit = positionTerminal(palette.dialog, palette.bar);
+  palette.openEditor = createVim(palette.dialog, palette.screen, palette.input);
 
   palette.close.addEventListener("click", () => palette.dialog.close());
   palette.screen.addEventListener("click", (event) => {
@@ -175,10 +175,13 @@ export function setup(context) {
   palette.input.addEventListener("keydown", onInputKey);
   palette.options.addEventListener("click", (event) => {
     const option = event.target.closest("[role=option]");
-    if (option) run(option.textContent);
+    if (option) run(palette.matches[Array.from(palette.options.children).indexOf(option)]);
   });
-  palette.dialog.addEventListener("click", (event) => {
-    if (event.target === palette.dialog) palette.dialog.close();
+  palette.dialog.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !event.defaultPrevented) {
+      event.preventDefault();
+      palette.dialog.close();
+    }
   });
   palette.dialog.addEventListener("close", () => palette.stream?.abort(CLOSED));
   document.addEventListener("keydown", onGlobalKey);
@@ -187,6 +190,12 @@ export function setup(context) {
 
 export function render() {
   palette.input.setAttribute("aria-label", label("palette.input"));
+  palette.bar.title = label("palette.move");
+  if (palette.dialog.open && palette.recall === null && !palette.screen.hidden) {
+    const top = palette.screen.scrollTop;
+    refresh();
+    palette.screen.scrollTop = top;
+  }
   palette.input.placeholder = label("palette.placeholder");
   palette.close.setAttribute("aria-label", label("nav.close"));
 }
@@ -195,14 +204,14 @@ function onGlobalKey(event) {
   const shortcut = event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey);
   const slash = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && !isEditable(event.target);
   if (!shortcut && !slash) return;
-  if (palette.dialog.open) {
+  if (document.querySelector("dialog:modal") || document.body.classList.contains("is-locked")) return;
+  if (palette.dialog.contains(event.target)) {
     if (shortcut) {
       event.preventDefault();
       palette.dialog.close();
     }
     return;
   }
-  if (document.querySelector("dialog[open]") || document.body.classList.contains("is-locked")) return;
   event.preventDefault();
   open();
 }
@@ -212,11 +221,20 @@ function isEditable(target) {
 }
 
 function open() {
+  if (palette.dialog.open) {
+    const editor = palette.dialog.querySelector(".vim-command:not([hidden]) input") ?? palette.dialog.querySelector(".vim-buffer");
+    (palette.screen.hidden ? editor : palette.input).focus();
+    return;
+  }
   palette.input.value = "";
   palette.recall = null;
   refresh();
-  if (!palette.output.hasChildNodes()) write(label("palette.welcome"), false, "palette-welcome");
-  palette.dialog.showModal();
+  if (!palette.output.hasChildNodes()) {
+    const welcome = write(label("palette.welcome"), false, "palette-welcome");
+    welcome.dataset.i18n = "palette.welcome";
+  }
+  palette.dialog.show();
+  palette.fit();
   palette.input.focus();
   scrollToEnd();
 }
@@ -236,13 +254,20 @@ function onInputKey(event) {
     case "ArrowDown":
     case "ArrowUp":
       event.preventDefault();
-      if (palette.recall === null && count > 0) setActive((palette.active + (event.key === "ArrowDown" ? 1 : -1) + count) % count);
-      else recall(event.key === "ArrowDown" ? 1 : -1);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      if (palette.recall === null && count > 0) {
+        const from = palette.active < 0 && step < 0 ? 0 : palette.active;
+        setActive((from + step + count) % count);
+      } else {
+        recall(step);
+      }
       return;
     case "Tab":
-      if (palette.active < 0) return;
+      if (event.shiftKey || !count) return;
+      const completion = palette.matches[Math.max(0, palette.active)];
+      if (completion === palette.input.value) return;
       event.preventDefault();
-      palette.input.value = palette.matches[palette.active];
+      palette.input.value = completion;
       refresh();
       return;
     case "Enter":
@@ -268,6 +293,7 @@ function recall(step) {
     return;
   }
   palette.input.value = history[to];
+  palette.guide.textContent = "";
   showOptions([]);
 }
 
@@ -279,30 +305,63 @@ function remember(line) {
 
 function refresh() {
   const query = palette.input.value.trimStart().toLowerCase();
-  showOptions(query ? candidates().filter((candidate) => candidate.toLowerCase().startsWith(query)).slice(0, MAX_OPTIONS) : []);
+  const [, key] = query.split(/\s+/);
+  const isParameter = query.startsWith("bg ") && Object.hasOwn(BACKGROUND_DEFAULTS, key);
+  palette.guide.textContent = isParameter ? backgroundGuide(key) : "";
+  const matches = query ? candidates(query).filter((item) => colorToken(item).startsWith(colorToken(query))).slice(0, MAX_OPTIONS) : [];
+  const numeric = Object.hasOwn(BACKGROUND_RANGES, key);
+  const preferTyped = isParameter && (numeric || query.trimEnd() === "bg " + key);
+  showOptions(matches, preferTyped ? -1 : 0);
 }
 
-function showOptions(matches) {
+function showOptions(matches, initial = 0) {
   palette.matches = matches;
   palette.options.replaceChildren(
     ...palette.matches.map((match, index) => h("li", { role: "option", id: `palette-option-${index}`, "aria-selected": "false" }, match))
   );
   palette.input.setAttribute("aria-expanded", String(palette.matches.length > 0));
-  setActive(palette.matches.length > 0 ? 0 : -1);
+  setActive(palette.matches.length > 0 ? initial : -1);
   scrollToEnd();
 }
 
 function setActive(index) {
   palette.active = index;
   [...palette.options.children].forEach((option, position) => option.setAttribute("aria-selected", String(position === index)));
-  if (index >= 0) palette.input.setAttribute("aria-activedescendant", `palette-option-${index}`);
-  else palette.input.removeAttribute("aria-activedescendant");
+  if (index >= 0) {
+    const option = palette.options.children[index];
+    const offset = option.getBoundingClientRect().top - palette.options.getBoundingClientRect().top;
+    if (offset < 0) palette.options.scrollTop += offset;
+    else if (offset + option.offsetHeight > palette.options.clientHeight) palette.options.scrollTop += offset + option.offsetHeight - palette.options.clientHeight;
+    palette.input.setAttribute("aria-activedescendant", `palette-option-${index}`);
+  } else {
+    palette.input.removeAttribute("aria-activedescendant");
+  }
 }
 
-function candidates() {
+function backgroundCandidates(query) {
+  const keys = Object.keys(BACKGROUND_DEFAULTS);
+  const [, key, partial] = query.split(/\s+/);
+  const base = ["bg", "bg help", ...keys.map((name) => "bg " + name), "bg reset"];
+  if (!query.startsWith("bg ") || !keys.includes(key)) return base;
+
+  let values;
+  if (key === "mode") values = ["lava", "rain"];
+  else if (key === "color") {
+    const lang = getLanguage();
+    values = ["auto", ...BACKGROUND_COLORS.map((color) => color[lang])];
+    if (partial) values.push(...BACKGROUND_COLORS.map((color) => color[lang === "pt" ? "en" : "pt"]));
+  } else {
+    const [min, max] = BACKGROUND_RANGES[key];
+    values = [min, ...BACKGROUND_EXAMPLES[key], max];
+  }
+  return [...new Set(values)].map((value) => "bg " + key + " " + value);
+}
+
+function candidates(query) {
   const ids = palette.context.content.projects.items.map((project) => project.id);
   return [
     "help",
+    ...backgroundCandidates(query),
     ...SECTIONS.map((section) => `open ${section}`),
     ...ids.map((id) => `open project ${id}`),
     "cat cv",
@@ -315,7 +374,7 @@ function candidates() {
     "history",
     "clear",
     `apt install ${FUN_PACKAGE.name}`,
-    ...(palette.installed ? funHelp().map(([usage]) => usage) : []),
+    ...(palette.installed ? [...funHelp().map(([usage]) => usage), "matrix on", "matrix off"] : []),
   ];
 }
 
@@ -336,8 +395,11 @@ function run(text) {
     return;
   }
   write(`$ ${line}`, false, "palette-echo");
+  if (result.editor) {
+    palette.openEditor();
+    return;
+  }
   if (result.action) {
-    palette.dialog.close();
     result.action();
     return;
   }
@@ -366,8 +428,8 @@ async function play(script) {
       write: (text, className) => write(text, false, className),
       wait: (ms) => wait(ms, signal),
       leave: (action) => {
-        palette.dialog.close();
-        action?.();
+        if (action) action();
+        else palette.dialog.close();
       },
     });
   } catch (error) {
@@ -376,7 +438,7 @@ async function play(script) {
   } finally {
     palette.stream = null;
     palette.input.readOnly = false;
-    if (palette.dialog.open) palette.input.focus();
+    if (palette.dialog.contains(document.activeElement)) palette.input.focus();
   }
 }
 
@@ -415,8 +477,6 @@ function funHelp() {
   return [
     ["fortune", "fortune"],
     ["uptime", "uptime"],
-    ["ping pix", "ping"],
-    ["iex", "iex"],
     ["git blame", "blame"],
     ["make coffee", "coffee"],
     [`hire ${candidate()}`, "hire"],
@@ -472,6 +532,7 @@ async function download(out) {
   await out.wait(300);
   out.write(`Setting up ${name} (${version}) ...`);
   palette.installed = true;
+  savePreference(FUN_STORAGE_KEY, "true");
   out.write(label("palette.fun.installed", { name, version, count: funHelp().length }));
 }
 
@@ -494,18 +555,6 @@ function uptime() {
 
 function teapot() {
   return print("HTTP/1.1 418 I'm a teapot", label("palette.fun.coffee"));
-}
-
-async function pingPix(out) {
-  out.write(`PING pix (${PIX_ADDRESS}) 56(84) bytes of data.`);
-  for (let sequence = 1; sequence <= PING_COUNT; sequence += 1) {
-    await out.wait(PING_MS);
-    const seconds = (0.2 + Math.random() * 0.6).toFixed(1);
-    out.write(`64 bytes from ${PIX_ADDRESS}: icmp_seq=${sequence} ttl=64 time=${seconds} s (${label("palette.fun.settled")})`);
-  }
-  out.write("--- pix ping statistics ---");
-  out.write(`${PING_COUNT} packets transmitted, ${PING_COUNT} received, 0% packet loss, time ${(PING_COUNT - 1) * PING_MS}ms`);
-  out.write(label("palette.fun.ping"));
 }
 
 async function hire(out) {
@@ -533,30 +582,46 @@ async function train(out) {
   }
 }
 
-async function matrix(out) {
-  out.write(label("palette.fun.matrix"));
-  await out.wait(LEAVE_MS);
-  out.leave(enterMatrix);
+function backgroundGuide(key) {
+  if (key === "mode") return "bg mode <lava | rain>";
+  if (key === "color") {
+    const names = BACKGROUND_COLORS.map((color) => color[getLanguage()]);
+    return "bg color <" + ["auto", ...names].join(" | ") + ">";
+  }
+  const [min, max] = BACKGROUND_RANGES[key];
+  return "bg " + key + " <" + min + "–" + max + "> · " + label("palette.bgUnits." + key);
 }
 
-function enterMatrix() {
-  palette.matrix?.();
-  greenDots(true);
-  const stopRain = reducedMotion.matches ? () => {} : startDigitalRain(MATRIX_MS);
-  const timer = setTimeout(() => {
-    greenDots(false);
-    palette.matrix = null;
-  }, MATRIX_MS);
-  palette.matrix = () => {
-    clearTimeout(timer);
-    stopRain();
-    greenDots(false);
+function background(args) {
+  const field = palette.context.dotField;
+  const [key, raw] = args;
+  const status = () => {
+    const color = backgroundPreset(field.settings.color)?.[getLanguage()] ?? field.settings.color;
+    const values = { ...field.settings, color };
+    return print(Object.entries(values).map(([name, value]) => name + " " + value).join(" · "));
   };
+  if (!args.length) return status();
+  if (key === "help" && args.length === 1) {
+    return print(label("palette.backgroundUsage"), ...Object.keys(BACKGROUND_DEFAULTS).map(backgroundGuide));
+  }
+  if (key === "reset" && args.length === 1) {
+    field.configure(BACKGROUND_DEFAULTS);
+    return status();
+  }
+  const value = args.length === 2 ? backgroundValue(key, raw) : null;
+  if (value === null) {
+    if (Object.hasOwn(BACKGROUND_DEFAULTS, key)) return args.length === 1 ? print(backgroundGuide(key)) : fail(backgroundGuide(key));
+    return fail(label("palette.backgroundUsage"));
+  }
+  field.configure({ [key]: value });
+  return status();
 }
 
-function greenDots(on) {
-  document.documentElement.classList.toggle("is-matrix", on);
-  palette.context.dotField.restyle();
+function matrix(args) {
+  if (args.length > 1 || (args.length && !["on", "off"].includes(args[0]))) return fail("matrix [on|off]");
+  const field = palette.context.dotField;
+  const on = args.length ? args[0] === "on" : field.settings.mode !== "rain";
+  return act(() => field.configure({ mode: on ? "rain" : "lava" }));
 }
 
 async function logout(out) {

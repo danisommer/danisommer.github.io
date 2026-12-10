@@ -3,7 +3,8 @@ import { h } from "./dom.js";
 const TICK_MS = 40;
 const DURATION = { base: 250, perChar: 1.5, min: 320, max: 700 };
 const STAGGER_MS = 180;
-const SKIP = "script, style, noscript, textarea, select, .decode-layer, .section-command, .visit-log-lines, .visit-log-latest";
+const SKIP =
+  "script, style, noscript, textarea, select, .decode-layer, .section-command, .visit-log-lines, .visit-log-latest, .palette-output > :not(.palette-welcome)";
 const GLYPHS = {
   upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   lower: "abcdefghijklmnopqrstuvwxyz",
@@ -22,7 +23,7 @@ export function visibleTexts() {
 export function decodeChanged(previous) {
   active.forEach((finish) => finish());
   decodeNodes(
-    visibleTextNodes().filter((node) => !previous.has(node.data.trim())),
+    visibleTextNodes().filter((node) => !previous.has(node.data.trim()) || node.parentElement.closest("[data-decode-on-language]")),
     { stagger: true }
   );
 }
