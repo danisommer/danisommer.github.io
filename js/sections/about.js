@@ -10,8 +10,8 @@ const state = { selected: 0 };
 
 /**
  * Seção "Sobre" em abas, como arquivos (`profile.about.files`). Todas as abas ocupam o mesmo espaço, com a altura
- * da maior, para a página não pular ao trocar; a aba aberta se mantém ao trocar o idioma. Clique ou setas ← →
- * trocam a aba, e o texto novo aparece decodificando.
+ * da maior, para a página não pular ao trocar; cada aba traz o link do currículo logo abaixo do próprio texto.
+ * A aba aberta se mantém ao trocar o idioma. Clique ou setas ← → trocam a aba, e o texto novo aparece decodificando.
  */
 export function render({ profile }) {
   const about = document.getElementById("about");
@@ -29,7 +29,8 @@ export function render({ profile }) {
     h(
       "div",
       { class: "about-file", role: "tabpanel", id: `about-file-${index}`, "aria-labelledby": `about-tab-${index}` },
-      file.paragraphs.map((paragraph) => h("p", {}, t(paragraph)))
+      file.paragraphs.map((paragraph) => h("p", {}, t(paragraph))),
+      h("div", { class: "about-actions" }, cvLink(profile, "link"))
     )
   );
 
@@ -69,7 +70,6 @@ export function render({ profile }) {
       h("div", { class: "about-tabs", role: "tablist", "aria-label": label("about.files") }, tabs),
       h("div", { class: "about-files" }, panels)
     );
-  about.querySelector(".about-actions").replaceChildren(cvLink(profile, "link"));
 }
 
 function textNodes(element) {

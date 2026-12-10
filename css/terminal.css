@@ -19,7 +19,7 @@
 }
 
 .section-command-prompt {
-    color: var(--color-accent-text);
+    color: var(--color-cool-text);
 }
 
 .caret {
@@ -193,7 +193,7 @@
 }
 
 .skills-query-result {
-    color: var(--color-accent-text);
+    color: var(--color-cool-text);
 }
 
 .project-row {
@@ -409,7 +409,7 @@ body:has(.visit-log[data-state="collapsed"]) .footer-bar {
 }
 
 .palette-prompt {
-    color: var(--color-accent-text);
+    color: var(--color-cool-text);
 }
 
 .palette-input {

@@ -13,6 +13,9 @@
     --color-accent-text: #f2b14c;
     --color-accent-mark: #f2b14c;
     --color-on-accent: #141413;
+    --color-cool-text: #5fd0c2;
+    --color-lava-edge: #ff5fae;
+    --color-lava-core: #ffb547;
     --color-figure: #0f1114;
     --color-on-figure: #f2f0ea;
     --color-overlay: rgba(10, 10, 9, 0.78);
@@ -23,7 +26,7 @@
     --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
 
-    --max-width: 1360px;
+    --max-width: 1480px;
     --margin: clamp(20px, 4vw, 56px);
     --gutter: 24px;
     --header-height: 64px;
@@ -47,6 +50,9 @@
     --color-accent-text: #8a5000;
     --color-accent-mark: #a86200;
     --color-on-accent: #191917;
+    --color-cool-text: #0b6b60;
+    --color-lava-edge: #a8236f;
+    --color-lava-core: #b85a0a;
     --color-overlay: rgba(25, 25, 23, 0.55);
     --color-dim: rgba(235, 233, 227, 0.5);
     --color-success: #3d7a1c;

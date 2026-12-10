@@ -17,7 +17,7 @@ body {
     overflow-x: hidden;
     color: var(--color-text);
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -125,7 +125,7 @@ h4 {
     padding: 0 22px;
     background-color: var(--color-accent);
     color: var(--color-on-accent);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     transition: filter 0.2s ease;
 }
@@ -155,13 +155,13 @@ h4 {
 }
 
 .section {
-    padding-block: 72px 112px;
+    padding-block: 56px 88px;
     border-top: 1px solid var(--color-line);
 }
 
 .section-head {
     align-items: start;
-    margin-bottom: 64px;
+    margin-bottom: 48px;
 }
 
 .section-index {
@@ -169,12 +169,12 @@ h4 {
     padding-top: 10px;
     font-family: var(--font-mono);
     font-size: 13px;
-    color: var(--color-accent-text);
+    color: var(--color-cool-text);
 }
 
 .section-title {
     grid-column: 4 / span 9;
-    font-size: clamp(44px, 5.6vw, 84px);
+    font-size: clamp(38px, 4.7vw, 70px);
     line-height: 0.95;
     letter-spacing: -0.045em;
 }
@@ -191,12 +191,12 @@ h4 {
     }
 
     .section {
-        padding-block: 56px 72px;
+        padding-block: 44px 60px;
     }
 
     .section-head {
         row-gap: 10px;
-        margin-bottom: 40px;
+        margin-bottom: 32px;
     }
 
     .section-index {

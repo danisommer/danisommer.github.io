@@ -9,12 +9,24 @@ const ROWS = 7;
 const FRAME = 1;
 const RADIUS = [0.7, 2.2, 3, 3.8, 4.6];
 const DAY_FORMAT = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
+const TIP_GAP = 6;
 
 const state = { activity: null, dotField: null, weeks: 0 };
 
-/** Guarda a grade do fundo, carrega a atividade uma vez e reencaixa a placa sempre que o layout do topo muda. */
+/**
+ * Guarda a grade do fundo, carrega a atividade uma vez e reencaixa a placa sempre que o layout do topo muda. Passar
+ * o ponteiro (ou tocar) num dia mostra a contagem dele num balão acima do ponto.
+ */
 export function setup({ dotField }) {
   state.dotField = dotField;
+  const board = document.querySelector(".hero-activity-board");
+  board.addEventListener("pointerover", (event) => pointAt(board, event.target));
+  board.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") hideTip(board);
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!board.contains(event.target)) hideTip(board);
+  });
   new ResizeObserver(fit).observe(document.querySelector(".hero"));
   loadGithubActivity().then(show, (error) => console.error(error));
 }
@@ -59,11 +71,12 @@ function fit() {
   board.style.setProperty("--snap-y", `${snap.y}px`);
   board.style.width = `${(weeks + 2 * FRAME) * CELL}px`;
   board.style.height = `${(ROWS + 2 * FRAME) * CELL}px`;
+  hideTip(board);
   if (weeks === state.weeks) return;
 
   state.weeks = weeks;
   const shown = activity.weeks.slice(-weeks);
-  board.replaceChildren(matrix(shown, activity, locale()));
+  board.replaceChildren(matrix(shown, activity, locale()), h("p", { class: "activity-tip", hidden: true, "aria-hidden": "true" }));
   const notes = [
     legend(),
     ...(shown.length < activity.weeks.length ? [h("p", {}, label("activity.window", { weeks: shown.length }))] : []),
@@ -104,14 +117,36 @@ function matrix(weeks, activity, locale) {
     },
     weeks.flatMap((week, column) =>
       week.map((day) =>
-        svg(
-          "circle",
-          { ...dot(column, day.weekday, day.level), "data-level": day.level },
-          svg("title", {}, countLabel("activity.day", day.count, locale, { date: formatDay(day.date, locale) }))
-        )
+        svg("circle", {
+          ...dot(column, day.weekday, day.level),
+          "data-level": day.level,
+          "data-label": countLabel("activity.day", day.count, locale, { date: formatDay(day.date, locale) }),
+        })
       )
     )
   );
+}
+
+function pointAt(board, target) {
+  const circle = target.closest(".activity-matrix circle");
+  if (!circle) {
+    hideTip(board);
+    return;
+  }
+
+  const tip = board.querySelector(".activity-tip");
+  tip.textContent = circle.dataset.label;
+  tip.hidden = false;
+  const area = board.getBoundingClientRect();
+  const spot = circle.getBoundingClientRect();
+  const centered = spot.left + spot.width / 2 - area.left - tip.offsetWidth / 2;
+  tip.style.left = `${Math.max(0, Math.min(centered, area.width - tip.offsetWidth))}px`;
+  tip.style.top = `${spot.top - area.top - tip.offsetHeight - TIP_GAP}px`;
+}
+
+function hideTip(board) {
+  const tip = board.querySelector(".activity-tip");
+  if (tip) tip.hidden = true;
 }
 
 function legend() {

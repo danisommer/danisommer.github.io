@@ -9,6 +9,7 @@ const OVERSCAN = 0.5;
 const MARGIN = 0.25;
 const MAX_RATIO = 2;
 const SPRITE_STEPS = 32;
+const TINT = { share: 6, depth: 6 };
 const LOOK = {
   hero: { size: [1.4, 2.6], alpha: [0.22, 0.95] },
   page: { size: [1.4, 2.4], alpha: [0.2, 0.85] },
@@ -48,7 +49,7 @@ const PATCH = {
   threshold: [0.16, 0.62],
   warp: { scale: 240, amount: 0.06, period: 30000 },
   shade: 0.15,
-  gain: 0.6,
+  gain: 0.8,
   glow: { depth: 0.12, period: 18000 },
   fadeIn: 3000,
   refresh: 30,
@@ -66,7 +67,9 @@ const noise = createNoise();
  * As manchas se comportam como uma lâmpada de lava: são permanentes (um grupo de uma ou duas por `PATCH.areaPer` de
  * área), sobem e descem em ciclos próprios, esticam como uma gota (a cauda para trás) enquanto se movem e, como o
  * brilho vem da soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma
- * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos.
+ * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos. Os pontos acesos pelas manchas
+ * ganham cor, de `--color-lava-edge` na borda a `--color-lava-core` no núcleo, na proporção em que a mancha responde
+ * pelo brilho deles; os demais ficam na cor do texto.
  * O cursor aceso e os toques do clique são compartilhados: valem em coordenadas da tela e acendem todas as camadas
  * por onde passam. Cada camada só mantém canvas alocado enquanto alguma parte dela está visível, e só desenha a
  * faixa que não está encoberta por uma camada seguinte, com uma folga para a rolagem assíncrona. Cada ponto é
@@ -142,7 +145,9 @@ export function initDotField() {
 
   const readColors = () => {
     for (const layer of field.layers) {
-      layer.color = getComputedStyle(layer.element).getPropertyValue("--color-text").trim();
+      const style = getComputedStyle(layer.element);
+      layer.color = cssColor(style, "--color-text");
+      layer.lava = [cssColor(style, "--color-lava-edge"), cssColor(style, "--color-lava-core")];
     }
   };
 
@@ -251,6 +256,7 @@ function createLayer(element) {
     context: canvas.getContext("2d"),
     look: LOOK[element.classList.contains("hero") ? "hero" : "page"],
     color: "",
+    lava: [],
     sprites: null,
     allocated: false,
     canvasTop: null,
@@ -539,24 +545,57 @@ function paint(field) {
 }
 
 function spritesFor(field, layer) {
-  const key = `${layer.color}|${field.ratio}`;
+  const key = `${layer.color}|${layer.lava.join("|")}|${field.ratio}`;
   if (layer.sprites?.key === key) return layer.sprites;
 
   const { size, alpha } = layer.look;
   const cell = 2 * Math.ceil((size[1] * field.ratio) / 2 + 1);
-  const canvas = h("canvas", { width: cell * SPRITE_STEPS, height: cell });
+  const canvas = h("canvas", { width: cell * SPRITE_STEPS, height: cell * TINT.share * TINT.depth });
   const context = canvas.getContext("2d");
+  const base = rgbOf(layer.color);
+  const [edge, core] = layer.lava.map(rgbOf);
 
-  context.fillStyle = layer.color;
-  for (let step = 0; step < SPRITE_STEPS; step += 1) {
-    const level = step / (SPRITE_STEPS - 1);
-    context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
-    context.beginPath();
-    context.arc(step * cell + cell / 2, cell / 2, ((size[0] + (size[1] - size[0]) * level) / 2) * field.ratio, 0, Math.PI * 2);
-    context.fill();
+  for (let share = 0; share < TINT.share; share += 1) {
+    for (let depth = 0; depth < TINT.depth; depth += 1) {
+      const lava = mix(edge, core, depth / (TINT.depth - 1));
+      const center = (share * TINT.depth + depth) * cell + cell / 2;
+      context.fillStyle = `rgb(${mix(base, lava, share / (TINT.share - 1)).join(" ")})`;
+      for (let step = 0; step < SPRITE_STEPS; step += 1) {
+        const level = step / (SPRITE_STEPS - 1);
+        context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * level;
+        context.beginPath();
+        context.arc(step * cell + cell / 2, center, ((size[0] + (size[1] - size[0]) * level) / 2) * field.ratio, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
   }
   layer.sprites = { key, canvas, cell };
   return layer.sprites;
+}
+
+function tintRow(patch, glow) {
+  if (patch <= 0) return 0;
+  const share = Math.round(Math.sqrt(Math.min(1, patch / glow)) * (TINT.share - 1));
+  const depth = Math.round(Math.min(1, patch / PATCH.gain) * (TINT.depth - 1));
+  return share * TINT.depth + depth;
+}
+
+function cssColor(style, name) {
+  const value = style.getPropertyValue(name).trim();
+  if (!value) throw new Error(`Cor ${name} não definida para o fundo de pontos.`);
+  return value;
+}
+
+function rgbOf(color) {
+  const context = h("canvas", { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+  return [red, green, blue];
+}
+
+function mix(from, to, amount) {
+  return from.map((value, index) => Math.round(value + (to[index] - value) * amount));
 }
 
 function ensurePatches(field, layer, now) {
@@ -697,15 +736,14 @@ function drawLayer(field, layer, scroll) {
       const x = offsetX + column * SPACING;
       const key = row * columns + column;
       const dim = pulses.get(key)?.dim ?? 0;
+      const patch = light.values[key];
       const glow =
-        sharedGlow(field, layer.left + x, screenY, scroll) +
-        ownGlow(layer, x, y, now) +
-        light.values[key] +
-        heatAt(heat, key, now);
+        sharedGlow(field, layer.left + x, screenY, scroll) + ownGlow(layer, x, y, now) + patch + heatAt(heat, key, now);
       const level = Math.min(1, glow) * (1 - dim);
       const sprite = Math.round(level * (SPRITE_STEPS - 1)) * sprites.cell;
+      const tint = tintRow(patch, glow) * sprites.cell;
 
-      context.drawImage(sprites.canvas, sprite, 0, sprites.cell, sprites.cell, Math.round(x * ratio) - half, drawY, sprites.cell, sprites.cell);
+      context.drawImage(sprites.canvas, sprite, tint, sprites.cell, sprites.cell, Math.round(x * ratio) - half, drawY, sprites.cell, sprites.cell);
     }
   }
 }

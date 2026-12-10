@@ -1,12 +1,12 @@
 .hero {
-    padding-top: 64px;
+    padding-top: 48px;
     background-color: var(--color-bg);
     color: var(--color-text);
 }
 
 .hero-grid {
     align-items: start;
-    row-gap: 40px;
+    row-gap: 32px;
 }
 
 .hero-kicker {
@@ -33,7 +33,7 @@
 .hero-name {
     grid-column: 4 / span 9;
     grid-row: 2;
-    font-size: clamp(60px, 9.4vw, 150px);
+    font-size: clamp(52px, 8vw, 126px);
     font-weight: 700;
     line-height: 0.86;
     letter-spacing: -0.055em;
@@ -59,7 +59,7 @@
 .hero-lede {
     grid-column: 4 / span 5;
     grid-row: 3;
-    font-size: clamp(18px, 1.55vw, 21px);
+    font-size: clamp(16px, 1.3vw, 18px);
     line-height: 1.5;
 }
 
@@ -77,7 +77,7 @@
 .hero-focus li {
     padding-block: 9px;
     border-bottom: 1px solid var(--color-line);
-    font-size: 15px;
+    font-size: 14px;
 }
 
 .hero-actions {
@@ -87,12 +87,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 14px 30px;
-    font-size: 15px;
+    font-size: 14px;
 }
 
 .hero-facts {
-    margin-top: 88px;
-    padding-block: 22px 80px;
+    margin-top: 64px;
+    padding-block: 22px 64px;
     border-top: 1px solid var(--color-line);
 }
 
@@ -102,7 +102,7 @@
 
 .fact-value {
     margin-top: 10px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 500;
 }
 
@@ -173,6 +173,20 @@
     fill-opacity: 1;
 }
 
+.activity-tip {
+    position: absolute;
+    z-index: 1;
+    padding: 4px 10px;
+    border: 1px solid var(--color-line-strong);
+    background-color: var(--color-raised);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 .hero-activity-foot {
     display: flex;
     flex-wrap: wrap;
@@ -202,7 +216,7 @@
 
 @media (max-width: 820px) {
     .hero {
-        padding-top: 36px;
+        padding-top: 28px;
     }
 
     .hero-grid {
@@ -221,7 +235,7 @@
     }
 
     .hero-name {
-        font-size: clamp(52px, 15.5vw, 76px);
+        font-size: clamp(46px, 13.5vw, 66px);
     }
 
     .hero-portrait {
@@ -234,8 +248,8 @@
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 22px var(--gutter);
-        margin-top: 56px;
-        padding-bottom: 56px;
+        margin-top: 44px;
+        padding-bottom: 44px;
     }
 
     .fact {
