@@ -13,9 +13,7 @@
     "title": { "pt": "Preferências", "en": "Preferences" },
     "background": { "pt": "Fundo da página", "en": "Page background" },
     "mode": { "pt": "Efeito", "en": "Effect" },
-    "lava": { "pt": "Lâmpadas de lava", "en": "Lava lamps" },
-    "rain": { "pt": "Chuva Matrix", "en": "Matrix rain" },
-    "rainLocked": { "pt": "Chuva Matrix (bloqueada)", "en": "Matrix rain (locked)" },
+    "rainLocked": { "pt": "Matrix Rain (bloqueado)", "en": "Matrix Rain (locked)" },
     "locked": { "pt": "bloqueado", "en": "locked" },
     "matrixHint": { "pt": "Matrix bloqueado. Execute apt install fun no terminal para liberá-lo.", "en": "Matrix is locked. Run apt install fun in the terminal to unlock it." },
     "color": { "pt": "Cor", "en": "Color" },
@@ -37,9 +35,15 @@
       "violet": { "pt": "Violeta", "en": "Violet" },
       "rose": { "pt": "Rosa", "en": "Rose" }
     },
+    "effects": {
+      "lava": { "pt": "Lava Lamps", "en": "Lava Lamps" },
+      "rain": { "pt": "Matrix Rain", "en": "Matrix Rain" },
+      "focus": { "pt": "Focos", "en": "Focus" }
+    },
     "already": {
       "theme": { "pt": "O tema \"{name}\" já está selecionado.", "en": "The \"{name}\" theme is already selected." },
-      "color": { "pt": "A cor \"{name}\" já está selecionada.", "en": "The \"{name}\" color is already selected." }
+      "color": { "pt": "A cor \"{name}\" já está selecionada.", "en": "The \"{name}\" color is already selected." },
+      "effect": { "pt": "O efeito \"{name}\" já está selecionado.", "en": "The \"{name}\" effect is already selected." }
     }
   },
   "hero": {

@@ -47,7 +47,7 @@ const HELP = [
   ["sudo …", "sudo"],
   [`apt install ${FUN_PACKAGE.name}`, "apt"],
 ];
-const BACKGROUND_KEYS = ["mode", ...Object.keys(PARAMS)];
+const BACKGROUND_KEYS = ["effect", ...Object.keys(PARAMS)];
 const BACKGROUND_EXAMPLES = { speed: [0.5, 1, 2], size: [0.75, 1, 1.2], opacity: [0.25, 0.5, 0.75] };
 const HELP_COLUMN = 26;
 const MAX_OPTIONS = 8;
@@ -342,7 +342,7 @@ function showOptions(matches, initial = 0) {
   palette.matches = matches;
   palette.options.replaceChildren(
     ...palette.matches.map((match, index) => {
-      const locked = !funInstalled && (match.split(" ")[0] === "matrix" || match === "bg mode rain");
+      const locked = !funInstalled && (match.split(" ")[0] === "matrix" || match === "bg effect rain");
       const text = locked ? match + " (" + label("settings.locked") + ")" : match;
       return h("li", { role: "option", id: `palette-option-${index}`, "aria-selected": "false" }, text);
     })
@@ -371,7 +371,7 @@ function backgroundCandidates(query) {
   const base = ["bg", "bg help", ...BACKGROUND_KEYS.map((name) => "bg " + name), "bg reset"];
   if (!query.startsWith("bg ") || !BACKGROUND_KEYS.includes(key)) return base;
 
-  const values = key === "mode" ? EFFECTS : [PARAMS[key][0], ...BACKGROUND_EXAMPLES[key], PARAMS[key][1]];
+  const values = key === "effect" ? EFFECTS : [PARAMS[key][0], ...BACKGROUND_EXAMPLES[key], PARAMS[key][1]];
   return [...new Set(values)].map((value) => "bg " + key + " " + value);
 }
 
@@ -607,8 +607,8 @@ async function train(out) {
 }
 
 function backgroundGuide(key) {
-  if (key === "mode") {
-    const usage = "bg mode <" + EFFECTS.join(" | ") + ">";
+  if (key === "effect") {
+    const usage = "bg effect <" + EFFECTS.join(" | ") + ">";
     return funInstalled ? usage : usage + " · " + label("settings.matrixHint");
   }
   const [min, max] = PARAMS[key];
@@ -616,7 +616,7 @@ function backgroundGuide(key) {
 }
 
 function applyBackground(key, raw) {
-  if (key === "mode") {
+  if (key === "effect") {
     const effect = parseEffect(raw);
     return effect === null ? null : setEffect(effect);
   }
@@ -626,7 +626,7 @@ function applyBackground(key, raw) {
 
 function backgroundStatus() {
   const { effect, params } = appearance();
-  const values = { mode: effect, ...params };
+  const values = { effect, ...params };
   return print(Object.entries(values).map(([key, value]) => key + " " + value).join(" · "));
 }
 
@@ -643,6 +643,7 @@ function background(args) {
   const result = args.length === 2 ? applyBackground(key, raw) : null;
   if (result === LOCKED) return fail(label("settings.matrixHint"));
   if (result === null) return fail(backgroundGuide(key));
+  if (result === ALREADY && key === "effect") return print(label("appearance.already.effect", { name: label(`appearance.effects.${raw}`) }));
   return backgroundStatus();
 }
 

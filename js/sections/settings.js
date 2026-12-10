@@ -66,7 +66,7 @@ function setupTriggers() {
 }
 
 function choice(value) {
-  return h("option", { value, "data-i18n": "settings." + value });
+  return h("option", { value, "data-i18n": "appearance.effects." + value });
 }
 
 function addRange(key, limits) {
@@ -87,7 +87,7 @@ function sliderValue(input) {
 }
 
 const APPLY = {
-  mode: (raw) => {
+  effect: (raw) => {
     const effect = parseEffect(raw);
     return effect === null ? null : setEffect(effect);
   },
@@ -105,19 +105,19 @@ function applyControl({ name, value }) {
 
 export function setup() {
   setupTriggers();
-  const mode = panel.querySelector("[name=mode]");
+  const effect = panel.querySelector("[name=effect]");
   const color = panel.querySelector("[name=color]");
-  mode.append(...EFFECTS.map(choice));
-  const rain = mode.querySelector('[value="rain"]');
+  effect.append(...EFFECTS.map(choice));
+  const rain = effect.querySelector('[value="rain"]');
   const hint = panel.querySelector("#settings-matrix-hint");
   const syncMatrix = () => {
     const locked = effectLocked("rain");
     rain.disabled = locked;
-    rain.dataset.i18n = locked ? "settings.rainLocked" : "settings.rain";
+    rain.dataset.i18n = locked ? "settings.rainLocked" : "appearance.effects.rain";
     rain.textContent = label(rain.dataset.i18n);
     hint.hidden = !locked;
-    if (locked) mode.setAttribute("aria-describedby", hint.id);
-    else mode.removeAttribute("aria-describedby");
+    if (locked) effect.setAttribute("aria-describedby", hint.id);
+    else effect.removeAttribute("aria-describedby");
   };
   syncMatrix();
   document.addEventListener("funinstalled", syncMatrix);
@@ -125,12 +125,12 @@ export function setup() {
   panel.querySelector(".settings-ranges").append(...Object.entries(PARAMS).map(([key, limits]) => addRange(key, limits)));
 
   const syncControls = () => {
-    const { effect, color: current, params } = appearance();
-    mode.value = effect;
-    color.value = current;
+    const state = appearance();
+    effect.value = state.effect;
+    color.value = state.color;
     for (const input of panel.querySelectorAll("input")) {
-      if (input.type === "range" && sliderValue(input) === params[input.name]) continue;
-      input.value = params[input.name];
+      if (input.type === "range" && sliderValue(input) === state.params[input.name]) continue;
+      input.value = state.params[input.name];
     }
   };
   const apply = (control) => {
@@ -138,7 +138,7 @@ export function setup() {
   };
 
   panel.addEventListener("change", ({ target }) => {
-    if (target === mode || target === color || target.type === "number") apply(target);
+    if (target === effect || target === color || target.type === "number") apply(target);
   });
   panel.addEventListener("input", ({ target }) => {
     if (target.type === "range") setParams({ [target.name]: sliderValue(target) });
