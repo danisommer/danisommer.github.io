@@ -18,6 +18,7 @@
     --color-overlay: rgba(10, 10, 9, 0.78);
     --color-dim: rgba(0, 0, 0, 0.5);
     --color-success: #9bd47a;
+    --color-matrix: #00ff41;
     --color-error: #ff8a7a;
 
     --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
@@ -50,6 +51,7 @@
     --color-overlay: rgba(25, 25, 23, 0.55);
     --color-dim: rgba(235, 233, 227, 0.5);
     --color-success: #3d7a1c;
+    --color-matrix: #3d7a1c;
     --color-error: #b3261e;
 }
 

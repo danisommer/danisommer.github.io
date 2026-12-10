@@ -1,3 +1,4 @@
+import { startDigitalRain } from "../core/digital-rain.js";
 import { h } from "../core/dom.js";
 import { label } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
@@ -539,13 +540,23 @@ async function matrix(out) {
 }
 
 function enterMatrix() {
-  clearTimeout(palette.matrix);
-  document.documentElement.classList.add("is-matrix");
-  palette.context.dotField.restyle();
-  palette.matrix = setTimeout(() => {
-    document.documentElement.classList.remove("is-matrix");
-    palette.context.dotField.restyle();
+  palette.matrix?.();
+  greenDots(true);
+  const stopRain = reducedMotion.matches ? () => {} : startDigitalRain(MATRIX_MS);
+  const timer = setTimeout(() => {
+    greenDots(false);
+    palette.matrix = null;
   }, MATRIX_MS);
+  palette.matrix = () => {
+    clearTimeout(timer);
+    stopRain();
+    greenDots(false);
+  };
+}
+
+function greenDots(on) {
+  document.documentElement.classList.toggle("is-matrix", on);
+  palette.context.dotField.restyle();
 }
 
 async function logout(out) {
