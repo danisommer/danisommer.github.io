@@ -163,7 +163,7 @@
     position: fixed;
     z-index: calc(var(--z-mobile-nav) + 1);
     left: 50%;
-    bottom: 16px;
+    top: calc(var(--header-height) + 12px);
     max-width: min(440px, calc(100vw - 24px));
     padding: 8px 14px;
     transform: translateX(-50%);
