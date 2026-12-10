@@ -255,12 +255,12 @@ function run(text) {
   palette.input.value = "";
   palette.recall = null;
   refresh();
+  write(`$ ${line}`, false, "palette-echo");
   if (result.action) {
     palette.dialog.close();
     result.action();
     return;
   }
-  write(`$ ${line}`, false, "palette-echo");
   result.lines.forEach((output) => write(output, result.error, result.className));
 }
 
