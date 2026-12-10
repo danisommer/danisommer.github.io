@@ -175,7 +175,63 @@
       "lang": { "pt": "troca o idioma", "en": "switch the language" },
       "whoami": { "pt": "quem sou, em uma linha", "en": "who I am, in one line" },
       "log": { "pt": "reabre o registro desta visita", "en": "reopen the log of this visit" },
-      "sudo": { "pt": "tente", "en": "try it" }
+      "history": { "pt": "comandos rodados nesta visita", "en": "commands run in this visit" },
+      "clear": { "pt": "limpa a tela", "en": "clear the screen" },
+      "sudo": { "pt": "tente", "en": "try it" },
+      "apt": { "pt": "instala o pacote de comandos divertidos", "en": "install the package of fun commands" },
+      "funHeader": { "pt": "pacote instalado", "en": "installed package" },
+      "fortune": { "pt": "um biscoito da sorte", "en": "a fortune cookie" },
+      "uptime": { "pt": "há quanto tempo você está aqui", "en": "how long you have been here" },
+      "ping": { "pt": "mede a latência do Pix", "en": "measure Pix latency" },
+      "iex": { "pt": "abre um shell Elixir", "en": "open an Elixir shell" },
+      "blame": { "pt": "descobre quem escreveu isto", "en": "find out who wrote this" },
+      "coffee": { "pt": "passa um café", "en": "brew some coffee" },
+      "hire": { "pt": "a melhor decisão do dia", "en": "the best decision of the day" },
+      "sl": { "pt": "você quis dizer ls?", "en": "did you mean ls?" },
+      "matrix": { "pt": "siga o coelho branco", "en": "follow the white rabbit" },
+      "vim": { "pt": "boa sorte para sair", "en": "good luck getting out" },
+      "rm": { "pt": "não faça isso", "en": "don't" },
+      "exit": { "pt": "sai do shell", "en": "leave the shell" }
+    },
+    "fun": {
+      "installed": {
+        "pt": "{name} {version} instalado: {count} comandos novos. Digite help para ver.",
+        "en": "{name} {version} installed: {count} new commands. Type help to see them."
+      },
+      "blame": { "pt": "{name}: todas as linhas. Inclusive as ruins.", "en": "{name}: every line. Including the bad ones." },
+      "coffee": {
+        "pt": "O servidor se recusa a passar café porque é um bule (RFC 2324). Aceita um chá?",
+        "en": "The server refuses to brew coffee because it is a teapot (RFC 2324). Tea, perhaps?"
+      },
+      "settled": { "pt": "liquidado", "en": "settled" },
+      "ping": { "pt": "Disponível 24/7, inclusive nos feriados.", "en": "Available 24/7, holidays included." },
+      "hire": { "pt": "Ótima decisão. Abrindo o formulário de contato…", "en": "Great call. Opening the contact form…" },
+      "hireSubject": { "pt": "Proposta de trabalho", "en": "Job opportunity" },
+      "hireOther": { "pt": "hire: só há um candidato disponível: {name}", "en": "hire: only one candidate available: {name}" },
+      "matrix": { "pt": "Acorda, Neo…", "en": "Wake up, Neo…" },
+      "vim": {
+        "pt": "Você entrou no vim. Ninguém nunca saiu. (Dica: aqui o Esc funciona.)",
+        "en": "You are now in vim. No one has ever left. (Hint: Esc works here.)"
+      },
+      "rm": {
+        "pt": "Boa tentativa. Isto roda no seu navegador: o máximo que dá para apagar é a aba.",
+        "en": "Nice try. This runs in your browser: the most you can delete is the tab."
+      }
+    },
+    "fortunes": {
+      "1": { "pt": "Funciona na minha máquina. A minha máquina agora é o seu navegador.", "en": "Works on my machine. My machine is now your browser." },
+      "2": {
+        "pt": "Os dois problemas difíceis da computação: invalidar cache, dar nome às coisas e erros de off-by-one.",
+        "en": "The two hard problems in computing: cache invalidation, naming things and off-by-one errors."
+      },
+      "3": { "pt": "Todo débito tem um crédito. Todo bug tem um commit.", "en": "Every debit has a credit. Every bug has a commit." },
+      "4": { "pt": "Se o saldo bateu de primeira, confira de novo.", "en": "If the balance reconciles on the first try, check again." },
+      "5": { "pt": "Sexta, 17h: o horário oficial do deploy que ninguém fez.", "en": "Friday, 5 p.m.: the official time of the deploy nobody made." },
+      "6": { "pt": "Um DELETE sem WHERE entra num bar. O bar não existe mais.", "en": "A DELETE without a WHERE walks into a bar. The bar is gone." },
+      "7": { "pt": "Let it crash. Mas deixa um log antes.", "en": "Let it crash. But leave a log first." },
+      "8": { "pt": "O código mais rápido é o que nunca roda.", "en": "The fastest code is the code that never runs." },
+      "9": { "pt": "Todo TODO é para sempre.", "en": "Every TODO is forever." },
+      "10": { "pt": "Existem 10 tipos de pessoas: as que entendem binário e as que não entendem.", "en": "There are 10 kinds of people: those who understand binary and those who don't." }
     }
   },
   "a11y": {

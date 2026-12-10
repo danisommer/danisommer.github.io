@@ -490,6 +490,25 @@ body:has(.visit-log[data-state="collapsed"]) .footer-bar {
     color: var(--color-error);
 }
 
+.palette-art {
+    overflow: hidden;
+    line-height: 1.15;
+    white-space: pre;
+    color: var(--color-text);
+}
+
+.palette-art span {
+    display: inline-block;
+}
+
+.is-matrix main > section[id] {
+    --dot-color: var(--color-success);
+}
+
+[data-theme="dark"].is-matrix main > section[id] {
+    --dot-color: #00ff41;
+}
+
 @keyframes caret-blink {
     50% {
         opacity: 0;

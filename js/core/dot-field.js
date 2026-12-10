@@ -95,15 +95,18 @@ const noise = createNoise();
  * ele volta (`contextrestored`), é redesenhada inteira. Sem cursor em movimento, rolagem, cliques ou ondas, anima a `AMBIENT_FPS`. Pausa com a aba oculta; com
  * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
- * Devolve `{ wave(x, pageY), gridOrigin(element) }`. `wave`: onda na camada que está à frente no ponto (x na janela,
+ * A cor dos pontos é `--dot-color` da camada, quando definida, senão `--color-text`; é relida ao trocar o tema e em
+ * `restyle()`.
+ *
+ * Devolve `{ wave(x, pageY), gridOrigin(element), restyle() }`. `wave`: onda na camada que está à frente no ponto (x na janela,
  * y na página); sem efeito quando as grades estão paradas. `gridOrigin`: `{ layer, x, y }`, a camada que contém o
  * elemento e o centro do primeiro ponto (coluna e linha 0) da grade dela, em relação ao canto da camada, para alinhar
- * algo aos pontos; null fora de uma camada ou sem canvas.
+ * algo aos pontos; null fora de uma camada ou sem canvas. `restyle`: relê as cores, para quem mudou `--dot-color`.
  */
 export function initDotField() {
   if (!canvasSupported) {
     console.warn("Canvas 2D indisponível: o fundo de pontos foi desativado.");
-    return { wave() {}, gridOrigin: () => null };
+    return { wave() {}, gridOrigin: () => null, restyle() {} };
   }
 
   const main = document.querySelector("main");
@@ -130,6 +133,7 @@ export function initDotField() {
       if (!section) return null;
       return { layer: section, x: gridOffset(main.clientWidth), y: SPACING / 2 };
     },
+    restyle: field.restyle,
   };
 }
 
@@ -221,7 +225,7 @@ function createField({ mode, container, header, elements, shown, accepts }) {
   const readColors = () => {
     for (const layer of field.layers) {
       const style = getComputedStyle(layer.element);
-      layer.color = cssColor(style, "--color-text");
+      layer.color = style.getPropertyValue("--dot-color").trim() || cssColor(style, "--color-text");
     }
   };
 
@@ -268,10 +272,12 @@ function createField({ mode, container, header, elements, shown, accepts }) {
     });
   }
 
-  new MutationObserver(() => {
+  const restyle = () => {
     readColors();
     drawIfStill();
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  };
+
+  new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   window.addEventListener("resize", resize);
   new ResizeObserver(resize).observe(field.main);
@@ -291,7 +297,7 @@ function createField({ mode, container, header, elements, shown, accepts }) {
   resize();
   sync();
 
-  return { layers: field.layers, running, sync };
+  return { layers: field.layers, running, sync, restyle };
 }
 
 function followPointer(field, running, accepts) {

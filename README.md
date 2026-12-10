@@ -23,7 +23,7 @@ O site carrega os JSON com `fetch`, que não funciona abrindo o `index.html` dir
 | Projetos (destaque, índice e modal) | `data/projects.json` |
 | Textos fixos da interface: menu, botões, títulos das seções, mensagens do formulário, dicas e respostas da linha de comando, registro da visita | `data/ui.json` |
 | Comandos acima dos títulos das seções (`$ git log …`, `> SELECT …`), quais itens entram em cascata e os tempos das animações de entrada | constantes no início de `js/sections/reveal.js` |
-| Comandos da linha de comando (aberta com `/` ou Ctrl/Cmd+K) | `COMMANDS` e `HELP` em `js/sections/palette.js` (descrições em `palette.help` do `data/ui.json`) |
+| Comandos da linha de comando (aberta com `/` ou Ctrl/Cmd+K) | `COMMANDS` e `HELP` em `js/sections/palette.js` (descrições em `palette.help` do `data/ui.json`); os divertidos, liberados por `apt install fun`, ficam em `FUN` e `funHelp()` (respostas em `palette.fun` e frases do `fortune` em `palette.fortunes`) |
 | Título da aba, descrição e imagem do preview de link (LinkedIn, WhatsApp) | `<head>` do `index.html` |
 | Ícone da aba | `images/favicon.svg` (a marca "D/", com as letras em Schibsted Grotesk convertidas em contorno); `images/favicon.png` (48 px) e `images/apple-touch-icon.png` (180 px) são versões em PNG dela, para navegadores sem SVG e para a tela inicial do iPhone |
 | Cores dos temas claro e escuro (e do topo, que é sempre preto) | `css/tokens.css` |

@@ -22,6 +22,13 @@ export function setup() {
   });
 }
 
+/** Começa uma mensagem: preenche o assunto com `subject` e põe o foco no nome, sem rolar a página. */
+export function startMessage(subject) {
+  const form = document.getElementById("contact-form");
+  form.elements.subject.value = subject;
+  form.elements.name.focus({ preventScroll: true });
+}
+
 export function render({ profile }) {
   const contacts = featuredContacts(profile);
   const email = contacts.find(isEmail);
