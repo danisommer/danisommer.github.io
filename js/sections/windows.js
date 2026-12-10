@@ -18,8 +18,8 @@ let active = false;
  * `DWELL.gap` da altura da tela, chega ao pé da tela; as curtas ficam presas no topo, logo abaixo do cabeçalho, então
  * cada janela presa cobre todas as anteriores e no máximo duas aparecem ao mesmo tempo. Depois de presa, há uma folga
  * de rolagem (`DWELL.hold` da altura da tela, um espaço no fim da seção) em que a seguinte ainda não a alcança e ela
- * começa a se afastar e escurecer. Quando a seguinte, opaca, sobe por cima, ela continua se afastando, esmaece e
- * mostra a linha de job suspenso do shell; volta à frente quando se rola para cima. Seções totalmente encobertas
+ * começa a se afastar e escurecer, com o fundo de pontos junto. Quando a seguinte, opaca, sobe por cima, ela continua
+ * se afastando, esmaece e mostra a linha de job suspenso do shell; volta à frente quando se rola para cima. Seções totalmente encobertas
  * voltam ao fluxo normal. Com movimento reduzido, nada disso é ativado.
  */
 export function setup() {
@@ -33,8 +33,8 @@ export function setup() {
       state: null,
       label: section.querySelector(".window-state"),
       job: section.querySelector(":scope > .window-job"),
-      faded: section.querySelectorAll(":scope > :is(.wrap, .window-bar)"),
-      content: section.querySelectorAll(":scope > .wrap"),
+      faded: section.querySelectorAll(":scope > :is(.wrap, .window-bar, .dot-field)"),
+      content: section.querySelectorAll(":scope > :is(.wrap, .dot-field)"),
       hold: 0,
       stick: 0,
       start: Infinity,

@@ -80,8 +80,9 @@ const noise = createNoise();
  * brilho vem da soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma
  * mesma coluna se movem em sentidos opostos, então se cruzam de tempos em tempos. Todos os pontos ficam na cor do
  * texto.
- * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam;
- * cliques e movimentos dentro de um diálogo são ignorados. Cada camada só mantém canvas alocado
+ * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam, também
+ * quando a grade está encolhida por um transform (as janelas afastam o fundo junto com o conteúdo); cliques e
+ * movimentos dentro de um diálogo são ignorados. Cada camada só mantém canvas alocado
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
  * uma folga para a rolagem assíncrona. Cada ponto é carimbado de uma tira pré-desenhada em posição inteira de pixel,
  * então todos rasterizam igual em qualquer escala. Pausa com a aba oculta; com movimento reduzido, as grades ficam
@@ -114,7 +115,7 @@ export function initDotField() {
       const y = pageY - window.scrollY;
       const layer = layerAt(field.layers, y);
       if (!layer) return;
-      Object.assign(layer, frameOf(layer.element));
+      Object.assign(layer, frameOf(layer));
       layer.waves.push({ x: localX(layer, x), y: localY(layer, y), born: performance.now() });
     },
     gridOrigin(element) {
@@ -304,10 +305,12 @@ function gridOffset(width) {
 
 function createLayer(element, mode) {
   const canvas = h("canvas");
-  element.prepend(h("div", { class: "dot-field", "aria-hidden": "true" }, canvas));
+  const holder = h("div", { class: "dot-field", "aria-hidden": "true" }, canvas);
+  element.prepend(holder);
 
   return {
     element,
+    holder,
     canvas,
     context: canvas.getContext("2d"),
     look: mode.look ?? LOOK[element.classList.contains("hero") ? "hero" : "page"],
@@ -317,6 +320,7 @@ function createLayer(element, mode) {
     canvasTop: null,
     left: 0,
     top: 0,
+    scale: 1,
     height: 0,
     live: { top: 0, bottom: 0 },
     draw: null,
@@ -339,9 +343,10 @@ function resetLayer(layer) {
   layer.heat.clear();
 }
 
-function frameOf(element) {
-  const box = element.getBoundingClientRect();
-  return { left: box.left, top: box.top, height: box.height };
+function frameOf({ element, holder }) {
+  const box = holder.getBoundingClientRect();
+  const scale = holder.offsetWidth > 0 ? box.width / holder.offsetWidth : 1;
+  return { left: box.left, top: box.top, scale, height: box.height / scale, coverTop: element.getBoundingClientRect().top };
 }
 
 function layerAt(layers, y) {
@@ -353,11 +358,19 @@ function layerAt(layers, y) {
 }
 
 function localX(layer, x) {
-  return x - layer.left;
+  return (x - layer.left) / layer.scale;
 }
 
 function localY(layer, y) {
-  return y - layer.top;
+  return (y - layer.top) / layer.scale;
+}
+
+function screenX(layer, x) {
+  return layer.left + x * layer.scale;
+}
+
+function screenY(layer, y) {
+  return layer.top + y * layer.scale;
 }
 
 function measure(field) {
@@ -365,9 +378,9 @@ function measure(field) {
 
   for (let index = field.layers.length - 1; index >= 0; index -= 1) {
     const layer = field.layers[index];
-    Object.assign(layer, frameOf(layer.element));
+    Object.assign(layer, frameOf(layer));
 
-    const boxBottom = layer.top + layer.height;
+    const boxBottom = screenY(layer, layer.height);
     const top = Math.max(layer.top, field.top);
     const bottom = Math.min(boxBottom, cover);
     const drawTop = Math.max(layer.top, top - field.margin);
@@ -375,7 +388,7 @@ function measure(field) {
 
     layer.live = { top, bottom: Math.min(bottom, field.height) };
     layer.draw = drawBottom > drawTop ? { top: drawTop, bottom: drawBottom } : null;
-    cover = Math.min(cover, layer.top);
+    cover = Math.min(cover, layer.coverTop);
   }
 }
 
@@ -760,18 +773,19 @@ function drawLayer(field, layer, scroll) {
 
   for (let row = firstRow; row <= lastRow; row += 1) {
     const y = row * SPACING + SPACING / 2;
-    const screenY = layer.top + y;
+    const dotY = screenY(layer, y);
     const drawY = Math.round((y - canvasTop) * ratio) - half;
     refreshPatchRow(field, layer, light, patches, row, now);
 
     for (let column = 0; column < columns; column += 1) {
       const x = offsetX + column * SPACING;
+      const dotX = screenX(layer, x);
       const key = row * columns + column;
       const dim = pulses.get(key)?.dim ?? 0;
       const patch = light.values[key];
       const glow =
-        cursorGlow(field.cursor, layer.left + x, screenY) +
-        clickGlow(field.clicks, layer.left + x, screenY, scroll) +
+        cursorGlow(field.cursor, dotX, dotY) +
+        clickGlow(field.clicks, dotX, dotY, scroll) +
         ownGlow(layer, x, y, now) +
         patch +
         heatAt(heat, key, now);

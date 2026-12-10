@@ -124,7 +124,7 @@
         content: none;
     }
 
-    .has-windows main > section[id] > :is(.wrap, .window-bar) {
+    .has-windows main > section[id] > :is(.wrap, .window-bar, .dot-field) {
         opacity: 1 !important;
     }
 
