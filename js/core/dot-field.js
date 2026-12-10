@@ -1,4 +1,4 @@
-import { BACKGROUND_DEFAULTS, loadBackground, saveBackground } from "./background.js";
+import { appearance, backgroundColorHex, onAppearanceChange } from "./appearance.js";
 import { h } from "./dom.js";
 
 const SPACING = 22;
@@ -82,6 +82,7 @@ const RAIN = {
   flicker: [900, 2600],
 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
+const OVERLAY_SETTINGS = Object.freeze({ effect: "lava", color: "auto", speed: 1, size: 1, opacity: 1 });
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const canvasSupported = Boolean(document.createElement("canvas").getContext("2d"));
@@ -107,30 +108,28 @@ const noise = createNoise();
  * ele volta (`contextrestored`), é redesenhada inteira. Sem cursor em movimento, rolagem, cliques ou ondas, anima a `AMBIENT_FPS`. Pausa com a aba oculta; com
  * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
- * No modo de chuva, os caracteres ocupam os centros da mesma grade e as manchas ficam desativadas.
- * configure() aplica e salva as preferências da página. gridOrigin() alinha elementos à grade.
+ * No modo de chuva, os caracteres ocupam os centros da mesma grade e as manchas ficam desativadas. O efeito, a cor e
+ * os parâmetros vêm da aparência (appearance.js) e são reaplicados a cada mudança dela. gridOrigin() alinha
+ * elementos à grade.
  */
 export function initDotField() {
-  const settings = loadBackground();
-  const configure = (changes) => {
-    Object.assign(settings, changes);
-    saveBackground(settings);
-    document.dispatchEvent(new Event("backgroundchange"));
-  };
   if (!canvasSupported) {
     console.warn("Canvas 2D indisponível: o fundo de pontos foi desativado.");
-    return { wave() {}, gridOrigin: () => null, settings, configure };
+    return { wave() {}, gridOrigin: () => null };
   }
 
   const main = document.querySelector("main");
   const field = createField({
     mode: MODE.page,
-    settings,
+    settings: pageSettings(appearance()),
     container: main,
     header: document.querySelector(".site-header"),
     elements: [...document.querySelectorAll("main > section[id]")],
     shown: () => true,
     accepts: (target) => !(target instanceof Element && target.closest("dialog")),
+  });
+  onAppearanceChange((state, changed) => {
+    if (["color", "effect", "params"].some((key) => changed.has(key))) field.configure(pageSettings(state));
   });
 
   return {
@@ -147,12 +146,11 @@ export function initDotField() {
       if (!section) return null;
       return { layer: section, x: gridOffset(main.clientWidth), y: SPACING / 2 };
     },
-    settings,
-    configure(changes) {
-      configure(changes);
-      field.restyle();
-    },
   };
+}
+
+function pageSettings({ effect, color, params }) {
+  return { effect, color: backgroundColorHex(color) ?? "auto", ...params };
 }
 
 /**
@@ -178,7 +176,7 @@ export function attachDotField(panel) {
   new MutationObserver(field.sync).observe(dialog, { attributes: true, attributeFilter: ["open"] });
 }
 
-function createField({ mode, settings = BACKGROUND_DEFAULTS, container, header, elements, shown, accepts }) {
+function createField({ mode, settings = OVERLAY_SETTINGS, container, header, elements, shown, accepts }) {
   const field = {
     mode,
     main: container,
@@ -245,7 +243,7 @@ function createField({ mode, settings = BACKGROUND_DEFAULTS, container, header, 
   const readColors = () => {
     for (const layer of field.layers) {
       const style = getComputedStyle(layer.element);
-      const custom = settings.color === "auto" ? "" : settings.color;
+      const custom = field.settings.color === "auto" ? "" : field.settings.color;
       layer.glyphColor = custom || cssValue(style, "--color-matrix");
       layer.color = cssValue(style, "--color-text");
     }
@@ -299,6 +297,11 @@ function createField({ mode, settings = BACKGROUND_DEFAULTS, container, header, 
     drawIfStill();
   };
 
+  const configure = (next) => {
+    field.settings = next;
+    restyle();
+  };
+
   new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   window.addEventListener("resize", resize);
@@ -319,7 +322,7 @@ function createField({ mode, settings = BACKGROUND_DEFAULTS, container, header, 
   resize();
   sync();
 
-  return { layers: field.layers, running, sync, restyle };
+  return { layers: field.layers, running, sync, restyle, configure };
 }
 
 function followPointer(field, running, accepts) {
@@ -720,10 +723,10 @@ function paint(field) {
  * crescem até o espaçamento da grade e cada linha seguinte traz todos os caracteres num nível de `RAIN.steps`.
  */
 function spritesFor(field, layer) {
-  const { mode, size: scale, opacity } = field.settings;
-  const rain = mode === "rain" && opacity > 0;
+  const { effect, size: scale, opacity } = field.settings;
+  const rain = effect === "rain" && opacity > 0;
   const effectColor = field.settings.color;
-  const key = [layer.color, layer.glyphColor, effectColor, field.ratio, mode, scale, opacity].join("|");
+  const key = [layer.color, layer.glyphColor, effectColor, field.ratio, effect, scale, opacity].join("|");
   if (layer.sprites?.key === key) return layer.sprites;
 
   const { size, alpha } = layer.look;
@@ -908,7 +911,7 @@ function drawLayer(field, layer, scroll) {
   const drawn = drawnCells(field, layer, sprites);
   const { cell } = sprites;
   const effectsVisible = field.settings.opacity > 0;
-  const raining = effectsVisible && field.settings.mode === "rain";
+  const raining = effectsVisible && field.settings.effect === "rain";
   const lava = effectsVisible && field.mode.lava && !raining;
   if (lava) ensurePatches(field, layer, field.ambientTime);
   const patches = lava ? patchesAt(layer, field.ambientTime) : null;

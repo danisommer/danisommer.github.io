@@ -1,5 +1,18 @@
-import { BACKGROUND_COLORS, BACKGROUND_DEFAULTS, BACKGROUND_MODES, BACKGROUND_RANGES, backgroundPreset, backgroundValue } from "../core/background.js";
-import { funInstalled } from "../core/fun.js";
+import {
+  BACKGROUND_COLORS,
+  EFFECTS,
+  PARAMS,
+  appearance,
+  effectLocked,
+  onAppearanceChange,
+  parseColor,
+  parseEffect,
+  parseParam,
+  resetBackground,
+  setColor,
+  setEffect,
+  setParams,
+} from "../core/appearance.js";
 import { h, svg } from "../core/dom.js";
 import { getLanguage, label } from "../core/i18n.js";
 
@@ -73,49 +86,67 @@ function sliderValue(input) {
   return Math.trunc(value + Number.EPSILON * value) / 100;
 }
 
-export function setup({ dotField }) {
+const APPLY = {
+  mode: (raw) => {
+    const effect = parseEffect(raw);
+    return effect === null ? null : setEffect(effect);
+  },
+  color: (raw) => {
+    const color = parseColor(raw);
+    return color === null ? null : setColor(color);
+  },
+};
+
+function applyControl({ name, value }) {
+  if (Object.hasOwn(APPLY, name)) return APPLY[name](value);
+  const param = parseParam(name, value);
+  return param === null ? null : setParams({ [name]: param });
+}
+
+export function setup() {
   setupTriggers();
   const mode = panel.querySelector("[name=mode]");
   const color = panel.querySelector("[name=color]");
-  mode.append(...BACKGROUND_MODES.map(choice));
+  mode.append(...EFFECTS.map(choice));
   const rain = mode.querySelector('[value="rain"]');
   const hint = panel.querySelector("#settings-matrix-hint");
   const syncMatrix = () => {
-    rain.disabled = !funInstalled;
-    rain.dataset.i18n = funInstalled ? "settings.rain" : "settings.rainLocked";
+    const locked = effectLocked("rain");
+    rain.disabled = locked;
+    rain.dataset.i18n = locked ? "settings.rainLocked" : "settings.rain";
     rain.textContent = label(rain.dataset.i18n);
-    hint.hidden = funInstalled;
-    if (funInstalled) mode.removeAttribute("aria-describedby");
-    else mode.setAttribute("aria-describedby", hint.id);
+    hint.hidden = !locked;
+    if (locked) mode.setAttribute("aria-describedby", hint.id);
+    else mode.removeAttribute("aria-describedby");
   };
   syncMatrix();
   document.addEventListener("funinstalled", syncMatrix);
-  color.append(choice("auto"), ...BACKGROUND_COLORS.map((preset) => h("option", { value: preset.en.toLowerCase() })));
-  panel.querySelector(".settings-ranges").append(...Object.entries(BACKGROUND_RANGES).map(([key, limits]) => addRange(key, limits)));
+  color.append(choice("auto"), ...BACKGROUND_COLORS.map((preset) => h("option", { value: preset.id })));
+  panel.querySelector(".settings-ranges").append(...Object.entries(PARAMS).map(([key, limits]) => addRange(key, limits)));
 
   const syncBackground = () => {
-    const settings = dotField.settings;
-    mode.value = settings.mode;
-    color.value = backgroundPreset(settings.color)?.en.toLowerCase() ?? "auto";
+    const { effect, color: current, params } = appearance();
+    mode.value = effect;
+    color.value = current;
     for (const input of panel.querySelectorAll("input")) {
-      if (input.type === "range" && sliderValue(input) === settings[input.name]) continue;
-      input.value = settings[input.name];
+      if (input.type === "range" && sliderValue(input) === params[input.name]) continue;
+      input.value = params[input.name];
     }
   };
-  const applyBackground = (input) => {
-    const value = backgroundValue(input.name, input.value);
-    if (value !== null) dotField.configure({ [input.name]: value });
-    else syncBackground();
+  const apply = (control) => {
+    if (applyControl(control) === null) syncBackground();
   };
 
   panel.addEventListener("change", ({ target }) => {
-    if (target === mode || target === color || target.type === "number") applyBackground(target);
+    if (target === mode || target === color || target.type === "number") apply(target);
   });
   panel.addEventListener("input", ({ target }) => {
-    if (target.type === "range") dotField.configure({ [target.name]: sliderValue(target) });
+    if (target.type === "range") setParams({ [target.name]: sliderValue(target) });
   });
-  panel.querySelector("[data-reset-background]").addEventListener("click", () => dotField.configure(BACKGROUND_DEFAULTS));
-  document.addEventListener("backgroundchange", syncBackground);
+  panel.querySelector("[data-reset-background]").addEventListener("click", resetBackground);
+  onAppearanceChange((state, changed) => {
+    if (["color", "effect", "params"].some((key) => changed.has(key))) syncBackground();
+  });
   syncBackground();
 }
 
@@ -123,7 +154,7 @@ export function render() {
   const language = getLanguage();
   const options = panel.querySelector("[name=color]").options;
   for (const preset of BACKGROUND_COLORS) {
-    const option = Array.from(options).find((item) => item.value === preset.en.toLowerCase());
+    const option = Array.from(options).find((item) => item.value === preset.id);
     option.textContent = preset[language];
   }
   for (const button of document.querySelectorAll(".settings-toggle")) button.title = label("settings.title");

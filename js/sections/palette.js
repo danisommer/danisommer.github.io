@@ -1,9 +1,23 @@
-import { BACKGROUND_COLORS, BACKGROUND_DEFAULTS, BACKGROUND_MODES, BACKGROUND_RANGES, backgroundPreset, backgroundValue, colorToken } from "../core/background.js";
+import {
+  BACKGROUND_COLORS,
+  EFFECTS,
+  LOCKED,
+  PARAMS,
+  THEMES,
+  appearance,
+  parseColor,
+  parseEffect,
+  parseParam,
+  resetBackground,
+  setColor,
+  setEffect,
+  setParams,
+  setTheme,
+} from "../core/appearance.js";
 import { h } from "../core/dom.js";
 import { getLanguage, label, LANGUAGES } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
 import { funInstalled, markFunInstalled } from "../core/fun.js";
-import { setTheme, THEMES } from "../core/theme.js";
 import { record } from "../core/visit.js";
 import { positionTerminal } from "./terminal-window.js";
 import { createVim } from "./vim.js";
@@ -31,6 +45,7 @@ const HELP = [
   ["sudo …", "sudo"],
   [`apt install ${FUN_PACKAGE.name}`, "apt"],
 ];
+const BACKGROUND_KEYS = ["mode", "color", ...Object.keys(PARAMS)];
 const BACKGROUND_EXAMPLES = { speed: [0.5, 1, 2], size: [0.75, 1, 1.2], opacity: [0.25, 0.5, 0.75] };
 const HELP_COLUMN = 26;
 const MAX_OPTIONS = 8;
@@ -310,12 +325,12 @@ function remember(line) {
 function refresh() {
   const query = palette.input.value.trimStart().toLowerCase();
   const [, key] = query.split(/\s+/);
-  const isParameter = query.startsWith("bg ") && Object.hasOwn(BACKGROUND_DEFAULTS, key);
+  const isParameter = query.startsWith("bg ") && BACKGROUND_KEYS.includes(key);
   const matchesMatrix = query.length > 0 && ("matrix".startsWith(query) || query.startsWith("matrix "));
   palette.guide.textContent = isParameter ? backgroundGuide(key) : "";
   if (!funInstalled && matchesMatrix) palette.guide.textContent = label("settings.matrixHint");
-  const matches = query ? candidates(query).filter((item) => colorToken(item).startsWith(colorToken(query))).slice(0, MAX_OPTIONS) : [];
-  const numeric = Object.hasOwn(BACKGROUND_RANGES, key);
+  const matches = query ? candidates(query).filter((item) => fold(item).startsWith(fold(query))).slice(0, MAX_OPTIONS) : [];
+  const numeric = Object.hasOwn(PARAMS, key);
   const preferTyped = isParameter && (numeric || query.trimEnd() === "bg " + key);
   showOptions(matches, preferTyped ? -1 : 0);
 }
@@ -349,19 +364,18 @@ function setActive(index) {
 }
 
 function backgroundCandidates(query) {
-  const keys = Object.keys(BACKGROUND_DEFAULTS);
   const [, key, partial] = query.split(/\s+/);
-  const base = ["bg", "bg help", ...keys.map((name) => "bg " + name), "bg reset"];
-  if (!query.startsWith("bg ") || !keys.includes(key)) return base;
+  const base = ["bg", "bg help", ...BACKGROUND_KEYS.map((name) => "bg " + name), "bg reset"];
+  if (!query.startsWith("bg ") || !BACKGROUND_KEYS.includes(key)) return base;
 
   let values;
-  if (key === "mode") values = BACKGROUND_MODES;
+  if (key === "mode") values = EFFECTS;
   else if (key === "color") {
     const lang = getLanguage();
     values = ["auto", ...BACKGROUND_COLORS.map((color) => color[lang])];
     if (partial) values.push(...BACKGROUND_COLORS.map((color) => color[lang === "pt" ? "en" : "pt"]));
   } else {
-    const [min, max] = BACKGROUND_RANGES[key];
+    const [min, max] = PARAMS[key];
     values = [min, ...BACKGROUND_EXAMPLES[key], max];
   }
   return [...new Set(values)].map((value) => "bg " + key + " " + value);
@@ -598,48 +612,65 @@ async function train(out) {
 
 function backgroundGuide(key) {
   if (key === "mode") {
-    const usage = "bg mode <" + BACKGROUND_MODES.join(" | ") + ">";
+    const usage = "bg mode <" + EFFECTS.join(" | ") + ">";
     return funInstalled ? usage : usage + " · " + label("settings.matrixHint");
   }
   if (key === "color") {
     const names = BACKGROUND_COLORS.map((color) => color[getLanguage()]);
     return "bg color <" + ["auto", ...names].join(" | ") + ">";
   }
-  const [min, max] = BACKGROUND_RANGES[key];
+  const [min, max] = PARAMS[key];
   return "bg " + key + " <" + min + "–" + max + "> · " + label("palette.bgUnits." + key);
 }
 
+const BACKGROUND_SETTERS = {
+  mode: (raw) => {
+    const effect = parseEffect(raw);
+    return effect === null ? null : setEffect(effect);
+  },
+  color: (raw) => {
+    const color = parseColor(raw);
+    return color === null ? null : setColor(color);
+  },
+};
+
+function applyBackground(key, raw) {
+  if (Object.hasOwn(BACKGROUND_SETTERS, key)) return BACKGROUND_SETTERS[key](raw);
+  const value = parseParam(key, raw);
+  return value === null ? null : setParams({ [key]: value });
+}
+
+function backgroundStatus() {
+  const { effect, color, params } = appearance();
+  const name = BACKGROUND_COLORS.find((preset) => preset.id === color)?.[getLanguage()] ?? color;
+  const values = { mode: effect, color: name, ...params };
+  return print(Object.entries(values).map(([key, value]) => key + " " + value).join(" · "));
+}
+
 function background(args) {
-  const field = palette.context.dotField;
   const [key, raw] = args;
-  const status = () => {
-    const color = backgroundPreset(field.settings.color)?.[getLanguage()] ?? field.settings.color;
-    const values = { ...field.settings, color };
-    return print(Object.entries(values).map(([name, value]) => name + " " + value).join(" · "));
-  };
-  if (!args.length) return status();
-  if (key === "help" && args.length === 1) {
-    return print(label("palette.backgroundUsage"), ...Object.keys(BACKGROUND_DEFAULTS).map(backgroundGuide));
-  }
+  if (!args.length) return backgroundStatus();
+  if (key === "help" && args.length === 1) return print(label("palette.backgroundUsage"), ...BACKGROUND_KEYS.map(backgroundGuide));
   if (key === "reset" && args.length === 1) {
-    field.configure(BACKGROUND_DEFAULTS);
-    return status();
+    resetBackground();
+    return backgroundStatus();
   }
-  if (key === "mode" && raw === "rain" && !funInstalled) return fail(label("settings.matrixHint"));
-  const value = args.length === 2 ? backgroundValue(key, raw) : null;
-  if (value === null) {
-    if (Object.hasOwn(BACKGROUND_DEFAULTS, key)) return args.length === 1 ? print(backgroundGuide(key)) : fail(backgroundGuide(key));
-    return fail(label("palette.backgroundUsage"));
-  }
-  field.configure({ [key]: value });
-  return status();
+  if (!BACKGROUND_KEYS.includes(key)) return fail(label("palette.backgroundUsage"));
+  if (args.length === 1) return print(backgroundGuide(key));
+  const result = args.length === 2 ? applyBackground(key, raw) : null;
+  if (result === LOCKED) return fail(label("settings.matrixHint"));
+  if (result === null) return fail(backgroundGuide(key));
+  return backgroundStatus();
 }
 
 function matrix(args) {
   if (args.length > 1 || (args.length && !["on", "off"].includes(args[0]))) return fail("matrix [on|off]");
-  const field = palette.context.dotField;
-  const on = args.length ? args[0] === "on" : field.settings.mode !== "rain";
-  return act(() => field.configure({ mode: on ? "rain" : "lava" }));
+  const on = args.length ? args[0] === "on" : appearance().effect !== "rain";
+  return act(() => setEffect(on ? "rain" : "lava"));
+}
+
+function fold(text) {
+  return text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
 async function logout(out) {
