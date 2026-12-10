@@ -5,9 +5,11 @@ const SPACING = 22;
 /** Distância, em px, entre dois pontos vizinhos da grade. */
 export const DOT_SPACING = SPACING;
 const FRAME_MS = 1000 / 60;
+const AMBIENT_FPS = 30;
 const MARGIN = 0.25;
 const MAX_RATIO = 2;
 const SPRITE_STEPS = 32;
+const UNDRAWN = -1;
 const BLEED_STEP = 4;
 const LOOK = {
   hero: { size: [1.4, 2.6], alpha: [0.22, 0.95] },
@@ -88,8 +90,9 @@ const noise = createNoise();
  * extras só reagem a cursor, cliques e ondas, nunca às manchas, que ficam dentro do enquadramento original. Cada camada só mantém canvas alocado
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
  * uma folga para a rolagem assíncrona. Cada ponto é carimbado de uma tira pré-desenhada em posição inteira de pixel,
- * então todos rasterizam igual em qualquer escala. Pausa com a aba oculta; com movimento reduzido, as grades ficam
- * paradas. Sem canvas 2D, nada é criado.
+ * então todos rasterizam igual em qualquer escala; o canvas guarda o nível carimbado em cada ponto e só redesenha os
+ * que mudaram. Sem cursor em movimento, rolagem, cliques ou ondas, anima a `AMBIENT_FPS`. Pausa com a aba oculta; com
+ * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
  * Devolve `{ wave(x, pageY), gridOrigin(element) }`. `wave`: onda na camada que está à frente no ponto (x na janela,
  * y na página); sem efeito quando as grades estão paradas. `gridOrigin`: `{ layer, x, y }`, a camada que contém o
@@ -173,6 +176,7 @@ function createField({ mode, container, header, elements, shown, accepts }) {
     now: 0,
     lastPrune: 0,
     lastFrame: null,
+    lastScroll: 0,
     frame: null,
     moving: false,
   };
@@ -182,10 +186,11 @@ function createField({ mode, container, header, elements, shown, accepts }) {
   const loop = (now) => {
     field.frame = null;
     if (!running()) return;
+    field.frame = requestAnimationFrame(loop);
+    if (!lively(field) && field.lastFrame !== null && now - field.lastFrame < 1000 / AMBIENT_FPS - FRAME_MS / 2) return;
     field.moving = true;
     step(field, now);
     paint(field);
-    field.frame = requestAnimationFrame(loop);
   };
 
   const still = () => {
@@ -303,6 +308,16 @@ function followPointer(field, running, accepts) {
   });
 }
 
+function lively({ cursor, clicks, layers, lastScroll }) {
+  return (
+    Math.abs(cursor.targetX - cursor.x) + Math.abs(cursor.targetY - cursor.y) > 0.5 ||
+    Math.abs(cursor.targetStrength - cursor.strength) > 0.01 ||
+    clicks.length > 0 ||
+    window.scrollY !== lastScroll ||
+    layers.some((layer) => layer.waves.length > 0)
+  );
+}
+
 function gridOffset(width) {
   return (width - (Math.floor(width / SPACING) - 1) * SPACING) / 2;
 }
@@ -321,6 +336,7 @@ function createLayer(element, mode) {
     color: "",
     sprites: null,
     allocated: false,
+    drawn: null,
     canvasTop: null,
     left: 0,
     top: 0,
@@ -410,6 +426,7 @@ function step(field, now) {
   const fade = cursor.targetStrength > cursor.strength ? CURSOR.fadeIn : CURSOR.fadeOut;
 
   field.lastFrame = now;
+  field.lastScroll = scroll;
   field.now = now;
   cursor.x += dx * perFrames(follow, frames);
   cursor.y += dy * perFrames(follow, frames);
@@ -591,6 +608,7 @@ function allocate(field, layer) {
   canvas.style.width = `${canvas.width / field.ratio}px`;
   canvas.style.height = `${canvas.height / field.ratio}px`;
   layer.allocated = true;
+  layer.drawn = null;
   layer.canvasTop = null;
 }
 
@@ -599,6 +617,7 @@ function release(layer) {
   layer.canvas.width = 0;
   layer.canvas.height = 0;
   layer.allocated = false;
+  layer.drawn = null;
   layer.drops = [];
   layer.waves = [];
   layer.pulses.clear();
@@ -784,9 +803,11 @@ function refreshPatchRow(field, layer, light, patches, row, now) {
 }
 
 function drawLayer(field, layer, scroll) {
-  const { context, canvas, canvasTop } = layer;
+  const { context, canvasTop } = layer;
   const { columns, offsetX, canvasHeight, now, ratio } = field;
   const sprites = spritesFor(field, layer);
+  const drawn = drawnCells(field, layer, sprites);
+  const { cell } = sprites;
   if (field.mode.lava) ensurePatches(field, layer, now);
   const patches = patchesAt(layer, now);
   const light = patchLightRows(field, layer);
@@ -800,14 +821,12 @@ function drawLayer(field, layer, scroll) {
   const firstColumn = Math.ceil((minX - offsetX) / SPACING);
   const lastColumn = Math.floor((maxX - offsetX) / SPACING);
 
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.clearRect(0, 0, canvas.width, canvas.height);
-
   for (let row = firstRow; row <= lastRow; row += 1) {
     const y = row * SPACING + SPACING / 2;
     const dotY = screenY(layer, y);
     const drawY = Math.round((y - canvasTop) * ratio) - half;
     const gridRow = row >= 0 && row <= lastGridRow;
+    const rowSlot = (row - drawn.rowBase) * drawn.stride - drawn.columnBase;
     if (gridRow) refreshPatchRow(field, layer, light, patches, row, now);
 
     for (let column = firstColumn; column <= lastColumn; column += 1) {
@@ -815,11 +834,39 @@ function drawLayer(field, layer, scroll) {
       const dotX = screenX(layer, x);
       const glow = cursorGlow(field.cursor, dotX, dotY) + clickGlow(field.clicks, dotX, dotY, scroll) + ownGlow(layer, x, y, now);
       const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, row * columns + column, glow, now) : Math.min(1, glow);
-      const sprite = Math.round(level * (SPRITE_STEPS - 1)) * sprites.cell;
+      const sprite = Math.round(level * (SPRITE_STEPS - 1));
+      const slot = rowSlot + column;
+      if (drawn.steps[slot] === sprite) continue;
 
-      context.drawImage(sprites.canvas, sprite, 0, sprites.cell, sprites.cell, Math.round((x + field.bleed) * ratio) - half, drawY, sprites.cell, sprites.cell);
+      const drawX = Math.round((x + field.bleed) * ratio) - half;
+      if (drawn.steps[slot] !== UNDRAWN) context.clearRect(drawX, drawY, cell, cell);
+      context.drawImage(sprites.canvas, sprite * cell, 0, cell, cell, drawX, drawY, cell, cell);
+      drawn.steps[slot] = sprite;
     }
   }
+}
+
+/**
+ * Nível de sprite carimbado em cada ponto do canvas da camada, para só redesenhar o que mudou (as células dos pontos
+ * não se sobrepõem). Recomeça, com o canvas limpo, quando o canvas muda de lugar, de tamanho ou de sprites.
+ */
+function drawnCells(field, layer, sprites) {
+  const { drawn, canvasTop } = layer;
+  if (drawn && drawn.sprites === sprites && drawn.canvasTop === canvasTop) return drawn;
+
+  const stride = Math.ceil((field.width + 2 * field.bleed) / SPACING) + 3;
+  const rows = Math.ceil(field.canvasHeight / SPACING) + 3;
+  layer.context.setTransform(1, 0, 0, 1, 0, 0);
+  layer.context.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
+  layer.drawn = {
+    sprites,
+    canvasTop,
+    stride,
+    rowBase: Math.floor(canvasTop / SPACING) - 1,
+    columnBase: Math.floor((-field.bleed - field.offsetX) / SPACING) - 1,
+    steps: new Int8Array(rows * stride).fill(UNDRAWN),
+  };
+  return layer.drawn;
 }
 
 function gridLevel({ pulses, heat }, light, key, glow, now) {
