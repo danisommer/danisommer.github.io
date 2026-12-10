@@ -8,6 +8,7 @@ const FRAME_MS = 1000 / 60;
 const MARGIN = 0.25;
 const MAX_RATIO = 2;
 const SPRITE_STEPS = 32;
+const BLEED_STEP = 4;
 const LOOK = {
   hero: { size: [1.4, 2.6], alpha: [0.22, 0.95] },
   page: { size: [1.4, 2.4], alpha: [0.2, 0.85] },
@@ -82,7 +83,9 @@ const noise = createNoise();
  * texto.
  * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam, também
  * quando a grade está encolhida por um transform (as janelas afastam o fundo junto com o conteúdo); cliques e
- * movimentos dentro de um diálogo são ignorados. Cada camada só mantém canvas alocado
+ * movimentos dentro de um diálogo são ignorados. A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
+ * na caixa da camada: encolhida, a grade se estende além das bordas dela para cobrir a caixa inteira, e esses pontos
+ * extras só reagem a cursor, cliques e ondas, nunca às manchas, que ficam dentro do enquadramento original. Cada camada só mantém canvas alocado
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
  * uma folga para a rolagem assíncrona. Cada ponto é carimbado de uma tira pré-desenhada em posição inteira de pixel,
  * então todos rasterizam igual em qualquer escala. Pausa com a aba oculta; com movimento reduzido, as grades ficam
@@ -164,6 +167,7 @@ function createField({ mode, container, header, elements, shown, accepts }) {
     top: 0,
     columns: 0,
     offsetX: 0,
+    bleed: 0,
     clicks: [],
     cursor: { x: 0, y: 0, targetX: 0, targetY: 0, strength: 0, targetStrength: 0 },
     now: 0,
@@ -305,8 +309,8 @@ function gridOffset(width) {
 
 function createLayer(element, mode) {
   const canvas = h("canvas");
-  const holder = h("div", { class: "dot-field", "aria-hidden": "true" }, canvas);
-  element.prepend(holder);
+  const holder = h("div", { class: "dot-field-grid" }, canvas);
+  element.prepend(h("div", { class: "dot-field", "aria-hidden": "true" }, holder));
 
   return {
     element,
@@ -322,6 +326,8 @@ function createLayer(element, mode) {
     top: 0,
     scale: 1,
     height: 0,
+    box: { left: 0, right: 0, top: 0, bottom: 0 },
+    span: { left: 0, right: 0 },
     live: { top: 0, bottom: 0 },
     draw: null,
     seed: { x: Math.random() * 1000, y: Math.random() * 1000, z: Math.random() * 1000 },
@@ -344,9 +350,10 @@ function resetLayer(layer) {
 }
 
 function frameOf({ element, holder }) {
-  const box = holder.getBoundingClientRect();
-  const scale = holder.offsetWidth > 0 ? box.width / holder.offsetWidth : 1;
-  return { left: box.left, top: box.top, scale, height: box.height / scale, coverTop: element.getBoundingClientRect().top };
+  const grid = holder.getBoundingClientRect();
+  const scale = holder.offsetWidth > 0 ? grid.width / holder.offsetWidth : 1;
+  const { left, right, top, bottom } = element.getBoundingClientRect();
+  return { left: grid.left, top: grid.top, scale, height: grid.height / scale, box: { left, right, top, bottom } };
 }
 
 function layerAt(layers, y) {
@@ -380,15 +387,16 @@ function measure(field) {
     const layer = field.layers[index];
     Object.assign(layer, frameOf(layer));
 
-    const boxBottom = screenY(layer, layer.height);
-    const top = Math.max(layer.top, field.top);
-    const bottom = Math.min(boxBottom, cover);
-    const drawTop = Math.max(layer.top, top - field.margin);
-    const drawBottom = Math.min(boxBottom, bottom + field.margin, field.height + field.margin);
+    const { box } = layer;
+    const top = Math.max(box.top, field.top);
+    const bottom = Math.min(box.bottom, cover);
+    const drawTop = Math.max(box.top, top - field.margin);
+    const drawBottom = Math.min(box.bottom, bottom + field.margin, field.height + field.margin);
 
+    layer.span = { left: localX(layer, box.left), right: localX(layer, box.right) };
     layer.live = { top, bottom: Math.min(bottom, field.height) };
     layer.draw = drawBottom > drawTop ? { top: drawTop, bottom: drawBottom } : null;
-    cover = Math.min(cover, layer.coverTop);
+    cover = Math.min(cover, box.top);
   }
 }
 
@@ -453,8 +461,13 @@ function inside(y, { top, bottom }) {
   return y >= top && y < bottom;
 }
 
+function rowsBetween(top, bottom) {
+  return [Math.ceil((top - SPACING / 2) / SPACING), Math.floor((bottom - SPACING / 2) / SPACING)];
+}
+
 function rowsWithin(top, bottom) {
-  return [Math.max(0, Math.ceil((top - SPACING / 2) / SPACING)), Math.floor((bottom - SPACING / 2) / SPACING)];
+  const [first, last] = rowsBetween(top, bottom);
+  return [Math.max(0, first), last];
 }
 
 function addHeat(field, layer, x, y, amount, now) {
@@ -573,7 +586,7 @@ function atApex(drop) {
 
 function allocate(field, layer) {
   const { canvas } = layer;
-  canvas.width = Math.round(field.width * field.ratio);
+  canvas.width = Math.round((field.width + 2 * field.bleed) * field.ratio);
   canvas.height = Math.round(field.canvasHeight * field.ratio);
   canvas.style.width = `${canvas.width / field.ratio}px`;
   canvas.style.height = `${canvas.height / field.ratio}px`;
@@ -597,14 +610,28 @@ function place(field, layer) {
   if (layer.canvasTop !== null && from >= layer.canvasTop && to <= layer.canvasTop + field.canvasHeight) return;
 
   const centered = (from + to - field.canvasHeight) / 2;
-  const limit = Math.max(0, layer.height - field.canvasHeight);
-  layer.canvasTop = Math.round(Math.min(limit, Math.max(0, centered)) * field.ratio) / field.ratio;
-  layer.canvas.style.transform = `translateY(${layer.canvasTop}px)`;
+  const lowest = Math.min(0, from);
+  const limit = Math.max(lowest, Math.max(layer.height, to) - field.canvasHeight);
+  layer.canvasTop = Math.round(Math.min(limit, Math.max(lowest, centered)) * field.ratio) / field.ratio;
+  layer.canvas.style.transform = `translate(${-field.bleed}px, ${layer.canvasTop}px)`;
+}
+
+function ensureBleed(field) {
+  const overflow = Math.max(
+    0,
+    ...field.layers.filter((layer) => layer.draw).map(({ span }) => Math.max(-span.left, span.right - field.width))
+  );
+  if (overflow === 0 || overflow + SPACING <= field.bleed) return;
+
+  const step = BLEED_STEP * SPACING;
+  field.bleed = Math.ceil((overflow + SPACING) / step) * step;
+  field.layers.filter((layer) => layer.allocated).forEach((layer) => allocate(field, layer));
 }
 
 function paint(field) {
   const scroll = window.scrollY;
 
+  ensureBleed(field);
   for (const layer of field.layers) {
     if (!layer.draw) {
       release(layer);
@@ -757,7 +784,7 @@ function refreshPatchRow(field, layer, light, patches, row, now) {
 }
 
 function drawLayer(field, layer, scroll) {
-  const { context, canvas, canvasTop, pulses, heat } = layer;
+  const { context, canvas, canvasTop } = layer;
   const { columns, offsetX, canvasHeight, now, ratio } = field;
   const sprites = spritesFor(field, layer);
   if (field.mode.lava) ensurePatches(field, layer, now);
@@ -766,7 +793,12 @@ function drawLayer(field, layer, scroll) {
   const half = sprites.cell / 2;
   const from = Math.max(localY(layer, layer.draw.top), canvasTop);
   const to = Math.min(localY(layer, layer.draw.bottom), canvasTop + canvasHeight);
-  const [firstRow, lastRow] = rowsWithin(from - SPACING / 2, Math.min(to + SPACING / 2, layer.height));
+  const [firstRow, lastRow] = rowsBetween(from - SPACING / 2, to + SPACING / 2);
+  const [, lastGridRow] = rowsBetween(0, layer.height);
+  const minX = Math.max(layer.span.left - SPACING / 2, SPACING / 2 - field.bleed);
+  const maxX = Math.min(layer.span.right + SPACING / 2, field.width + field.bleed - SPACING / 2);
+  const firstColumn = Math.ceil((minX - offsetX) / SPACING);
+  const lastColumn = Math.floor((maxX - offsetX) / SPACING);
 
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, canvas.width, canvas.height);
@@ -775,26 +807,24 @@ function drawLayer(field, layer, scroll) {
     const y = row * SPACING + SPACING / 2;
     const dotY = screenY(layer, y);
     const drawY = Math.round((y - canvasTop) * ratio) - half;
-    refreshPatchRow(field, layer, light, patches, row, now);
+    const gridRow = row >= 0 && row <= lastGridRow;
+    if (gridRow) refreshPatchRow(field, layer, light, patches, row, now);
 
-    for (let column = 0; column < columns; column += 1) {
+    for (let column = firstColumn; column <= lastColumn; column += 1) {
       const x = offsetX + column * SPACING;
       const dotX = screenX(layer, x);
-      const key = row * columns + column;
-      const dim = pulses.get(key)?.dim ?? 0;
-      const patch = light.values[key];
-      const glow =
-        cursorGlow(field.cursor, dotX, dotY) +
-        clickGlow(field.clicks, dotX, dotY, scroll) +
-        ownGlow(layer, x, y, now) +
-        patch +
-        heatAt(heat, key, now);
-      const level = Math.min(1, glow) * (1 - dim);
+      const glow = cursorGlow(field.cursor, dotX, dotY) + clickGlow(field.clicks, dotX, dotY, scroll) + ownGlow(layer, x, y, now);
+      const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, row * columns + column, glow, now) : Math.min(1, glow);
       const sprite = Math.round(level * (SPRITE_STEPS - 1)) * sprites.cell;
 
-      context.drawImage(sprites.canvas, sprite, 0, sprites.cell, sprites.cell, Math.round(x * ratio) - half, drawY, sprites.cell, sprites.cell);
+      context.drawImage(sprites.canvas, sprite, 0, sprites.cell, sprites.cell, Math.round((x + field.bleed) * ratio) - half, drawY, sprites.cell, sprites.cell);
     }
   }
+}
+
+function gridLevel({ pulses, heat }, light, key, glow, now) {
+  const dim = pulses.get(key)?.dim ?? 0;
+  return Math.min(1, glow + light.values[key] + heatAt(heat, key, now)) * (1 - dim);
 }
 
 function cursorGlow(cursor, x, y) {

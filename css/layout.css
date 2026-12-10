@@ -6,9 +6,13 @@
     pointer-events: none;
 }
 
+.dot-field-grid {
+    position: absolute;
+    inset: 0;
+}
+
 .dot-field canvas {
     display: block;
-    width: 100%;
 }
 
 :where(.has-dot-field main > section[id]) {

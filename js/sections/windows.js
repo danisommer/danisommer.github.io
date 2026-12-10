@@ -34,7 +34,7 @@ export function setup() {
       label: section.querySelector(".window-state"),
       job: section.querySelector(":scope > .window-job"),
       faded: section.querySelectorAll(":scope > :is(.wrap, .window-bar, .dot-field)"),
-      content: section.querySelectorAll(":scope > :is(.wrap, .dot-field)"),
+      content: section.querySelectorAll(":scope > .wrap, :scope > .dot-field > .dot-field-grid"),
       hold: 0,
       stick: 0,
       start: Infinity,
