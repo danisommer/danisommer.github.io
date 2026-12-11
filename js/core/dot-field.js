@@ -66,6 +66,7 @@ const PATCH = {
   gain: 0.6,
   glow: { depth: 0.12, period: 10000 },
   fadeIn: 3000,
+  swap: 1600,
   refresh: 30,
 };
 const MODE = {
@@ -125,9 +126,10 @@ let eraCount = 0;
  * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
  * Na chuva, os caracteres (letras de A a Z; os do Matrix, `RAIN.glyphs.matrix`, quando `glyphs` pede) ocupam os
- * centros da mesma grade, e um caractere apagado demais pela opacidade dá lugar ao ponto. Trocar os caracteres ou a cor
- * do efeito com a chuva ligada vale para as gotas que nascem depois; as que já caíam terminam com o visual de antes
- * (`rainEras`). O efeito e os
+ * centros da mesma grade, e um caractere apagado demais pela opacidade dá lugar ao ponto. Toda troca é gradual: ligar a
+ * chuva faz as gotas entrarem pelo topo; desligá-la ou trocar os caracteres ou a cor vale para as gotas que nascem
+ * depois, e as que já caíam terminam com o visual de antes (`rainEras`); a lava acende e apaga em `PATCH.swap`; os focos
+ * terminam a própria vida. O efeito e os
  * parâmetros vêm da aparência (appearance.js) e são reaplicados a cada mudança dela; as cores vêm dos tokens de cada
  * camada e são relidas quando o tema ou a cor do site mudam. gridOrigin() alinha elementos à grade.
  */
@@ -219,6 +221,7 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
     scrolled: false,
     settings,
     ambientTime: 0,
+    lavaFade: { from: lavaTarget(settings), to: lavaTarget(settings), start: -Infinity },
     frame: null,
     moving: false,
   };
@@ -316,6 +319,9 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
   };
 
   const configure = (next) => {
+    if (next.effect !== field.settings.effect) {
+      field.lavaFade = { from: lavaLevel(field), to: lavaTarget(next), start: field.ambientTime };
+    }
     field.settings = next;
     restyle();
   };
@@ -742,20 +748,22 @@ function paint(field) {
 
 /**
  * Tira de sprites da camada: na primeira linha, o ponto em `SPRITE_STEPS` níveis, da cor do texto à do efeito; com a
- * chuva ligada, as células crescem até o espaçamento da grade e cada linha seguinte traz todos os caracteres, na cor
- * do efeito, num nível de `RAIN.steps`.
+ * chuva ligada, cada linha seguinte traz todos os caracteres, na cor do efeito, num nível de `RAIN.steps`. Enquanto há
+ * caracteres na tela (da chuva atual ou de uma era), as células têm o espaçamento da grade; sem eles, só o tamanho do
+ * ponto, que redesenha menos pixels.
  */
 function spritesFor(field, layer) {
   const { effect, size: scale } = field.settings;
   const glyphs = effect === "rain" ? RAIN.glyphs[field.settings.glyphs] : [];
-  const key = [layer.color, layer.effectColor, field.ratio, scale, effect === "rain" && field.settings.glyphs].join("|");
+  const rain = glyphs.length > 0;
+  const wide = rain || Boolean(layer.sprites?.set) || layer.rainEras.some((era) => era.sprites.set);
+  const key = [layer.color, layer.effectColor, field.ratio, scale, rain && field.settings.glyphs, wide].join("|");
   if (layer.sprites?.key === key) return layer.sprites;
 
   const { size, alpha } = layer.look;
   const activeSize = size[1] * scale;
   const dot = 2 * Math.ceil(Math.max(size[0], activeSize) * field.ratio / 2 + 1);
-  const rain = glyphs.length > 0;
-  const cell = rain ? 2 * Math.floor((SPACING * field.ratio) / 2) : dot;
+  const cell = wide ? 2 * Math.floor((SPACING * field.ratio) / 2) : dot;
   const columns = Math.max(SPRITE_STEPS, glyphs.length);
   const canvas = h("canvas", { width: cell * columns, height: cell * (rain ? 1 + RAIN.steps : 1) });
   const context = canvas.getContext("2d");
@@ -777,16 +785,20 @@ function spritesFor(field, layer) {
 }
 
 /**
- * Eras da chuva depois de trocar a tira de sprites: se os caracteres ou a cor do efeito mudaram com a chuva ligada, a
- * tira anterior vira uma era, que desenha as gotas que já existiam em `until`. Sem chuva, ou com outro tamanho de
- * célula, as eras somem; fica no máximo `RAIN.eras`.
+ * Eras da chuva depois de trocar a tira de sprites. Quando a chuva liga, desliga ou muda de caracteres ou de cor, a tira
+ * anterior vira uma era, que desenha as gotas que já existiam em `until`: com caracteres, elas terminam de cair como
+ * eram; sem eles (a chuva acabou de ligar), ficam escondidas, e a chuva nova entra pelo topo. Fica no máximo
+ * `RAIN.eras`; uma era com caracteres de outro tamanho de célula não pode mais ser desenhada e sai. Com movimento
+ * reduzido, as trocas são imediatas.
  */
 function rainErasAfter(eras, previous, next, until) {
-  if (!next.set || !previous?.set || previous.cell !== next.cell) return [];
-  if (previous.set === next.set && previous.effectColor === next.effectColor) return eras;
+  if (reducedMotion.matches || !previous) return [];
+  const kept = eras.filter((era) => !era.sprites.set || era.sprites.cell === next.cell);
+  const same = previous.set === next.set && (!next.set || previous.effectColor === next.effectColor);
+  if (same || (previous.set && previous.cell !== next.cell)) return kept;
   eraCount += 1;
   const era = { until, sprites: previous, stamp: RAIN.stamp * (1 + (eraCount % 15)) };
-  return [...eras, era].slice(-RAIN.eras);
+  return [...kept, era].slice(-RAIN.eras);
 }
 
 function fillDot(context, x, y, radius) {
@@ -830,6 +842,16 @@ function opaqueRgb(color) {
 
 function mixRgb(from, to, amount) {
   return `rgb(${from.map((channel, index) => Math.round(channel + (to[index] - channel) * amount)).join(", ")})`;
+}
+
+function lavaTarget({ effect }) {
+  return effect === "lava" ? 1 : 0;
+}
+
+/** Quanto das manchas aparece: troca de efeito acende ou apaga a lava em `PATCH.swap`; com movimento reduzido, na hora. */
+function lavaLevel({ lavaFade: { from, to, start }, ambientTime }) {
+  if (reducedMotion.matches) return to;
+  return from + (to - from) * smoothstep(0, PATCH.swap, ambientTime - start);
 }
 
 function ensurePatches(field, layer, now) {
@@ -952,8 +974,9 @@ function drawLayer(field, layer, scroll) {
   const drawn = drawnCells(field, layer, sprites);
   const { cell } = sprites;
   const { effect, opacity } = field.settings;
-  const raining = opacity > 0 && effect === "rain";
-  const lava = opacity > 0 && effect === "lava";
+  const raining = opacity > 0 && (effect === "rain" || layer.rainEras.some((era) => era.sprites.set));
+  const lavaShare = opacity > 0 ? lavaLevel(field) : 0;
+  const lava = lavaShare > 0;
   if (lava) ensurePatches(field, layer, field.ambientTime);
   const patches = lava ? patchesAt(layer, field.ambientTime) : null;
   const light = lava ? patchLightRows(field, layer) : null;
@@ -982,7 +1005,7 @@ function drawLayer(field, layer, scroll) {
       const x = offsetX + column * SPACING;
       const dotX = screenX(layer, x);
       const glow = cursorGlow(field.cursor, dotX, dotY) + clickGlow(field.clicks, dotX, dotY, scroll) + ownGlow(layer, x, y, now, opacity);
-      const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, opacity, row * columns + column, glow, now) : Math.min(1, glow);
+      const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, opacity * lavaShare, row * columns + column, glow, now) : Math.min(1, glow);
       const drop = rain?.[column - firstColumn];
       const era = drop ? eraOf(drop, row, eras) : null;
       const strip = era?.sprites ?? sprites;
@@ -1074,11 +1097,12 @@ function rainColumn(layer, column) {
 }
 
 /**
- * Sprite do caractere da chuva neste ponto, ou -1 quando nenhuma coluna passa por ele ou quando a opacidade deixa o
- * caractere apagado demais (aí fica o ponto). A escolha do caractere depende só da semente e do tempo, então trocar o
- * conjunto de caracteres não reinicia a chuva.
+ * Sprite do caractere da chuva neste ponto, ou -1 quando nenhuma coluna passa por ele, quando a gota é de uma era sem
+ * caracteres ou quando a opacidade deixa o caractere apagado demais (aí fica o ponto). A escolha do caractere depende só
+ * da semente e do tempo, então trocar o conjunto de caracteres não reinicia a chuva.
  */
 function rainSprite({ head, gap, trail }, glyphs, seed, column, row, level, opacity, now) {
+  if (glyphs.length === 0) return -1;
   const distance = (((head - row) % gap) + gap) % gap;
   if (distance >= trail) return -1;
 
