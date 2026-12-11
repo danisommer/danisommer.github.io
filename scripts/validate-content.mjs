@@ -51,8 +51,13 @@ async function validateContent() {
   }
 }
 
-async function checkProfile(profile) {
-  if (profile.portrait) await checkFile("data/profile.json /portrait/src", profile.portrait.src);
+async function checkProfile({ portrait }) {
+  if (!portrait) return;
+  await checkFile("data/profile.json /portrait/src", portrait.src);
+  if (portrait.lightSrc) await checkFile("data/profile.json /portrait/lightSrc", portrait.lightSrc);
+  for (const [color, path] of Object.entries(portrait.variants ?? {})) {
+    await checkFile(`data/profile.json /portrait/variants/${color}`, path);
+  }
 }
 
 function checkSkills({ levels, categories }) {

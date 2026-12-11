@@ -99,6 +99,11 @@ export function atDefault(name, state = appearance()) {
   return state.params[name] === DEFAULTS.params[name];
 }
 
+/** A cor que está na tela em `state`: no modo Matrix, a automática vira "green", como em `css/tokens.css`. */
+export function shownColor(state = appearance()) {
+  return state.matrix.active && state.color === "auto" ? "green" : state.color;
+}
+
 /**
  * Entra no modo Matrix: guarda a aparência atual e aplica tema escuro, cor automática (que vira verde no modo), Matrix
  * Rain e os parâmetros padrão; a primeira entrada libera o Matrix Rain para sempre. LOCKED sem o pacote fun; ALREADY se

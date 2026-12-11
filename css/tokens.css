@@ -33,6 +33,9 @@
     --z-header: 1000;
     --z-overlay: 1000;
     --z-mobile-nav: 1001;
+
+    --color-fade-duration: 600ms;
+    --color-fade-easing: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 [data-theme="light"] {

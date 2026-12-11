@@ -3,13 +3,16 @@ import { appearance, onAppearanceChange, setTheme } from "./appearance.js";
 const SPREAD = { duration: 750, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.9)" };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+let fadeId = 0;
+
 /**
  * Liga os botões [data-theme-toggle] e reflete a aparência na raiz do documento: `data-theme`, `data-color` e
  * `data-matrix` (modo Matrix ativo), que escolhem os tokens de css/tokens.css. O script do <head> já aplicou o que estava salvo antes da primeira pintura (o
  * tema escuro e a cor automática são os padrões); daqui em diante a raiz segue appearance.js. Com View Transitions, um
  * novo tema se espalha em círculo a partir do botão usado (ou do botão de tema visível), já com a aparência que estiver
- * valendo quando a transição acontecer; sem elas, ou com movimento reduzido, a troca é imediata. Uma troca só de cor é
- * aplicada na hora.
+ * valendo quando a transição acontecer; sem elas, ou com movimento reduzido, a troca é imediata. Uma troca só de cor
+ * (ou de modo Matrix) passa as cores de todos os elementos de uma para a outra em `--color-fade-duration`, a mesma
+ * duração da cortina do retrato; o fundo de pontos troca na hora. Com movimento reduzido, a troca é imediata.
  */
 export function initTheme() {
   for (const button of document.querySelectorAll("[data-theme-toggle]")) {
@@ -17,10 +20,26 @@ export function initTheme() {
   }
   onAppearanceChange((state, changed, { origin }) => {
     if (changed.has("theme")) spread(applyRoot, origin ?? visibleToggle());
-    else if (changed.has("color") || changed.has("matrix")) applyRoot();
+    else if (changed.has("color") || changed.has("matrix")) fade(applyRoot);
   });
 
   applyRoot();
+}
+
+function fade(apply) {
+  if (reducedMotion.matches) {
+    apply();
+    return;
+  }
+
+  const root = document.documentElement;
+  const id = ++fadeId;
+  root.classList.add("is-color-switching");
+  apply();
+  const transitions = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+  Promise.allSettled(transitions.map((transition) => transition.finished)).then(() => {
+    if (id === fadeId) root.classList.remove("is-color-switching");
+  });
 }
 
 function applyRoot() {

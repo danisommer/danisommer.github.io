@@ -1,8 +1,30 @@
+import { appearance, shownColor } from "../core/appearance.js";
 import { h } from "../core/dom.js";
 import { formatNumericPeriod, label, t } from "../core/i18n.js";
 import { contactLink, cvLink, featuredContacts } from "../core/links.js";
 
 const ONGOING_TYPES = ["work", "junior-enterprise"];
+
+let wantedPortrait;
+let wipe = null;
+
+/**
+ * Mantém o retrato na variante da aparência, observando os atributos da raiz em vez de `onAppearanceChange`: assim a
+ * troca acontece quando o tema é aplicado de fato, dentro da transição em círculo, e a foto nova se espalha com ele.
+ * Uma troca só de cor desce como uma cortina (`wipeTo`).
+ */
+export function setup({ content: { profile } }) {
+  if (!profile.portrait) return;
+  const root = document.documentElement;
+  new MutationObserver((records) => {
+    const image = document.querySelector("#home .hero-portrait img");
+    if (!image) return;
+    const src = portraitFor(profile.portrait, appearance());
+    const themeChanged = records.some((record) => record.attributeName === "data-theme" && record.oldValue !== root.dataset.theme);
+    if (themeChanged) showPortrait(image, src);
+    else swapPortrait(image, src);
+  }).observe(root, { attributes: true, attributeOldValue: true, attributeFilter: ["data-theme", "data-color", "data-matrix"] });
+}
 
 export function render({ profile, experience }) {
   const hero = document.getElementById("home");
@@ -23,12 +45,72 @@ function renderPortrait(container, portrait) {
   container.hidden = !portrait;
   if (!portrait) return;
 
-  const image =
-    container.querySelector("img") ??
-    container.appendChild(h("img", { decoding: "async", fetchpriority: "high" }));
-
-  image.src = portrait.src;
+  const image = container.querySelector("img") ?? createPortrait(container, portrait);
+  wantedPortrait = portraitFor(portrait, appearance());
+  if (image.getAttribute("src") !== wantedPortrait) image.src = wantedPortrait;
   image.alt = t(portrait.alt);
+}
+
+function createPortrait(container, portrait) {
+  const image = container.appendChild(h("img", { decoding: "async", fetchpriority: "high" }));
+  image.addEventListener("load", () => preloadThemeDefaults(portrait), { once: true });
+  return image;
+}
+
+function preloadThemeDefaults({ src, lightSrc }) {
+  for (const url of [src, lightSrc].filter(Boolean)) new Image().src = url;
+}
+
+function portraitFor(portrait, state) {
+  return portrait.variants?.[shownColor(state)] ?? themeDefault(portrait, state.theme);
+}
+
+function themeDefault({ src, lightSrc }, theme) {
+  return theme === "light" && lightSrc ? lightSrc : src;
+}
+
+function showPortrait(image, src) {
+  wantedPortrait = src;
+  settleWipe(image);
+  if (image.getAttribute("src") !== src) image.src = src;
+}
+
+function swapPortrait(image, src) {
+  wantedPortrait = src;
+  const next = new Image();
+  next.src = src;
+  const start = () => {
+    if (wantedPortrait === src) wipeTo(image, src);
+  };
+  next.decode().then(start, start);
+}
+
+function wipeTo(image, src) {
+  settleWipe(image);
+  if (image.getAttribute("src") === src) return;
+
+  const overlay = h("img", { class: "hero-portrait-wipe", src, alt: "", "aria-hidden": "true" });
+  image.after(overlay);
+  wipe = { overlay, src };
+
+  const [transition] = overlay.getAnimations();
+  if (!transition) {
+    settleWipe(image);
+    return;
+  }
+  const done = () => {
+    if (wipe?.overlay === overlay) settleWipe(image);
+  };
+  transition.finished.then(done, done);
+}
+
+function settleWipe(image) {
+  if (!wipe) return;
+  const { overlay, src } = wipe;
+  wipe = null;
+  image.src = src;
+  const drop = () => overlay.remove();
+  image.decode().then(drop, drop);
 }
 
 function renderFocus(container, focus = []) {

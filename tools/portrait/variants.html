@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Variantes do retrato</title>
+</head>
+<body>
+    <img id="source" alt="" hidden>
+    <script>
+        const VARIANTS = [
+            { name: "mono", gray: true },
+            { name: "green" },
+            { name: "amber", hue: 28, saturation: 0.8 },
+            { name: "blue", hue: 216 },
+            { name: "violet", hue: 258 },
+            { name: "rose", hue: 338 },
+        ];
+        const WIDTH = 800;
+        const QUALITY = 0.86;
+        const SAMPLE = { from: 10, to: 190, step: 4 };
+        const LUMA = [0.2126, 0.7152, 0.0722];
+
+        const clamp = (x) => Math.min(1, Math.max(0, x));
+        const smooth = (a, b, x) => {
+            const t = clamp((x - a) / (b - a));
+            return t * t * (3 - 2 * t);
+        };
+        const hueDistance = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+        const luma = ([r, g, b]) => LUMA[0] * r + LUMA[1] * g + LUMA[2] * b;
+        const median = (values) => values.sort((a, b) => a - b)[values.length >> 1];
+
+        function toHsv(r, g, b) {
+            const max = Math.max(r, g, b);
+            const delta = max - Math.min(r, g, b);
+            const sector = !delta ? 0 : max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+            return [(sector * 60 + 360) % 360, max ? delta / max : 0, max];
+        }
+
+        function toRgb(h, s, v) {
+            const c = v * s;
+            const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+            const m = v - c;
+            const [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h / 60) % 6];
+            return [r + m, g + m, b + m];
+        }
+
+        function backdrop(data, width) {
+            const hues = [];
+            const saturations = [];
+            for (let y = SAMPLE.from; y < SAMPLE.to; y += SAMPLE.step) {
+                for (let x = SAMPLE.from; x < SAMPLE.to; x += SAMPLE.step) {
+                    const i = (y * width + x) * 4;
+                    const [h, s] = toHsv(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255);
+                    hues.push(h);
+                    saturations.push(s);
+                }
+            }
+            return { hue: median(hues), saturation: median(saturations) };
+        }
+
+        function grayscale(data) {
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = data[i + 1] = data[i + 2] = luma([data[i], data[i + 1], data[i + 2]]);
+            }
+        }
+
+        function despill(rgb, tint) {
+            const [r, g, b] = rgb;
+            const spill = Math.max(0, g - Math.max(r, b));
+            const k = (LUMA[1] * spill) / luma(tint);
+            return [r + tint[0] * k, g - spill + tint[1] * k, b + tint[2] * k];
+        }
+
+        function recolor(data, from, { hue, saturation = 1 }) {
+            const shift = hue - from.hue + 360;
+            const tint = toRgb(hue, from.saturation * saturation, 1);
+            for (let i = 0; i < data.length; i += 4) {
+                const rgb = [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255];
+                const [h, s, v] = toHsv(...rgb);
+                const weight = (1 - smooth(30, 55, hueDistance(h, from.hue))) * smooth(0.12, 0.3, s);
+                const moved = toRgb((h + shift) % 360, clamp(s * saturation), v);
+                const kept = despill(rgb, tint);
+                for (let c = 0; c < 3; c++) data[i + c] = 255 * clamp(kept[c] + (moved[c] - kept[c]) * weight);
+            }
+        }
+
+        function render(source, variant, from) {
+            const pixels = new ImageData(new Uint8ClampedArray(source.data), source.width, source.height);
+            if (variant.gray) grayscale(pixels.data);
+            else if (variant.hue !== undefined) recolor(pixels.data, from, variant);
+
+            const full = new OffscreenCanvas(source.width, source.height);
+            full.getContext("2d").putImageData(pixels, 0, 0);
+            const canvas = document.createElement("canvas");
+            canvas.width = WIDTH;
+            canvas.height = Math.round((source.height * WIDTH) / source.width);
+            const context = canvas.getContext("2d");
+            context.imageSmoothingQuality = "high";
+            context.drawImage(full, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL("image/jpeg", QUALITY);
+        }
+
+        function pixels(image) {
+            const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+            const context = canvas.getContext("2d");
+            context.drawImage(image, 0, 0);
+            return context.getImageData(0, 0, canvas.width, canvas.height);
+        }
+
+        function generate(image) {
+            const source = pixels(image);
+            const from = backdrop(source.data, source.width);
+            for (const variant of VARIANTS) {
+                const output = document.createElement("output");
+                output.dataset.variant = variant.name;
+                output.textContent = render(source, variant, from);
+                document.body.append(output);
+            }
+            document.body.dataset.portraitReady = "true";
+        }
+
+        const image = document.getElementById("source");
+        image.addEventListener("load", () => generate(image));
+        image.addEventListener("error", () => (document.body.dataset.portraitError = `não carregou ${image.src}`));
+        image.src = new URLSearchParams(location.search).get("src");
+    </script>
+</body>
+</html>
