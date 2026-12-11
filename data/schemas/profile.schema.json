@@ -42,11 +42,7 @@
       "additionalProperties": false,
       "properties": {
         "src": {
-          "description": "Retrato da cor automática (o padrão) e de qualquer cor sem variante; no tema claro, o `lightSrc` toma o lugar dele, se houver.",
-          "$ref": "common.schema.json#/definitions/imagePath"
-        },
-        "lightSrc": {
-          "description": "Retrato que substitui o `src` no tema claro. Opcional: sem ele, os dois temas usam o `src`.",
+          "description": "Retrato da cor automática (o padrão) e de qualquer cor sem variante, nos dois temas.",
           "$ref": "common.schema.json#/definitions/imagePath"
         },
         "variants": {

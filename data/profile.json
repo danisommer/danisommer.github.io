@@ -21,8 +21,7 @@
     { "pt": "Integração de sistemas", "en": "Systems integration" }
   ],
   "portrait": {
-    "src": "images/retrato-mono.jpg",
-    "lightSrc": "images/retrato-amber.jpg",
+    "src": "images/retrato-amber.jpg",
     "variants": {
       "green": "images/retrato-green.jpg",
       "amber": "images/retrato-amber.jpg",

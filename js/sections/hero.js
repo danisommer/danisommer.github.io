@@ -45,28 +45,14 @@ function renderPortrait(container, portrait) {
   container.hidden = !portrait;
   if (!portrait) return;
 
-  const image = container.querySelector("img") ?? createPortrait(container, portrait);
+  const image = container.querySelector("img") ?? container.appendChild(h("img", { decoding: "async", fetchpriority: "high" }));
   wantedPortrait = portraitFor(portrait, appearance());
   if (image.getAttribute("src") !== wantedPortrait) image.src = wantedPortrait;
   image.alt = t(portrait.alt);
 }
 
-function createPortrait(container, portrait) {
-  const image = container.appendChild(h("img", { decoding: "async", fetchpriority: "high" }));
-  image.addEventListener("load", () => preloadThemeDefaults(portrait), { once: true });
-  return image;
-}
-
-function preloadThemeDefaults({ src, lightSrc }) {
-  for (const url of [src, lightSrc].filter(Boolean)) new Image().src = url;
-}
-
 function portraitFor(portrait, state) {
-  return portrait.variants?.[shownColor(state)] ?? themeDefault(portrait, state.theme);
-}
-
-function themeDefault({ src, lightSrc }, theme) {
-  return theme === "light" && lightSrc ? lightSrc : src;
+  return portrait.variants?.[shownColor(state)] ?? portrait.src;
 }
 
 function showPortrait(image, src) {

@@ -8,7 +8,6 @@
     <img id="source" alt="" hidden>
     <script>
         const VARIANTS = [
-            { name: "mono", gray: true },
             { name: "green" },
             { name: "amber", hue: 28, saturation: 0.8 },
             { name: "blue", hue: 216 },
@@ -58,12 +57,6 @@
             return { hue: median(hues), saturation: median(saturations) };
         }
 
-        function grayscale(data) {
-            for (let i = 0; i < data.length; i += 4) {
-                data[i] = data[i + 1] = data[i + 2] = luma([data[i], data[i + 1], data[i + 2]]);
-            }
-        }
-
         function despill(rgb, tint) {
             const [r, g, b] = rgb;
             const spill = Math.max(0, g - Math.max(r, b));
@@ -86,8 +79,7 @@
 
         function render(source, variant, from) {
             const pixels = new ImageData(new Uint8ClampedArray(source.data), source.width, source.height);
-            if (variant.gray) grayscale(pixels.data);
-            else if (variant.hue !== undefined) recolor(pixels.data, from, variant);
+            if (variant.hue !== undefined) recolor(pixels.data, from, variant);
 
             const full = new OffscreenCanvas(source.width, source.height);
             full.getContext("2d").putImageData(pixels, 0, 0);
