@@ -115,7 +115,8 @@ let eraCount = 0;
  * destaque nas outras).
  * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam, também
  * quando a grade está encolhida por um transform (as janelas afastam o fundo junto com o conteúdo); cliques e
- * movimentos dentro de um diálogo são ignorados. A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
+ * movimentos dentro de um diálogo são ignorados, e o clique só toca o fundo onde não há nada na frente dele
+ * (`overContent`). A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
  * na caixa da camada: encolhida, a grade se estende além das bordas dela para cobrir a caixa inteira, e esses pontos
  * extras só reagem a cursor, cliques e ondas, nunca às manchas, que ficam dentro do enquadramento original. Cada camada só mantém canvas alocado
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
@@ -372,13 +373,47 @@ function followPointer(field, running, accepts) {
   });
 
   window.addEventListener("pointerdown", (event) => {
-    if (!running() || !accepts(event.target)) return;
+    if (!running() || !accepts(event.target) || overContent(field, event)) return;
     const now = performance.now();
     field.clicks.push(createDrop(event.clientX, event.clientY + window.scrollY, now, DROP));
     if (event.pointerType === "mouse") return;
     for (const layer of field.layers) {
       addHeat(field, layer, localX(layer, event.clientX), localY(layer, event.clientY), HEAT.touch, now);
     }
+  });
+}
+
+const SOLID = "a[href], button, input, select, textarea, label, summary, [contenteditable], [tabindex]:not([tabindex='-1']), img, svg, video, canvas, iframe, object, embed";
+const SIDES = ["Top", "Right", "Bottom", "Left"];
+
+/**
+ * Se há algo na frente do fundo no ponto do evento: um controle, uma mídia, uma caixa pintada (fundo ou contorno
+ * completo) entre o alvo e a camada, ou o texto do próprio alvo. As sobras vazias de blocos de texto contam como fundo.
+ */
+function overContent(field, { target, clientX, clientY }) {
+  if (!(target instanceof Element)) return false;
+  const floor = new Set([document.documentElement, document.body, field.main, ...field.layers.map((layer) => layer.element)]);
+  for (let node = target; node && !floor.has(node); node = node.parentElement) {
+    if (node.matches(SOLID) || paints(getComputedStyle(node))) return true;
+  }
+  return overText(target, clientX, clientY);
+}
+
+function paints(style) {
+  if (style.backgroundImage !== "none" || !clear(style.backgroundColor)) return true;
+  return SIDES.every((side) => style[`border${side}Style`] !== "none" && parseFloat(style[`border${side}Width`]) > 0 && !clear(style[`border${side}Color`]));
+}
+
+function clear(color) {
+  return color === "transparent" || /[,/]\s*0(?:\.0*)?\s*\)$/.test(color);
+}
+
+function overText(element, x, y) {
+  const range = document.createRange();
+  return [...element.childNodes].some((node) => {
+    if (node.nodeType !== Node.TEXT_NODE || !node.data.trim()) return false;
+    range.selectNodeContents(node);
+    return [...range.getClientRects()].some((rect) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
   });
 }
 
