@@ -40,6 +40,12 @@
         .stats div:first-child { padding-left: 0; border-left: 0; }
         .stats b { display: block; font-size: 58px; font-weight: 700; letter-spacing: -0.04em; }
         .stats small { display: block; margin-top: 6px; font-family: var(--mono); font-size: 20px; color: var(--text-3); }
+        .tiles { position: absolute; top: 380px; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; list-style: none; }
+        .tile .shot { position: relative; height: 160px; overflow: hidden; border: 1px solid var(--line); background: #0c0c0b; }
+        .tile img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform-origin: 50% 30%; }
+        .tile .play { position: absolute; left: 10px; bottom: 10px; width: 30px; height: 30px; background: var(--accent); }
+        .tile .play::after { content: ""; position: absolute; left: 11px; top: 8px; border-left: 11px solid #000; border-block: 7px solid transparent; }
+        .tile p { margin-top: 10px; font-family: var(--mono); font-size: 17px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .list { position: absolute; top: 300px; left: 0; right: 0; list-style: none; }
         .list li { height: 112px; display: flex; align-items: center; gap: 28px; border-bottom: 1px solid var(--line); font-size: 54px; font-weight: 500; letter-spacing: -0.03em; white-space: nowrap; }
         .list li::before { content: "+"; font-family: var(--mono); font-weight: 500; color: var(--accent); }
@@ -55,6 +61,12 @@
     <section class="scene" data-scene="intro">
         <p class="kicker" style="top: 360px" data-kicker></p>
         <h1 class="title" style="top: 430px" data-title></h1>
+    </section>
+    <section class="scene" data-scene="projects">
+        <p class="kicker" style="top: 180px" data-kicker></p>
+        <h1 class="title" style="top: 230px" data-projects-title></h1>
+        <ul class="tiles" data-tiles></ul>
+        <div class="stats" style="top: 840px" data-project-stats></div>
     </section>
     <section class="scene" data-scene="numbers">
         <p class="kicker" style="top: 200px" data-kicker></p>
@@ -78,6 +90,11 @@
         pt: {
             locale: "pt-BR",
             intro: { kicker: "Novo portfólio", title: ["Reescrito", "do zero"] },
+            projects: {
+                kicker: (total) => `${total} projetos no portfólio`,
+                title: ["Projetos", "em ação"],
+                stats: { video: "vídeos de demonstração", details: "descrições detalhadas", demo: "demos interativas" },
+            },
             numbers: {
                 kicker: "A refatoração",
                 before: { label: "MAR 2025", value: 3, unit: "arquivos" },
@@ -90,6 +107,11 @@
         en: {
             locale: "en-US",
             intro: { kicker: "New portfolio", title: ["Rewritten", "from scratch"] },
+            projects: {
+                kicker: (total) => `${total} projects in the portfolio`,
+                title: ["Projects", "in action"],
+                stats: { video: "demo videos", details: "detailed write-ups", demo: "interactive demos" },
+            },
             numbers: {
                 kicker: "The refactor",
                 before: { label: "MAR 2025", value: 3, unit: "files" },
@@ -101,11 +123,17 @@
         },
     };
     const FRAME = { width: 1080, height: 1080 };
-    const DURATION = 13.4;
-    const SCENES = { intro: [0, 3.1], numbers: [3.1, 7.0], news: [7.0, 10.8], live: [10.8, DURATION] };
+    const DURATION = 17.6;
+    const SCENES = { intro: [0, 3.1], projects: [3.1, 7.3], numbers: [7.3, 11.2], news: [11.2, 15.0], live: [15.0, DURATION] };
+    const PROJECTS = { source: "../../data/projects.json", tiles: 6 };
+    const PROJECT_COUNTS = {
+        video: (project) => Boolean(project.media?.video),
+        details: (project) => Boolean(project.details),
+        demo: (project) => Boolean(project.links?.demo),
+    };
     const TEXT_WIDTH = 888;
     const DOTS = { spacing: 27, size: [1.8, 2.6], alpha: [0.18, 1.3] };
-    const WAVE = { speed: 900, width: 70, life: 1.8, size: 2.2, alpha: 0.8, origins: [[0.15, 140, 120], [3.1, 900, 980], [7.0, 120, 980], [10.8, 540, 560]] };
+    const WAVE = { speed: 900, width: 70, life: 1.8, size: 2.2, alpha: 0.8, origins: [[0.15, 140, 120], [3.1, 960, 160], [7.3, 900, 980], [11.2, 120, 980], [15.0, 540, 560]] };
     const LAVA = {
         blobs: [
             { x: 250, y: 300, radius: 440, rise: 230, phase: 0.4, sway: 0.0, glow: 1.1 },
@@ -136,6 +164,7 @@
         return k * k * (3 - 2 * k);
     };
     const format = (value) => value.toLocaleString(copy.locale);
+    let projects;
 
     function rows(lines) {
         return lines.map((line) => `<span class="row"><span>${line}</span></span>`).join("");
@@ -147,12 +176,46 @@
         while (element.scrollWidth > TEXT_WIDTH && size > 40) element.style.fontSize = --size + "px";
     }
 
-    function build() {
-        for (const name of Object.keys(SCENES)) $("[data-kicker]", scene(name)).textContent = copy[name].kicker;
+    async function loadProjects() {
+        const response = await fetch(PROJECTS.source);
+        if (!response.ok) throw new Error(`Não foi possível ler ${PROJECTS.source}: HTTP ${response.status}.`);
+        const { items } = await response.json();
+        const shown = items.filter((project) => project.media?.poster).slice(0, PROJECTS.tiles);
+        if (shown.length < PROJECTS.tiles) throw new Error(`A grade pede ${PROJECTS.tiles} projetos com media.poster; há ${shown.length}.`);
+        const tiles = shown.map((project) => ({
+            title: typeof project.title === "string" ? project.title : project.title[lang],
+            poster: `../../${project.media.poster}`,
+        }));
+        await Promise.all(tiles.map(({ poster }) => Object.assign(new Image(), { src: poster }).decode()));
+        return {
+            total: items.length,
+            tiles,
+            stats: Object.entries(PROJECT_COUNTS).map(([key, has]) => ({ value: items.filter(has).length, label: copy.projects.stats[key] })),
+        };
+    }
+
+    function fillStats(element, stats) {
+        element.innerHTML = stats.map(() => "<div><b></b><small></small></div>").join("");
+        [...element.children].forEach((cell, index) => (cell.lastElementChild.textContent = stats[index].label));
+    }
+
+    function build(projects) {
+        const kickers = { intro: copy.intro.kicker, projects: copy.projects.kicker(projects.total), numbers: copy.numbers.kicker, news: copy.news.kicker, live: copy.live.kicker };
+        for (const [name, kicker] of Object.entries(kickers)) $("[data-kicker]", scene(name)).textContent = kicker;
 
         const title = $("[data-title]");
         title.innerHTML = rows([`${copy.intro.title[0]}<span class="slash">/</span>`, copy.intro.title[1]]);
         fit(title, 190);
+
+        const projectsTitle = $("[data-projects-title]");
+        projectsTitle.innerHTML = rows([`${copy.projects.title[0]}<span class="slash">/</span>${copy.projects.title[1]}`]);
+        fit(projectsTitle, 120);
+        $("[data-tiles]").innerHTML = projects.tiles.map(() => '<li class="tile"><div class="shot"><img alt=""><i class="play"></i></div><p></p></li>').join("");
+        [...$("[data-tiles]").children].forEach((tile, index) => {
+            tile.querySelector("img").src = projects.tiles[index].poster;
+            tile.querySelector("p").textContent = projects.tiles[index].title;
+        });
+        fillStats($("[data-project-stats]"), projects.stats);
 
         const { before, after, stats } = copy.numbers;
         $("[data-before-label]").textContent = before.label;
@@ -160,8 +223,7 @@
         $("[data-before-unit]").textContent = before.unit;
         $("[data-after-label]").textContent = after.label;
         $("[data-after-unit]").textContent = after.unit;
-        $("[data-stats]").innerHTML = stats.map(() => "<div><b></b><small></small></div>").join("");
-        [...$("[data-stats]").children].forEach((cell, index) => (cell.lastElementChild.textContent = stats[index].label));
+        fillStats($("[data-stats]"), stats);
 
         const list = $("[data-list]");
         list.innerHTML = copy.news.lines.map(() => "<li><span></span></li>").join("");
@@ -264,6 +326,20 @@
         return t - from;
     }
 
+    function renderProjects(t) {
+        const local = show("projects", t);
+        const [from, to] = SCENES.projects;
+        enter($("[data-kicker]", scene("projects")), local, 0.1);
+        rise($("[data-projects-title]"), local, 0.25, 0);
+        [...$("[data-tiles]").children].forEach((tile, index) => {
+            const start = 0.6 + index * 0.1;
+            enter(tile, local, start);
+            tile.querySelector("img").style.transform = `scale(${1.12 - 0.12 * easeOut(span(local, start, to - from))})`;
+        });
+        enter($("[data-project-stats]"), local, 1.5);
+        [...$("[data-project-stats]").children].forEach((cell, index) => count(cell.firstElementChild, projects.stats[index], local, 1.6 + index * 0.15));
+    }
+
     function renderNumbers(t) {
         const local = show("numbers", t);
         enter($("[data-kicker]", scene("numbers")), local, 0.1);
@@ -272,7 +348,7 @@
         $(".arrow").style.transform = `translateX(${(1 - easeOut(span(local, 0.55, 1.1))) * -40}px)`;
         enter($(".col.after"), local, 0.7);
         count($("[data-after-value]"), copy.numbers.after, local, 0.7);
-        enter($(".stats"), local, 1.3);
+        enter($("[data-stats]"), local, 1.3);
         [...$("[data-stats]").children].forEach((cell, index) => count(cell.firstElementChild, copy.numbers.stats[index], local, 1.4 + index * 0.15));
     }
 
@@ -302,6 +378,7 @@
         enter($("[data-kicker]", scene("intro")), intro, 0.25);
         rise($("[data-title]"), intro, 0.45, 0.18);
 
+        renderProjects(t);
         renderNumbers(t);
         renderNews(t);
 
@@ -320,7 +397,8 @@
             document.fonts.load('400 24px "IBM Plex Mono"'),
             document.fonts.load('500 24px "IBM Plex Mono"'),
         ]);
-        build();
+        projects = await loadProjects();
+        build(projects);
         render(Number(params.get("t") ?? SCENES.intro[1] - 0.6));
         Object.assign(window, { FRAME, DURATION, render, ready: true });
     }

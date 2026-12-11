@@ -164,7 +164,7 @@ As peças do perfil do LinkedIn seguem o visual do site (fundo preto com a grade
 |---|---|---|
 | Fundo do perfil (1584x396), em português e inglês | `banner.html?part=banner&lang=pt` | `banner-pt.png`, `banner-en.png` |
 | Foto do perfil (800x800): o retrato âmbar recortado em quadrado | `banner.html?part=photo` | `photo.png` |
-| Vídeo de lançamento do portfólio (1080x1080, 13,4 s, sem som), com a lava de pontos ao fundo | `promo.html?lang=pt` | `launch-pt.mp4`, `launch-en.mp4` |
+| Vídeo de lançamento do portfólio (1080x1080, 17,6 s, sem som), com a lava de pontos ao fundo | `promo.html?lang=pt` | `launch-pt.mp4`, `launch-en.mp4` |
 
 Da raiz do site, no Linux ou WSL, com Python 3, Chrome, Node 22 ou mais novo e, para o vídeo, ffmpeg:
 
@@ -181,6 +181,7 @@ Para ajustar sem gerar, abra as páginas com o servidor local: `banner.html?part
 - **Fundo:** textos em `TEXT` e brilho da grade em `GLOWS`, no `banner.html`. **Foto:** o recorte em `PHOTO.top` (ou `?part=photo&top=-30px`).
 - **Vídeo:** textos e números das cenas em `COPY`, tempo de cada cena em `SCENES` e `DURATION`, ondas entre as cenas em `WAVE` e manchas em `LAVA`, no `promo.html`. A lava usa a mesma lógica do `PATCH` de `js/core/dot-field.js` (sobe e desce, estica e se funde acima de um limiar), mas cada mancha completa um ciclo exato em `DURATION`, para o vídeo repetir sem emenda.
 - **Números da cena "A refatoração":** são uma fotografia do lançamento, contados no git entre o último commit antes do anúncio de 19/03/2025 (`db3cffd`, com 3 arquivos de código) e o `8568d11`: 35 arquivos `.js` em `js/`, 165 commits e, pelo `git diff --shortstat`, 204 arquivos alterados e +17.640 linhas. Não se atualizam sozinhos.
+- **Cena "Projetos/em ação":** lida do `data/projects.json` a cada geração: o total de projetos, a grade com os pôsteres (`media.poster`) e os títulos dos 6 primeiros com pôster, na ordem do site (`PROJECTS.tiles`), e quantos têm vídeo (`media.video`), descrição detalhada (`details`) e demo (`links.demo`), em `PROJECT_COUNTS`. Adicionar um projeto e gerar de novo atualiza a cena; sem 6 projetos com pôster, a página falha com o motivo.
 
 ## Currículo em PDF
 
