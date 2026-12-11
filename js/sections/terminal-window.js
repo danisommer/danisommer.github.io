@@ -6,7 +6,7 @@ const STORAGE_KEY = "portfolio-terminal-window";
 const MIN_WIDTH = 260;
 const MIN_HEIGHT = 150;
 const ARROWS = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
-const POSITIONED = ["left", "top", "width", "height"];
+const POSITIONED = ["left", "top", "width", "height", "padding-top", "padding-bottom"];
 
 function clamp(value, min, max) {
   return Math.max(0, Math.min(max, Math.max(min, value)));
@@ -25,7 +25,8 @@ function loadLayout() {
 
 /**
  * Move ou redimensiona a janela mantendo-a dentro da área visível.
- * Até 992px o terminal ocupa a tela inteira, acompanha a área visível (teclado virtual) e não salva layout.
+ * Até 992px o terminal ocupa a tela inteira e não salva layout; com o teclado virtual aberto, a caixa continua cobrindo a
+ * tela toda e só o conteúdo encolhe para a área visível, para a página nunca aparecer por trás.
  */
 export function positionTerminal(dialog, handle) {
   const viewport = window.visualViewport;
@@ -33,8 +34,9 @@ export function positionTerminal(dialog, handle) {
   let drag = null;
 
   function fill() {
-    dialog.style.top = viewport.offsetTop + "px";
-    dialog.style.height = viewport.height + "px";
+    const hidden = dialog.offsetHeight - viewport.offsetTop - viewport.height;
+    dialog.style.paddingTop = viewport.offsetTop + "px";
+    dialog.style.paddingBottom = Math.max(0, hidden) + "px";
   }
 
   function follow() {
