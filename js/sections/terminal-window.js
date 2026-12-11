@@ -1,5 +1,5 @@
 import { h } from "../core/dom.js";
-import { readPreference, savePreference } from "../core/storage.js";
+import { readJSONPreference, saveJSONPreference } from "../core/storage.js";
 
 const STORAGE_KEY = "portfolio-terminal-window";
 const MIN_WIDTH = 260;
@@ -11,12 +11,7 @@ function clamp(value, min, max) {
 }
 
 function loadLayout() {
-  let saved;
-  try {
-    saved = JSON.parse(readPreference(STORAGE_KEY));
-  } catch {
-    return null;
-  }
+  const saved = readJSONPreference(STORAGE_KEY);
   if (!Number.isFinite(saved?.x) || !Number.isFinite(saved.y)) return null;
   const layout = { x: saved.x, y: saved.y };
   if (Number.isFinite(saved.width) && saved.width > 0 && Number.isFinite(saved.height) && saved.height > 0) {
@@ -53,7 +48,7 @@ export function positionTerminal(dialog, handle) {
       layout.width = dialog.offsetWidth;
       layout.height = dialog.offsetHeight;
     }
-    savePreference(STORAGE_KEY, JSON.stringify(layout));
+    saveJSONPreference(STORAGE_KEY, layout);
   }
 
   function bindDrag(target, operation) {

@@ -28,13 +28,19 @@
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
     <script>
         {
-            let saved = null;
+            const read = (key) => {
+                try {
+                    return localStorage.getItem(key);
+                } catch {
+                    return null;
+                }
+            };
+            const root = document.documentElement;
+            root.dataset.theme = read("theme") === "light" ? "light" : "dark";
+            root.dataset.color = read("portfolio-color") ?? "auto";
             try {
-                saved = localStorage.getItem("theme");
-            } catch {
-                saved = null;
-            }
-            document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
+                root.toggleAttribute("data-matrix", JSON.parse(read("portfolio-matrix"))?.active === true);
+            } catch {}
         }
     </script>
     <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -52,6 +58,7 @@
     <link rel="stylesheet" href="css/sections/windows.css">
     <link rel="stylesheet" href="css/player.css">
     <link rel="stylesheet" href="css/terminal.css">
+    <link rel="stylesheet" href="css/appearance.css">
     <link rel="stylesheet" href="css/decode.css">
     <script type="module" src="js/main.js"></script>
 </head>
@@ -85,6 +92,9 @@
                 <button type="button" class="theme-toggle" data-theme-toggle data-i18n-aria-label="a11y.themeToggle">
                     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1a6 6 0 0 1 0 12z" fill="currentColor"/></svg>
                 </button>
+                <button type="button" class="settings-toggle" popovertarget="site-settings" aria-haspopup="dialog" data-i18n-aria-label="settings.title">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6h5m4 0h7M2 14h9m4 0h3"/><circle cx="9" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+                </button>
                 <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" data-i18n="nav.menu"></button>
             </div>
         </div>
@@ -108,27 +118,35 @@
             <button type="button" class="theme-toggle" data-theme-toggle data-i18n-aria-label="a11y.themeToggle">
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1a6 6 0 0 1 0 12z" fill="currentColor"/></svg>
             </button>
+            <button type="button" class="settings-toggle" popovertarget="site-settings" aria-haspopup="dialog" data-i18n-aria-label="settings.title">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6h5m4 0h7M2 14h9m4 0h3"/><circle cx="9" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+            </button>
         </div>
     </div>
 
     <div class="overlay" aria-hidden="true"></div>
 
+    <div class="notice" data-notice aria-hidden="true"></div>
+    <div class="visually-hidden" role="status" data-notice-status></div>
+
     <section id="site-settings" class="site-settings" popover="manual" role="dialog" aria-labelledby="settings-title">
-        <div class="settings-heading">
+        <div class="settings-bar">
             <h2 id="settings-title" data-i18n="settings.title"></h2>
             <button type="button" class="palette-close" popovertarget="site-settings" popovertargetaction="hide" data-i18n="nav.close"></button>
         </div>
-        <fieldset>
+        <div class="settings-group">
+            <div class="settings-head"><span class="label" id="settings-color-label" data-i18n="settings.color"></span><button type="button" class="settings-reset" data-reset="color" hidden>↺</button></div>
+            <div data-dropdown="color"></div>
+        </div>
+        <fieldset class="settings-group">
             <legend class="label" data-i18n="settings.background"></legend>
-            <div class="settings-pair">
-                <label><span data-i18n="settings.mode"></span><select name="mode"></select></label>
-                <label><span data-i18n="settings.color"></span><select name="color"></select></label>
-            </div>
-            <p id="settings-matrix-hint" data-i18n="settings.matrixHint" hidden></p>
+            <div class="settings-head"><span class="settings-name" id="settings-effect-label" data-i18n="settings.effect"></span><button type="button" class="settings-reset" data-reset="effect" hidden>↺</button></div>
+            <div data-dropdown="effect"></div>
+            <p class="settings-hint" id="settings-locked-hint" data-i18n="settings.lockedHint" hidden></p>
             <div class="settings-ranges"></div>
         </fieldset>
         <div class="settings-actions">
-            <button type="button" class="link" data-reset-background data-i18n="settings.reset"></button>
+            <button type="button" class="link" data-reset-preferences data-i18n="settings.reset"></button>
         </div>
     </section>
 

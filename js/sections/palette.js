@@ -1,9 +1,31 @@
-import { BACKGROUND_COLORS, BACKGROUND_DEFAULTS, BACKGROUND_MODES, BACKGROUND_RANGES, backgroundPreset, backgroundValue, colorToken } from "../core/background.js";
+import {
+  ALREADY,
+  CHANGED,
+  COLORS,
+  EFFECTS,
+  LOCKED,
+  PARAMS,
+  THEMES,
+  appearance,
+  effectLocked,
+  enterMatrix,
+  forgetMatrix,
+  leaveMatrix,
+  parseColor,
+  parseEffect,
+  parseParam,
+  resetPreferences,
+  resetSetting,
+  setColor,
+  setEffect,
+  setParams,
+  setTheme,
+} from "../core/appearance.js";
+import { corrupt } from "../core/decode.js";
 import { h } from "../core/dom.js";
-import { getLanguage, label, LANGUAGES } from "../core/i18n.js";
+import { label, LANGUAGES } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
-import { funInstalled, markFunInstalled } from "../core/fun.js";
-import { setTheme, THEMES } from "../core/theme.js";
+import { funInstalled, markFunInstalled, markFunRemoved } from "../core/fun.js";
 import { record } from "../core/visit.js";
 import { positionTerminal } from "./terminal-window.js";
 import { createVim } from "./vim.js";
@@ -22,6 +44,7 @@ const HELP = [
   ["cat cv", "cat"],
   ["ls skills [--tag=<tech>]", "ls"],
   ["theme <dark|light>", "theme"],
+  ["color [name]", "color"],
   ["bg [help]", "background"],
   ["lang <pt|en>", "lang"],
   ["whoami", "whoami"],
@@ -31,6 +54,7 @@ const HELP = [
   ["sudo …", "sudo"],
   [`apt install ${FUN_PACKAGE.name}`, "apt"],
 ];
+const BACKGROUND_KEYS = ["effect", ...Object.keys(PARAMS)];
 const BACKGROUND_EXAMPLES = { speed: [0.5, 1, 2], size: [0.75, 1, 1.2], opacity: [0.25, 0.5, 0.75] };
 const HELP_COLUMN = 26;
 const MAX_OPTIONS = 8;
@@ -78,20 +102,21 @@ const act = (action) => ({ action });
 const stream = (play) => ({ play });
 
 const COMMANDS = {
-  help: () => table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : ["matrix".padEnd(HELP_COLUMN) + label("settings.matrixHint")])),
+  help: () => table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : [matrixHelpRow()])),
   open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
   cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
   ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
   bg: background,
-  theme: ([value]) => (THEMES.includes(value) ? act(() => setTheme(value)) : fail("theme: expected dark or light")),
+  theme,
+  color,
   lang: ([value]) => (LANGUAGES.includes(value) ? act(() => palette.context.changeLanguage(value)) : fail("lang: expected pt or en")),
   whoami: () => print(label("palette.whoami", { name: palette.context.content.profile.name })),
   log: () => act(showVisitLog),
   history: () => print(...palette.history.map((line, index) => `${String(index + 1).padStart(5)}  ${line}`)),
   clear: () => ({ clear: true }),
   sudo: () => print(label("palette.sudo")),
-  apt: (args) => aptInstall(args),
-  "apt-get": (args) => aptInstall(args),
+  apt: (args) => apt(args),
+  "apt-get": (args) => apt(args),
 };
 
 const FUN = {
@@ -150,11 +175,17 @@ export function setup(context) {
     palette.guide,
     palette.options
   );
-  palette.bar = h("div", { class: "palette-bar", tabindex: "0" }, h("span", { id: "palette-title" }, TITLE), palette.close);
+  palette.bar = h(
+    "div",
+    { class: "palette-bar", tabindex: "0", role: "group", "aria-labelledby": "palette-title", "aria-describedby": "palette-move" },
+    h("span", { id: "palette-title" }, TITLE),
+    palette.close
+  );
   palette.dialog = h(
     "dialog",
-    { class: "palette", "data-dots": true, "data-decode-on-language": true, "aria-labelledby": "palette-title" },
+    { class: "palette", "data-dots": true, "aria-labelledby": "palette-title" },
     palette.bar,
+    h("p", { id: "palette-move", "data-i18n": "palette.move", hidden: true }),
     palette.screen
   );
   document.body.append(palette.dialog);
@@ -220,8 +251,8 @@ function isEditable(target) {
 
 function open() {
   if (palette.dialog.open) {
-    const editor = palette.dialog.querySelector(".vim-command:not([hidden]) input") ?? palette.dialog.querySelector(".vim-buffer");
-    (palette.screen.hidden ? editor : palette.input).focus();
+    if (palette.screen.hidden) palette.editor.focus();
+    else palette.input.focus();
     return;
   }
   palette.input.value = "";
@@ -235,12 +266,6 @@ function open() {
   palette.fit();
   palette.input.focus();
   scrollToEnd();
-}
-
-export function openBackgroundHelp() {
-  open();
-  if (palette.screen.hidden) palette.editor.leave();
-  run("bg help");
 }
 
 function onInputKey(event) {
@@ -310,12 +335,12 @@ function remember(line) {
 function refresh() {
   const query = palette.input.value.trimStart().toLowerCase();
   const [, key] = query.split(/\s+/);
-  const isParameter = query.startsWith("bg ") && Object.hasOwn(BACKGROUND_DEFAULTS, key);
+  const isParameter = query.startsWith("bg ") && BACKGROUND_KEYS.includes(key);
   const matchesMatrix = query.length > 0 && ("matrix".startsWith(query) || query.startsWith("matrix "));
   palette.guide.textContent = isParameter ? backgroundGuide(key) : "";
-  if (!funInstalled && matchesMatrix) palette.guide.textContent = label("settings.matrixHint");
-  const matches = query ? candidates(query).filter((item) => colorToken(item).startsWith(colorToken(query))).slice(0, MAX_OPTIONS) : [];
-  const numeric = Object.hasOwn(BACKGROUND_RANGES, key);
+  if (!funInstalled && matchesMatrix) palette.guide.textContent = label("appearance.matrix.lockedFun");
+  const matches = query ? candidates(query).filter((item) => item.toLowerCase().startsWith(query)).slice(0, MAX_OPTIONS) : [];
+  const numeric = Object.hasOwn(PARAMS, key);
   const preferTyped = isParameter && (numeric || query.trimEnd() === "bg " + key);
   showOptions(matches, preferTyped ? -1 : 0);
 }
@@ -324,14 +349,36 @@ function showOptions(matches, initial = 0) {
   palette.matches = matches;
   palette.options.replaceChildren(
     ...palette.matches.map((match, index) => {
-      const locked = !funInstalled && (match.split(" ")[0] === "matrix" || match === "bg mode rain");
-      const text = locked ? match + " (" + label("settings.locked") + ")" : match;
-      return h("li", { role: "option", id: `palette-option-${index}`, "aria-selected": "false" }, text);
+      const attributes = { role: "option", id: `palette-option-${index}`, "aria-selected": "false" };
+      const matrixCommand = match.split(" ")[0] === "matrix";
+      if (!effectLocked("rain") || !(matrixCommand || match === "bg effect rain")) return h("li", attributes, match);
+      const [lead, hidden] = matrixCommand ? ["", match] : ["bg effect ", "rain"];
+      const blocked = matrixAccess() === "missing" || !matrixCommand;
+      const name = blocked ? match + " (" + label("settings.locked") + ")" : match;
+      return h("li", { ...attributes, "aria-label": name }, lead, glitched(hidden));
     })
   );
   palette.input.setAttribute("aria-expanded", String(palette.matches.length > 0));
   setActive(palette.matches.length > 0 ? initial : -1);
   scrollToEnd();
+}
+
+function glitched(text) {
+  const element = h("span");
+  corrupt(element, () => text, { subtle: () => funInstalled });
+  return element;
+}
+
+function matrixAccess() {
+  if (!funInstalled) return "missing";
+  return effectLocked("rain") ? "locked" : "open";
+}
+
+function matrixHelpRow() {
+  const text = label(MATRIX_HELP[matrixAccess()]);
+  const gap = " ".repeat(HELP_COLUMN - "matrix".length);
+  if (!effectLocked("rain")) return "matrix" + gap + text;
+  return [h("span", { class: "visually-hidden" }, "matrix"), glitched("matrix"), gap + text];
 }
 
 function setActive(index) {
@@ -349,22 +396,12 @@ function setActive(index) {
 }
 
 function backgroundCandidates(query) {
-  const keys = Object.keys(BACKGROUND_DEFAULTS);
-  const [, key, partial] = query.split(/\s+/);
-  const base = ["bg", "bg help", ...keys.map((name) => "bg " + name), "bg reset"];
-  if (!query.startsWith("bg ") || !keys.includes(key)) return base;
+  const [, key] = query.split(/\s+/);
+  const base = ["bg", "bg help", ...BACKGROUND_KEYS.map((name) => "bg " + name), "bg reset"];
+  if (!query.startsWith("bg ") || !BACKGROUND_KEYS.includes(key)) return base;
 
-  let values;
-  if (key === "mode") values = BACKGROUND_MODES;
-  else if (key === "color") {
-    const lang = getLanguage();
-    values = ["auto", ...BACKGROUND_COLORS.map((color) => color[lang])];
-    if (partial) values.push(...BACKGROUND_COLORS.map((color) => color[lang === "pt" ? "en" : "pt"]));
-  } else {
-    const [min, max] = BACKGROUND_RANGES[key];
-    values = [min, ...BACKGROUND_EXAMPLES[key], max];
-  }
-  return [...new Set(values)].map((value) => "bg " + key + " " + value);
+  const values = key === "effect" ? EFFECTS : [PARAMS[key][0], ...BACKGROUND_EXAMPLES[key], PARAMS[key][1]];
+  return [...new Set(values), "reset"].map((value) => "bg " + key + " " + value);
 }
 
 function candidates(query) {
@@ -377,14 +414,16 @@ function candidates(query) {
     "cat cv",
     "ls skills",
     ...skillTags().map((tag) => `ls skills --tag=${tag}`),
-    ...THEMES.map((theme) => `theme ${theme}`),
+    ...THEMES.map((name) => `theme ${name}`),
+    "color",
+    ...COLORS.map((name) => `color ${name}`),
     ...LANGUAGES.map((language) => `lang ${language}`),
     "whoami",
     "log",
     "history",
     "clear",
     `apt install ${FUN_PACKAGE.name}`,
-    ...(funInstalled ? funHelp().map(([usage]) => usage) : ["matrix"]),
+    ...(funInstalled ? [`apt remove ${FUN_PACKAGE.name}`, ...funHelp().map(([usage]) => usage)] : ["matrix"]),
     "matrix on", "matrix off",
   ];
 }
@@ -427,7 +466,7 @@ function run(line) {
 function execute(name, args) {
   if (Object.hasOwn(COMMANDS, name)) return COMMANDS[name](args);
   if (!Object.hasOwn(FUN, name)) return fail(`${name}: command not found (try help)`);
-  if (!funInstalled && name === "matrix") return fail(label("settings.matrixHint"));
+  if (!funInstalled && name === "matrix") return fail(label("appearance.matrix.lockedFun"));
   if (!funInstalled) return print(`Command '${name}' not found, but can be installed with:`, `apt install ${FUN_PACKAGE.name}`);
   return FUN[name](args);
 }
@@ -496,32 +535,62 @@ function funHelp() {
     ["make coffee", "coffee"],
     [`hire ${candidate()}`, "hire"],
     ["sl", "sl"],
-    ["matrix", "matrix"],
     ["vim", "vim"],
     ["rm -rf /", "rm"],
     ["exit", "exit"],
+    ["matrix", "matrix"],
   ];
 }
 
 function funHelpRows() {
   const { name, version } = FUN_PACKAGE;
-  return [helpRow([`# ${name} ${version}`, "funHeader"]), ...funHelp().map(helpRow)];
+  return [
+    helpRow([`# ${name} ${version}`, "funHeader"]),
+    helpRow([`apt remove ${name}`, "aptRemove"]),
+    ...funHelp().map((row) => (row[0] === "matrix" ? matrixHelpRow() : helpRow(row))),
+  ];
 }
 
 function candidate() {
   return palette.context.content.profile.name.split(" ")[0].toLowerCase();
 }
 
-function aptInstall([operation = "", ...packages]) {
-  const { name, version } = FUN_PACKAGE;
-  if (operation !== "install") return fail(`E: Invalid operation ${operation}`);
+const APT = { install: aptInstall, remove: aptRemove, purge: aptRemove };
+
+function apt([operation = "", ...packages]) {
+  const { name } = FUN_PACKAGE;
+  if (!Object.hasOwn(APT, operation)) return fail(`E: Invalid operation ${operation}`);
   if (packages.length === 0) return fail("E: No packages specified");
   const unknown = packages.find((requested) => requested !== name);
   if (unknown) return fail(`E: Unable to locate package ${unknown}`);
+  return APT[operation]();
+}
+
+function aptInstall() {
+  const { name, version } = FUN_PACKAGE;
   if (funInstalled) {
     return print(`${name} is already the newest version (${version}).`, "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.");
   }
   return stream(download);
+}
+
+function aptRemove() {
+  const { name, version } = FUN_PACKAGE;
+  if (!funInstalled) {
+    return print(`Package '${name}' is not installed, so not removed`, "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.");
+  }
+  markFunRemoved();
+  forgetMatrix();
+  palette.editor.forget();
+  return print(
+    "Reading package lists... Done",
+    "Building dependency tree... Done",
+    "The following packages will be REMOVED:",
+    `  ${name}`,
+    "0 upgraded, 0 newly installed, 1 to remove and 0 not upgraded.",
+    `Removing ${name} (${version}) ...`,
+    label("palette.fun.removed", { name })
+  );
 }
 
 async function download(out) {
@@ -597,49 +666,82 @@ async function train(out) {
 }
 
 function backgroundGuide(key) {
-  if (key === "mode") {
-    const usage = "bg mode <" + BACKGROUND_MODES.join(" | ") + ">";
-    return funInstalled ? usage : usage + " · " + label("settings.matrixHint");
+  if (key === "effect") {
+    const usage = "bg effect <" + [...EFFECTS, "reset"].join(" | ") + ">";
+    return effectLocked("rain") ? usage + " · " + lockedHint() : usage;
   }
-  if (key === "color") {
-    const names = BACKGROUND_COLORS.map((color) => color[getLanguage()]);
-    return "bg color <" + ["auto", ...names].join(" | ") + ">";
+  const [min, max] = PARAMS[key];
+  return "bg " + key + " <" + min + "–" + max + " | reset> · " + label("palette.bgUnits." + key);
+}
+
+function applyBackground(key, raw) {
+  if (key === "effect") {
+    const effect = parseEffect(raw);
+    return effect === null ? null : setEffect(effect);
   }
-  const [min, max] = BACKGROUND_RANGES[key];
-  return "bg " + key + " <" + min + "–" + max + "> · " + label("palette.bgUnits." + key);
+  const value = parseParam(key, raw);
+  return value === null ? null : setParams({ [key]: value });
+}
+
+function backgroundStatus() {
+  const { effect, params } = appearance();
+  const values = { effect, ...params };
+  return print(Object.entries(values).map(([key, value]) => key + " " + value).join(" · "));
 }
 
 function background(args) {
-  const field = palette.context.dotField;
   const [key, raw] = args;
-  const status = () => {
-    const color = backgroundPreset(field.settings.color)?.[getLanguage()] ?? field.settings.color;
-    const values = { ...field.settings, color };
-    return print(Object.entries(values).map(([name, value]) => name + " " + value).join(" · "));
-  };
-  if (!args.length) return status();
-  if (key === "help" && args.length === 1) {
-    return print(label("palette.backgroundUsage"), ...Object.keys(BACKGROUND_DEFAULTS).map(backgroundGuide));
-  }
-  if (key === "reset" && args.length === 1) {
-    field.configure(BACKGROUND_DEFAULTS);
-    return status();
-  }
-  if (key === "mode" && raw === "rain" && !funInstalled) return fail(label("settings.matrixHint"));
-  const value = args.length === 2 ? backgroundValue(key, raw) : null;
-  if (value === null) {
-    if (Object.hasOwn(BACKGROUND_DEFAULTS, key)) return args.length === 1 ? print(backgroundGuide(key)) : fail(backgroundGuide(key));
-    return fail(label("palette.backgroundUsage"));
-  }
-  field.configure({ [key]: value });
-  return status();
+  if (!args.length) return backgroundStatus();
+  if (key === "help" && args.length === 1) return print(label("palette.backgroundUsage"), ...BACKGROUND_KEYS.map(backgroundGuide));
+  if (key === "reset" && args.length === 1) return print(label(resetPreferences() === ALREADY ? "appearance.reset.already" : "appearance.reset.done"));
+  if (!BACKGROUND_KEYS.includes(key)) return fail(label("palette.backgroundUsage"));
+  if (args.length === 1) return print(backgroundGuide(key));
+  if (args.length === 2 && raw === "reset") return resetBackgroundKey(key);
+  const result = args.length === 2 ? applyBackground(key, raw) : null;
+  if (result === LOCKED) return fail(lockedHint());
+  if (result === null) return fail(backgroundGuide(key));
+  if (result === ALREADY && key === "effect") return print(label("appearance.already.effect", { name: label(`appearance.effects.${raw}`) }));
+  return backgroundStatus();
 }
 
+function resetBackgroundKey(key) {
+  if (resetSetting(key) === ALREADY) return print(label("appearance.reset.alreadyOne", { name: label(`settings.${key}`) }));
+  return backgroundStatus();
+}
+
+const MATRIX_HELP = { missing: "appearance.matrix.lockedFun", locked: "palette.help.matrixLocked", open: "palette.help.matrix" };
+const MATRIX_REPLIES = {
+  on: { run: enterMatrix, [CHANGED]: "appearance.matrix.on", [ALREADY]: "appearance.matrix.alreadyOn", [LOCKED]: "appearance.matrix.lockedFun" },
+  off: { run: leaveMatrix, [CHANGED]: "appearance.matrix.off", [ALREADY]: "appearance.matrix.alreadyOff" },
+};
+
 function matrix(args) {
-  if (args.length > 1 || (args.length && !["on", "off"].includes(args[0]))) return fail("matrix [on|off]");
-  const field = palette.context.dotField;
-  const on = args.length ? args[0] === "on" : field.settings.mode !== "rain";
-  return act(() => field.configure({ mode: on ? "rain" : "lava" }));
+  const [mode = "on"] = args;
+  if (args.length > 1 || !Object.hasOwn(MATRIX_REPLIES, mode)) return fail("matrix [on|off]");
+  const replies = MATRIX_REPLIES[mode];
+  return print(label(replies[replies.run()]));
+}
+
+function lockedHint() {
+  return label(funInstalled ? "appearance.matrix.lockedRun" : "appearance.matrix.lockedFun");
+}
+
+function theme([value]) {
+  if (!THEMES.includes(value)) return fail("theme: expected dark or light");
+  if (setTheme(value) === ALREADY) return print(label("appearance.already.theme", { name: label(`appearance.themes.${value}`) }));
+  return print();
+}
+
+function color(args) {
+  if (args.length === 0) return print(`color ${appearance().color}`, colorUsage());
+  const choice = args.length === 1 ? parseColor(args[0]) : null;
+  if (choice === null) return fail(colorUsage());
+  if (setColor(choice) === ALREADY) return print(label("appearance.already.color", { name: label(`appearance.colors.${choice}`) }));
+  return print();
+}
+
+function colorUsage() {
+  return "color <" + COLORS.join(" | ") + ">";
 }
 
 async function logout(out) {
