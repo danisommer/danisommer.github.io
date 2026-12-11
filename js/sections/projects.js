@@ -18,7 +18,8 @@ const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 
 const state = {
   openProject: null,
-  trigger: null,
+  returnFocus: null,
+  media: null,
   closing: false,
   preview: null,
   dialog: null,
@@ -62,7 +63,7 @@ export function setup({ content }) {
     dialog.querySelector(".project-details-video video")?.pause();
     state.openProject = null;
     document.body.classList.remove("is-locked");
-    state.trigger?.focus();
+    state.returnFocus?.focus();
     syncPreview();
   });
 
@@ -97,11 +98,11 @@ export function highlightProjects(filter, onClear) {
   applyFilter(document.getElementById("projects"));
 }
 
-/** Abre os detalhes do projeto pelo id; false se o id não existe. */
-export function openProjectById(id) {
+/** Abre os detalhes do projeto pelo id, devolvendo o foco a `returnFocus` ao fechar (padrão: o botão do projeto); false se o id não existe. */
+export function openProjectById(id, returnFocus) {
   const project = state.find(id);
   if (!project) return false;
-  openModal(state.dialog, project, document.querySelector(`#projects button[data-project="${CSS.escape(id)}"]:not([data-play-video])`));
+  openModal(state.dialog, project, document.querySelector(`#projects button[data-project="${CSS.escape(id)}"]:not([data-play-video])`), returnFocus);
   return true;
 }
 
@@ -363,12 +364,13 @@ function playVideoButton(project, text, className) {
   return h("button", { type: "button", class: className, "data-play-video": true }, text, arrow("→"));
 }
 
-function openModal(dialog, project, trigger) {
+function openModal(dialog, project, trigger, returnFocus = trigger) {
   state.openProject = project;
-  state.trigger = trigger;
+  state.returnFocus = returnFocus;
+  state.media = visibleMedia(trigger);
   record("project.open", { id: project.id });
 
-  morph(mediaOf(trigger), dialog.querySelector(".modal-content"), () => {
+  morph(state.media, dialog.querySelector(".modal-content"), () => {
     renderModal(dialog, project);
     document.body.classList.add("is-locked");
     dialog.showModal();
@@ -384,6 +386,16 @@ function mediaOf(trigger) {
     trigger.closest(".project-feature")?.querySelector(".project-feature-figure") ??
     null
   );
+}
+
+/** A imagem do projeto de onde o modal cresce, se ela está na tela e não há nada por cima (ex.: o terminal em tela cheia). */
+function visibleMedia(trigger) {
+  const media = mediaOf(trigger);
+  if (!canMorph(media)) return null;
+  const box = media.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = (Math.max(box.top, 0) + Math.min(box.bottom, window.innerHeight)) / 2;
+  return media.contains(document.elementFromPoint(x, y)) ? media : null;
 }
 
 function canMorph(element) {
@@ -474,7 +486,7 @@ async function closeModal(dialog) {
   if (!dialog.open || state.closing) return;
   state.closing = true;
 
-  const target = state.trigger && mediaOf(state.trigger);
+  const target = state.media;
   if (canMorph(target)) {
     await morph(dialog.querySelector(".modal-content"), target, () => dialog.close());
   } else {

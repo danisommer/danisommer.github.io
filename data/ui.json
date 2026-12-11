@@ -286,6 +286,7 @@
       "vim": {
         "note": { "pt": "Nota", "en": "Note" },
         "normal": { "pt": "NORMAL · i para editar · : para comandos", "en": "NORMAL · i to edit · : for commands" },
+        "normalMobile": { "pt": "NORMAL · toque no texto para editar", "en": "NORMAL · tap the text to edit" },
         "insert": { "pt": "INSERÇÃO · Esc volta ao modo normal", "en": "INSERT · Esc returns to normal mode" },
         "command": { "pt": ":w salva · :q sai · :wq salva e sai · :q! descarta", "en": ":w saves · :q quits · :wq saves and quits · :q! discards" },
         "unsaved": { "pt": "Alterações pendentes. Use :wq para salvar e sair ou :q! para descartar.", "en": "Unsaved changes. Use :wq to save and quit or :q! to discard." },

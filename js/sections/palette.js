@@ -26,6 +26,7 @@ import { h } from "../core/dom.js";
 import { label, LANGUAGES } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
 import { funInstalled, markFunInstalled, markFunRemoved } from "../core/fun.js";
+import { mobileLayout } from "../core/layout.js";
 import { record } from "../core/visit.js";
 import { positionTerminal } from "./terminal-window.js";
 import { createVim } from "./vim.js";
@@ -111,7 +112,7 @@ const COMMANDS = {
   color,
   lang: ([value]) => (LANGUAGES.includes(value) ? act(() => palette.context.changeLanguage(value)) : fail("lang: expected pt or en")),
   whoami: () => print(label("palette.whoami", { name: palette.context.content.profile.name })),
-  log: () => act(showVisitLog),
+  log: () => act(onPage(showVisitLog)),
   history: () => print(...palette.history.map((line, index) => `${String(index + 1).padStart(5)}  ${line}`)),
   clear: () => ({ clear: true }),
   sudo: () => print(label("palette.sudo")),
@@ -643,10 +644,10 @@ function teapot() {
 async function hire(out) {
   out.write(label("palette.fun.hire"));
   await out.wait(LEAVE_MS);
-  out.leave(() => {
+  out.leave(onPage(() => {
     scrollToSection("contact");
     startMessage(label("palette.fun.hireSubject"));
-  });
+  }));
 }
 
 async function train(out) {
@@ -752,30 +753,38 @@ async function logout(out) {
 
 function openSection(target = "") {
   if (!SECTIONS.includes(target)) return fail(`open: no such section: ${target} (${SECTIONS.join(", ")})`);
-  return act(() => scrollToSection(target));
+  return act(onPage(() => scrollToSection(target)));
+}
+
+/** No layout mobile o terminal cobre a página inteira: uma ação que muda a página só aparece com ele fechado. */
+function onPage(action) {
+  return () => {
+    if (mobileLayout.matches) palette.dialog.close();
+    action();
+  };
 }
 
 function openProject(id) {
   if (!id) return fail("open: missing project id");
   if (!palette.context.content.projects.items.some((project) => project.id === id)) return fail(`open: no such project: ${id}`);
-  return act(() => openProjectById(id));
+  return act(() => openProjectById(id, palette.input));
 }
 
 function listSkills(option) {
   if (!option) {
-    return act(() => {
+    return act(onPage(() => {
       clearSkillFilter();
       scrollToSection("skills");
-    });
+    }));
   }
 
   const tag = /^--tag=(.+)$/.exec(option)?.[1];
   if (!tag) return fail(`ls: unrecognized option '${option}'`);
   if (!skillTags().some((known) => known.toLowerCase() === tag.toLowerCase())) return fail(`ls: no skill matches '${tag}'`);
-  return act(() => {
+  return act(onPage(() => {
     selectSkillByTag(tag);
     scrollToSection("skills");
-  });
+  }));
 }
 
 function openCv() {

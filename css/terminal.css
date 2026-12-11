@@ -640,6 +640,10 @@ body:has(.mobile-nav.is-open) .palette {
     flex: 1;
 }
 
+.vim-shortcut {
+    display: none;
+}
+
 .palette-art {
     overflow: hidden;
     line-height: 1.15;
@@ -727,6 +731,35 @@ body:has(.mobile-nav.is-open) .palette {
 
     body:has(.palette[open]) {
         overflow: hidden;
+    }
+
+    .palette-line,
+    .vim-buffer,
+    .vim-command {
+        font-size: 16px;
+    }
+
+    .vim-bar {
+        flex-wrap: wrap;
+    }
+
+    .vim-bar p {
+        flex-basis: 100%;
+    }
+
+    .vim-key {
+        flex: 1;
+        min-height: 40px;
+        font-size: 13px;
+    }
+
+    .vim-command .vim-key {
+        flex: none;
+        padding-inline: 14px;
+    }
+
+    .vim-shortcut {
+        display: block;
     }
 }
 
