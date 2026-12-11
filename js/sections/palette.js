@@ -15,6 +15,7 @@ import {
   parseEffect,
   parseParam,
   resetPreferences,
+  resetSetting,
   setColor,
   setEffect,
   setParams,
@@ -400,7 +401,7 @@ function backgroundCandidates(query) {
   if (!query.startsWith("bg ") || !BACKGROUND_KEYS.includes(key)) return base;
 
   const values = key === "effect" ? EFFECTS : [PARAMS[key][0], ...BACKGROUND_EXAMPLES[key], PARAMS[key][1]];
-  return [...new Set(values)].map((value) => "bg " + key + " " + value);
+  return [...new Set(values), "reset"].map((value) => "bg " + key + " " + value);
 }
 
 function candidates(query) {
@@ -666,11 +667,11 @@ async function train(out) {
 
 function backgroundGuide(key) {
   if (key === "effect") {
-    const usage = "bg effect <" + EFFECTS.join(" | ") + ">";
+    const usage = "bg effect <" + [...EFFECTS, "reset"].join(" | ") + ">";
     return effectLocked("rain") ? usage + " · " + lockedHint() : usage;
   }
   const [min, max] = PARAMS[key];
-  return "bg " + key + " <" + min + "–" + max + "> · " + label("palette.bgUnits." + key);
+  return "bg " + key + " <" + min + "–" + max + " | reset> · " + label("palette.bgUnits." + key);
 }
 
 function applyBackground(key, raw) {
@@ -695,10 +696,16 @@ function background(args) {
   if (key === "reset" && args.length === 1) return print(label(resetPreferences() === ALREADY ? "appearance.reset.already" : "appearance.reset.done"));
   if (!BACKGROUND_KEYS.includes(key)) return fail(label("palette.backgroundUsage"));
   if (args.length === 1) return print(backgroundGuide(key));
+  if (args.length === 2 && raw === "reset") return resetBackgroundKey(key);
   const result = args.length === 2 ? applyBackground(key, raw) : null;
   if (result === LOCKED) return fail(lockedHint());
   if (result === null) return fail(backgroundGuide(key));
   if (result === ALREADY && key === "effect") return print(label("appearance.already.effect", { name: label(`appearance.effects.${raw}`) }));
+  return backgroundStatus();
+}
+
+function resetBackgroundKey(key) {
+  if (resetSetting(key) === ALREADY) return print(label("appearance.reset.alreadyOne", { name: label(`settings.${key}`) }));
   return backgroundStatus();
 }
 

@@ -82,6 +82,24 @@ export function resetPreferences() {
 }
 
 /**
+ * Volta um ajuste ao padrão: "color", "effect" ou um parâmetro de `PARAMS`. Vale como qualquer troca dele (trocar o
+ * efeito no modo Matrix sai do modo).
+ */
+export function resetSetting(name) {
+  if (name === "color") return setColor(DEFAULTS.color);
+  if (name === "effect") return setEffect(DEFAULTS.effect);
+  expect(Object.hasOwn(PARAMS, name), "Ajuste", name);
+  return setParams({ [name]: DEFAULTS.params[name] });
+}
+
+/** Se um ajuste ("color", "effect" ou um parâmetro) está no padrão em `state`. */
+export function atDefault(name, state = appearance()) {
+  if (name === "color" || name === "effect") return state[name] === DEFAULTS[name];
+  expect(Object.hasOwn(PARAMS, name), "Ajuste", name);
+  return state.params[name] === DEFAULTS.params[name];
+}
+
+/**
  * Entra no modo Matrix: guarda a aparência atual e aplica tema escuro, cor automática (que vira verde no modo), Matrix
  * Rain e os parâmetros padrão; a primeira entrada libera o Matrix Rain para sempre. LOCKED sem o pacote fun; ALREADY se
  * o modo já estiver ativo, sem tocar no que foi guardado.

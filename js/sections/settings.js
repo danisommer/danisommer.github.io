@@ -1,14 +1,15 @@
 import {
   ALREADY,
   COLORS,
-  DEFAULTS,
   EFFECTS,
   PARAMS,
   appearance,
+  atDefault,
   effectLocked,
   onAppearanceChange,
   parseParam,
   resetPreferences,
+  resetSetting,
   setColor,
   setEffect,
   setParams,
@@ -80,21 +81,6 @@ function mountDropdown(name, ids, prefix, onSelect) {
   return dropdown;
 }
 
-const RESETS = {
-  color: { key: "settings.color", fresh: (state) => state.color === DEFAULTS.color, reset: () => setColor(DEFAULTS.color) },
-  effect: { key: "settings.mode", fresh: (state) => state.effect === DEFAULTS.effect, reset: () => setEffect(DEFAULTS.effect) },
-  ...Object.fromEntries(
-    Object.keys(PARAMS).map((name) => [
-      name,
-      {
-        key: `settings.${name}`,
-        fresh: (state) => state.params[name] === DEFAULTS.params[name],
-        reset: () => setParams({ [name]: DEFAULTS.params[name] }),
-      },
-    ])
-  ),
-};
-
 function choose(apply, kind, value) {
   if (apply(value) !== ALREADY || !appearance().matrix.active) return;
   notify(() => label(`appearance.already.${kind}`, { name: label(`appearance.${kind}s.${value}`) }));
@@ -133,7 +119,7 @@ export function setup() {
     color.set(state.color);
     effect.set(state.effect);
     for (const input of ranges.querySelectorAll("input")) input.value = state.params[input.name];
-    for (const button of panel.querySelectorAll("[data-reset]")) button.hidden = RESETS[button.dataset.reset].fresh(state);
+    for (const button of panel.querySelectorAll("[data-reset]")) button.hidden = atDefault(button.dataset.reset, state);
   };
   const controlOf = (name) => ({ color: color.button, effect: effect.button })[name] ?? ranges.querySelector(`input[type=range][name=${name}]`);
   const applyParam = ({ name, value }) => {
@@ -151,7 +137,7 @@ export function setup() {
   panel.addEventListener("click", ({ target }) => {
     const button = target.closest("[data-reset]");
     if (!button) return;
-    RESETS[button.dataset.reset].reset();
+    resetSetting(button.dataset.reset);
     if (button.hidden) controlOf(button.dataset.reset).focus();
   });
   panel.querySelector("[data-reset-preferences]").addEventListener("click", () => {
@@ -168,7 +154,7 @@ export function setup() {
 export function render() {
   for (const button of document.querySelectorAll(".settings-toggle")) button.title = label("settings.title");
   for (const button of panel.querySelectorAll("[data-reset]")) {
-    const text = label("settings.resetOne", { name: label(RESETS[button.dataset.reset].key) });
+    const text = label("settings.resetOne", { name: label(`settings.${button.dataset.reset}`) });
     button.setAttribute("aria-label", text);
     button.title = text;
   }

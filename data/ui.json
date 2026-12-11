@@ -12,7 +12,7 @@
   "settings": {
     "title": { "pt": "Preferências", "en": "Preferences" },
     "background": { "pt": "Fundo da página", "en": "Page background" },
-    "mode": { "pt": "Efeito", "en": "Effect" },
+    "effect": { "pt": "Efeito", "en": "Effect" },
     "rainLocked": { "pt": "Matrix Rain (bloqueado)", "en": "Matrix Rain (locked)" },
     "locked": { "pt": "bloqueado", "en": "locked" },
     "resetOne": { "pt": "{name}: restaurar o padrão", "en": "{name}: reset to default" },
@@ -48,7 +48,8 @@
     },
     "reset": {
       "done": { "pt": "Cor e fundo restaurados ao padrão.", "en": "Color and background reset to default." },
-      "already": { "pt": "Cor e fundo já estão no padrão.", "en": "Color and background are already at their defaults." }
+      "already": { "pt": "Cor e fundo já estão no padrão.", "en": "Color and background are already at their defaults." },
+      "alreadyOne": { "pt": "{name} já está no padrão.", "en": "{name} is already at its default." }
     },
     "changed": {
       "theme": { "pt": "Tema alterado para {name}.", "en": "Theme changed to {name}." },
@@ -223,8 +224,8 @@
       "en": "visitor is not in the sudoers file. This incident will not be reported: nothing leaves this page."
     },
     "backgroundUsage": {
-      "pt": "bg mostra os valores atuais. bg reset restaura a cor e o fundo ao padrão. Use ponto nos valores decimais.",
-      "en": "bg shows current values. bg reset restores the default color and background. Use a decimal point for fractional values."
+      "pt": "bg mostra os valores atuais. bg reset restaura a cor e o fundo ao padrão; bg <ajuste> reset volta só aquele ajuste. Use ponto nos valores decimais.",
+      "en": "bg shows current values. bg reset restores the default color and background; bg <setting> reset restores just that setting. Use a decimal point for fractional values."
     },
     "bgUnits": {
       "speed": { "pt": "velocidade · 1 é a normal, 2 é o dobro", "en": "speed · 1 is normal, 2 is twice as fast" },
