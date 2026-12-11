@@ -40,11 +40,14 @@
 }
 
 .hero-portrait {
+    --wipe-edge: 0.3;
+
     position: relative;
     grid-column: 1 / span 3;
     grid-row: 2 / span 2;
     align-self: stretch;
     min-height: 320px;
+    overflow: hidden;
 }
 
 .hero-portrait img {
@@ -56,17 +59,26 @@
     object-position: 50% 25%;
 }
 
-.hero-portrait .hero-portrait-wipe {
-    mask-image: linear-gradient(#000 0 45%, transparent 55% 100%);
-    mask-size: 100% 300%;
-    mask-repeat: no-repeat;
-    mask-position: 0 0;
-    transition: mask-position var(--color-fade-duration) var(--color-fade-easing);
+.hero-portrait-wipe {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(100% * (1 + var(--wipe-edge)));
+    mask-image: linear-gradient(#000 calc(100% / (1 + var(--wipe-edge))), transparent);
+    transition: transform var(--color-fade-duration) var(--color-fade-easing);
+}
+
+.hero-portrait .hero-portrait-wipe img {
+    height: calc(100% / (1 + var(--wipe-edge)));
+    transition: transform var(--color-fade-duration) var(--color-fade-easing);
 }
 
 @starting-style {
-    .hero-portrait .hero-portrait-wipe {
-        mask-position: 0 100%;
+    .hero-portrait-wipe {
+        transform: translateY(-100%);
+    }
+
+    .hero-portrait .hero-portrait-wipe img {
+        transform: translateY(calc(100% * (1 + var(--wipe-edge))));
     }
 }
 

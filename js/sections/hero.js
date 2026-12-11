@@ -89,7 +89,7 @@ function wipeTo(image, src) {
   settleWipe(image);
   if (image.getAttribute("src") === src) return;
 
-  const overlay = h("img", { class: "hero-portrait-wipe", src, alt: "", "aria-hidden": "true" });
+  const overlay = h("div", { class: "hero-portrait-wipe", "aria-hidden": "true" }, h("img", { src, alt: "" }));
   image.after(overlay);
   wipe = { overlay, src };
 

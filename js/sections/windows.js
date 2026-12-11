@@ -6,12 +6,16 @@ const PROMPT_PROCESS = { $: null, ">": "psql" };
 const DEPTH = { fade: 0.8, stoppedAt: 0.12, jobGap: 18 };
 const DWELL = { hold: 0.55, gap: 0.08, fade: 0.4, scale: 0.09, settle: 0.55 };
 const STATE_LABEL = { running: "running", stopped: "stopped", behind: "stopped" };
+const FADED = ":scope > :is(.wrap, .window-bar, .dot-field)";
+const SCALED = ":scope > .wrap, :scope > .dot-field > .dot-field-grid";
+const REST = Object.freeze({ opacity: "", transform: "", transformOrigin: "", willChange: "" });
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const windows = [];
 let header = null;
 let frame = null;
 let active = false;
+let viewport = 0;
 
 /**
  * Seções como janelas de terminal empilhadas: as altas ficam presas quando o fim do conteúdo, mais um respiro de
@@ -21,6 +25,9 @@ let active = false;
  * começa a se afastar e escurecer, com o fundo de pontos junto. Quando a seguinte, opaca, sobe por cima, ela continua
  * se afastando, esmaece e mostra a linha de job suspenso do shell; volta à frente quando se rola para cima. Seções totalmente encobertas
  * voltam ao fluxo normal. Com movimento reduzido, nada disso é ativado.
+ * A cada quadro de rolagem, todas as medidas são lidas antes de qualquer escrita (as que só mudam com o layout vêm de
+ * `measure`), cada camada só recebe o estilo que mudou e só fica numa camada própria da GPU (`will-change`) enquanto
+ * está recuando, para a GPU escalar e esmaecer sem redesenhar a seção.
  */
 export function setup() {
   if (reducedMotion.matches) return;
@@ -28,13 +35,13 @@ export function setup() {
   header = document.querySelector(".site-header");
   document.querySelectorAll("main > section[id]").forEach((section, index) => {
     if (section.id in COMMANDS) section.prepend(jobLine(section.id, index), windowBar(section.id, index));
+    const job = section.querySelector(":scope > .window-job");
     windows.push({
       section,
       state: null,
       label: section.querySelector(".window-state"),
-      job: section.querySelector(":scope > .window-job"),
-      faded: section.querySelectorAll(":scope > :is(.wrap, .window-bar, .dot-field)"),
-      content: section.querySelectorAll(":scope > .wrap, :scope > .dot-field > .dot-field-grid"),
+      job: job && { element: job, applied: { ...REST } },
+      layers: layersOf(section),
       hold: 0,
       stick: 0,
       start: Infinity,
@@ -113,10 +120,23 @@ function processOf(id) {
   return PROMPT_PROCESS[prompt] ?? words.join(" ");
 }
 
+function layersOf(section) {
+  const fades = new Set(section.querySelectorAll(FADED));
+  const scales = new Set(section.querySelectorAll(SCALED));
+  return [...new Set([...fades, ...scales])].map((element) => ({
+    element,
+    fades: fades.has(element),
+    scales: scales.has(element),
+    top: 0,
+    applied: { ...REST },
+  }));
+}
+
 function measure() {
   if (!active) return;
-  const hold = Math.round(window.innerHeight * DWELL.hold);
-  const gap = Math.round(window.innerHeight * DWELL.gap);
+  viewport = window.innerHeight;
+  const hold = Math.round(viewport * DWELL.hold);
+  const gap = Math.round(viewport * DWELL.gap);
   windows.forEach((win, index) => {
     const last = index === windows.length - 1;
     win.hold = last ? 0 : hold;
@@ -125,8 +145,9 @@ function measure() {
   const top = header.offsetHeight;
   const heights = windows.map(({ section }) => section.offsetHeight);
   windows.forEach((win, index) => {
-    win.stick = Math.min(top, window.innerHeight - (heights[index] - win.hold));
+    win.stick = Math.min(top, viewport - (heights[index] - win.hold));
     win.start = win.stick + heights[index];
+    for (const layer of win.layers) layer.top = layer.element.offsetTop;
   });
   for (const { section, stick } of windows) {
     section.style.setProperty("--window-stick", `${stick}px`);
@@ -149,12 +170,10 @@ function update() {
     const receded = recession(win, nextTop);
     const dim = receded * DWELL.fade + covered * (DEPTH.fade - DWELL.fade);
     const opacity = dim > 0 ? (1 - dim).toFixed(3) : "";
+    const amount = receded * DWELL.settle + covered * (1 - DWELL.settle);
 
-    win.faded.forEach((element) => {
-      element.style.opacity = opacity;
-    });
-    win.content.forEach((element) => recede(element, receded * DWELL.settle + covered * (1 - DWELL.settle), tops[index]));
-    if (win.job) win.job.style.transform = `translateY(${Math.max(0, -tops[index]) + top + DEPTH.jobGap}px)`;
+    for (const layer of win.layers) apply(layer, recede(layer, opacity, amount, tops[index]));
+    if (win.job) apply(win.job, { transform: `translateY(${Math.max(0, -tops[index]) + top + DEPTH.jobGap}px)` });
   });
 }
 
@@ -172,15 +191,26 @@ function clamp(value) {
   return Math.min(1, Math.max(0, value));
 }
 
-function recede(element, amount, sectionTop) {
-  if (amount === 0) {
-    element.style.removeProperty("transform");
-    element.style.removeProperty("transform-origin");
-    return;
+/** Estilo de uma camada que esmaece até `opacity` ("" = opaca) e recua `amount` (0 a 1) em direção ao centro da tela. */
+function recede({ fades, scales, top }, opacity, amount, sectionTop) {
+  const faded = fades && opacity !== "";
+  const scaled = scales && amount > 0;
+  const centerY = Math.max(0, viewport / 2 - sectionTop - top);
+  return {
+    opacity: fades ? opacity : "",
+    transform: scaled ? `scale(${(1 - DWELL.scale * amount).toFixed(4)})` : "",
+    transformOrigin: scaled ? `50% ${Math.round(centerY)}px` : "",
+    willChange: [faded && "opacity", scaled && "transform"].filter(Boolean).join(", "),
+  };
+}
+
+/** Escreve em `layer.element` só as propriedades de `style` que mudaram desde a última escrita ("" remove). */
+function apply(layer, style) {
+  for (const [property, value] of Object.entries(style)) {
+    if (layer.applied[property] === value) continue;
+    layer.element.style[property] = value;
+    layer.applied[property] = value;
   }
-  const centerY = Math.max(0, window.innerHeight / 2 - sectionTop - element.offsetTop);
-  element.style.transformOrigin = `50% ${Math.round(centerY)}px`;
-  element.style.transform = `scale(${(1 - DWELL.scale * amount).toFixed(4)})`;
 }
 
 function settleStates() {
@@ -206,12 +236,11 @@ function setState(win, state) {
 function disable() {
   active = false;
   document.documentElement.classList.remove("has-windows");
-  for (const { section, job, faded, content } of windows) {
+  for (const { section, job, layers } of windows) {
     section.removeAttribute("data-window");
     section.style.removeProperty("--window-dwell");
     section.style.removeProperty("--window-stick");
-    job?.style.removeProperty("transform");
-    faded.forEach((element) => element.style.removeProperty("opacity"));
-    content.forEach((element) => recede(element, 0, 0));
+    if (job) apply(job, { transform: "" });
+    for (const layer of layers) apply(layer, REST);
   }
 }
