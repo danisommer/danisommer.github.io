@@ -156,6 +156,32 @@ bash tools/portrait/generate.sh images/retrato.png   # no WSL com o Chrome do Wi
 
 O script serve o site localmente, abre `tools/portrait/variants.html` no Chrome headless e grava `images/retrato-<variante>.jpg` (800 px de largura): `green` (a foto como está) e uma por cor, com o matiz do fundo girado para o tom definido em `VARIANTS`. O fundo é reconhecido pela cor (o tom medido no canto superior esquerdo), não por recorte: algo verde na roupa também mudaria de cor. O verde que o fundo deixa nas bordas do cabelo é trocado pela cor nova. A imagem do preview de link (LinkedIn, WhatsApp) é outra: fica nas tags `og:image` e `twitter:image` do `<head>` do `index.html`.
 
+### Fundo, foto e vídeo de lançamento do LinkedIn
+
+As peças do perfil do LinkedIn seguem o visual do site (fundo preto com a grade de pontos, âmbar, Schibsted Grotesk e IBM Plex Mono) e saem das páginas de `tools/linkedin/`:
+
+| Peça | Página | Arquivos gerados |
+|---|---|---|
+| Fundo do perfil (1584x396), em português e inglês | `banner.html?part=banner&lang=pt` | `banner-pt.png`, `banner-en.png` |
+| Foto do perfil (800x800): o retrato âmbar recortado em quadrado | `banner.html?part=photo` | `photo.png` |
+| Vídeo de lançamento do portfólio (1080x1080, 13,4 s, sem som), com a lava de pontos ao fundo | `promo.html?lang=pt` | `launch-pt.mp4`, `launch-en.mp4` |
+
+Da raiz do site, no Linux ou WSL, com Python 3, Chrome, Node 22 ou mais novo e, para o vídeo, ffmpeg:
+
+```bash
+bash tools/linkedin/generate.sh          # tudo; "banner" gera só o fundo e a foto, "video" só os vídeos
+# no WSL com o Chrome do Windows, use também o Node do Windows:
+CHROME="/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" NODE="/mnt/c/Program Files/nodejs/node.exe" bash tools/linkedin/generate.sh
+```
+
+Os arquivos vão para `~/linkedin` (outra pasta: variável `OUT`). O script serve o site localmente, abre cada página num Chrome headless e `tools/linkedin/capture.mjs` captura a tela pelo protocolo de depuração do Chrome; no vídeo, ele chama o `render(t)` da página quadro a quadro (30 fps, variável `FPS`) e o ffmpeg junta os quadros num MP4 H.264. O Node roda do mesmo lado do Chrome (os dois no Windows ou os dois no Linux), porque fala com a porta de depuração em `127.0.0.1`.
+
+Para ajustar sem gerar, abra as páginas com o servidor local: `banner.html?part=preview` mostra o fundo com a foto redonda por cima, no lugar aproximado em que o LinkedIn a coloca, para conferir que ela não cobre o texto; `promo.html?t=5` mostra o vídeo parado no segundo 5.
+
+- **Fundo:** textos em `TEXT` e brilho da grade em `GLOWS`, no `banner.html`. **Foto:** o recorte em `PHOTO.top` (ou `?part=photo&top=-30px`).
+- **Vídeo:** textos e números das cenas em `COPY`, tempo de cada cena em `SCENES` e `DURATION`, ondas entre as cenas em `WAVE` e manchas em `LAVA`, no `promo.html`. A lava usa a mesma lógica do `PATCH` de `js/core/dot-field.js` (sobe e desce, estica e se funde acima de um limiar), mas cada mancha completa um ciclo exato em `DURATION`, para o vídeo repetir sem emenda.
+- **Números da cena "A refatoração":** são uma fotografia do lançamento, contados no git entre o último commit antes do anúncio de 19/03/2025 (`db3cffd`, com 3 arquivos de código) e o `8568d11`: 35 arquivos `.js` em `js/`, 165 commits e, pelo `git diff --shortstat`, 204 arquivos alterados e +17.640 linhas. Não se atualizam sozinhos.
+
 ## Currículo em PDF
 
 O botão **Currículo em PDF**, no topo e no fim da seção "Sobre", baixa o currículo no idioma em que o site está (`cv/pt.pdf` ou `cv/en.pdf`). Ninguém edita o PDF: ele é gerado a cada publicação a partir dos mesmos `data/*.json`, então atualizar o site atualiza o currículo.
@@ -245,6 +271,7 @@ js/sections/          um módulo por seção: setup() liga os eventos uma vez; r
                       do GitHub no topo, encaixada na grade do fundo) seguem o mesmo formato
 scripts/              validação do conteúdo, geração dos PDFs e preparo do HTML publicado, usados pelo workflow
 tools/demo/           kit que grava os vídeos de demo dos projetos (fora do site e do workflow)
+tools/linkedin/       fundo, foto e vídeo de lançamento do LinkedIn, no visual do site (fora do site e do workflow)
 tools/portrait/       gerador das variantes do retrato por cor do site (fora do site e do workflow)
 worker/               Cloudflare Worker do formulário de contato (envia pelo Resend); deploy à parte
 ```

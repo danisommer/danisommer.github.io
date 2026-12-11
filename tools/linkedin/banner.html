@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>LinkedIn: fundo e foto</title>
+    <link rel="stylesheet" href="../../css/fonts.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #000;
+            --text: #f2f0ea;
+            --text-2: #c2bfb6;
+            --text-3: #98958c;
+            --line: #31312d;
+            --accent: #f2b14c;
+            --sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+            --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+        }
+        html, body { background: var(--bg); overflow: hidden; }
+        .banner { position: relative; width: 1584px; height: 396px; color: var(--text); font-family: var(--sans); }
+        .banner canvas { position: absolute; inset: 0; }
+        .content { position: absolute; left: 560px; right: 72px; top: 0; height: 396px; display: flex; flex-direction: column; justify-content: center; }
+        .kicker { display: flex; align-items: center; gap: 14px; font-family: var(--mono); font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+        .kicker::before { content: ""; width: 11px; height: 11px; background: var(--accent); }
+        .headline { margin-top: 22px; font-size: 104px; font-weight: 700; line-height: 0.86; letter-spacing: -0.055em; white-space: nowrap; }
+        .headline .slash { color: var(--accent); margin: 0 0.06em 0 0.02em; }
+        .facts { margin-top: 40px; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; border-top: 1px solid var(--line); }
+        .facts li { list-style: none; padding: 14px 22px 0; font-size: 16px; white-space: nowrap; color: var(--text-2); border-left: 1px solid var(--line); }
+        .facts li:first-child { padding-left: 0; border-left: 0; }
+        .prompt { position: absolute; right: 72px; top: 89px; font-family: var(--mono); font-size: 17px; color: var(--text-3); }
+        .prompt b { font-weight: 500; color: var(--accent); }
+        .prompt i { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 4px; vertical-align: -0.18em; background: var(--accent); }
+        .photo { width: 800px; height: 800px; background: url(../../images/retrato-amber.jpg) 50% var(--top) / 800px auto no-repeat; }
+        .avatar { position: absolute; left: 48px; top: 176px; width: 300px; height: 300px; border-radius: 50%; border: 6px solid #1b1f23; background: url(../../images/retrato-amber.jpg) 50% -11px / 100% auto; }
+    </style>
+</head>
+<body>
+<script>
+    const TEXT = {
+        pt: { kicker: "Daniel Zaki Sommer", head: ["Backend", "Dados"], facts: ["Curitiba, Brasil", "Português · English", "github.com/danisommer"] },
+        en: { kicker: "Daniel Zaki Sommer", head: ["Backend", "Data"], facts: ["Curitiba, Brazil", "English · Português", "github.com/danisommer"] },
+    };
+    const BANNER = { width: 1584, height: 396, spacing: 22 };
+    const GLOWS = [
+        { x: 240, y: 40, radius: 360, strength: 1 },
+        { x: 1580, y: 400, radius: 330, strength: 0.9 },
+    ];
+    const PHOTO = { size: 800, top: "-30px" };
+    const PORTRAIT = "../../images/retrato-amber.jpg";
+    const params = new URLSearchParams(location.search);
+
+    function random(seed) {
+        return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    }
+
+    function dots(canvas) {
+        const { width, height, spacing } = BANNER;
+        const next = random(7);
+        const context = canvas.getContext("2d");
+        canvas.width = width;
+        canvas.height = height;
+        for (let y = spacing / 2; y < height; y += spacing) {
+            for (let x = spacing / 2; x < width; x += spacing) {
+                const light = GLOWS.reduce((sum, glow) => sum + glow.strength * Math.max(0, 1 - Math.hypot(x - glow.x, y - glow.y) / glow.radius) ** 2, 0);
+                const level = Math.min(1, light + next() * 0.06);
+                const size = 1.4 + level * 1.2;
+                context.fillStyle = `rgba(242, 240, 234, ${0.2 + level * 0.6})`;
+                context.fillRect(x - size / 2, y - size / 2, size, size);
+            }
+        }
+    }
+
+    function banner(lang) {
+        const text = TEXT[lang];
+        document.body.innerHTML = `
+            <div class="banner">
+                <canvas></canvas>
+                <div class="content">
+                    <p class="kicker">${text.kicker}</p>
+                    <h1 class="headline">${text.head[0]}<span class="slash">/</span>${text.head[1]}</h1>
+                    <ul class="facts">${text.facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>
+                </div>
+                <p class="prompt">&gt;_ <b>danisommer.github.io</b><i></i></p>
+            </div>`;
+        dots(document.querySelector("canvas"));
+        return { width: BANNER.width, height: BANNER.height };
+    }
+
+    function photo() {
+        document.body.innerHTML = `<div class="photo" style="--top: ${params.get("top") ?? PHOTO.top}"></div>`;
+        return { width: PHOTO.size, height: PHOTO.size };
+    }
+
+    function preview(lang) {
+        banner(lang);
+        const frame = document.querySelector(".banner");
+        frame.style.height = "520px";
+        frame.insertAdjacentHTML("beforeend", '<div class="avatar"></div>');
+        return { width: BANNER.width, height: 520 };
+    }
+
+    const PARTS = { banner, photo, preview };
+
+    async function ready() {
+        const image = new Image();
+        image.src = PORTRAIT;
+        await Promise.all([
+            image.decode(),
+            document.fonts.load('700 100px "Schibsted Grotesk"'),
+            document.fonts.load('400 16px "Schibsted Grotesk"'),
+            document.fonts.load('400 17px "IBM Plex Mono"'),
+            document.fonts.load('500 17px "IBM Plex Mono"'),
+        ]);
+        const part = PARTS[params.get("part") ?? "banner"];
+        const lang = params.get("lang") ?? "pt";
+        if (!part) throw new Error(`Parte desconhecida: ${params.get("part")} (use banner, photo ou preview).`);
+        if (!TEXT[lang]) throw new Error(`Idioma desconhecido: ${lang} (use pt ou en).`);
+        window.FRAME = part(lang);
+        window.ready = true;
+    }
+
+    ready().catch((error) => {
+        window.failed = error.message;
+        throw error;
+    });
+</script>
+</body>
+</html>

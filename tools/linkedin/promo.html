@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>LinkedIn: vídeo de lançamento</title>
+    <link rel="stylesheet" href="../../css/fonts.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --text: #f2f0ea;
+            --text-2: #c2bfb6;
+            --text-3: #98958c;
+            --line: #31312d;
+            --accent: #f2b14c;
+            --sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+            --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+        }
+        html, body { width: 1080px; height: 1080px; background: #000; overflow: hidden; }
+        .stage { position: relative; width: 1080px; height: 1080px; color: var(--text); font-family: var(--sans); }
+        canvas { position: absolute; inset: 0; }
+        .veil { position: absolute; inset: 0; background: #000; }
+        .top { position: absolute; left: 96px; right: 96px; top: 64px; display: flex; justify-content: space-between; align-items: center; }
+        .mark { font-size: 40px; font-weight: 700; letter-spacing: -0.04em; }
+        .mark span, .slash { color: var(--accent); }
+        .site { font-family: var(--mono); font-size: 21px; color: var(--text-3); }
+        .scene { position: absolute; left: 96px; right: 96px; top: 0; bottom: 0; }
+        .kicker { position: absolute; left: 0; display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 24px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
+        .kicker::before { content: ""; width: 14px; height: 14px; background: var(--accent); }
+        .title { position: absolute; left: 0; font-weight: 700; line-height: 0.9; letter-spacing: -0.055em; white-space: nowrap; }
+        .row { display: block; overflow: hidden; padding-bottom: 0.08em; }
+        .row > span { display: inline-block; }
+        .col { position: absolute; top: 330px; width: 380px; }
+        .col .label { font-family: var(--mono); font-size: 22px; letter-spacing: 0.08em; color: var(--text-3); }
+        .col .big { font-size: 250px; font-weight: 700; line-height: 0.9; letter-spacing: -0.06em; margin-top: 18px; }
+        .col .unit { font-size: 38px; color: var(--text-2); margin-top: 8px; }
+        .col.after .big { color: var(--accent); }
+        .arrow { position: absolute; top: 470px; left: 400px; font-family: var(--mono); font-size: 72px; color: var(--accent); }
+        .stats { position: absolute; top: 800px; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+        .stats div { padding: 22px 0 0 24px; border-left: 1px solid var(--line); }
+        .stats div:first-child { padding-left: 0; border-left: 0; }
+        .stats b { display: block; font-size: 58px; font-weight: 700; letter-spacing: -0.04em; }
+        .stats small { display: block; margin-top: 6px; font-family: var(--mono); font-size: 20px; color: var(--text-3); }
+        .list { position: absolute; top: 300px; left: 0; right: 0; list-style: none; }
+        .list li { height: 112px; display: flex; align-items: center; gap: 28px; border-bottom: 1px solid var(--line); font-size: 54px; font-weight: 500; letter-spacing: -0.03em; white-space: nowrap; }
+        .list li::before { content: "+"; font-family: var(--mono); font-weight: 500; color: var(--accent); }
+        .cursor { display: inline-block; width: 0.5em; height: 0.85em; margin-left: 6px; vertical-align: -0.08em; background: var(--accent); }
+        .url .dim { color: var(--text-2); }
+        .url .cursor { width: 0.3em; height: 0.72em; margin-left: 10px; vertical-align: 0; }
+    </style>
+</head>
+<body>
+<div class="stage">
+    <canvas width="1080" height="1080"></canvas>
+    <div class="top"><p class="mark">D<span>/</span></p><p class="site">danisommer.github.io</p></div>
+    <section class="scene" data-scene="intro">
+        <p class="kicker" style="top: 360px" data-kicker></p>
+        <h1 class="title" style="top: 430px" data-title></h1>
+    </section>
+    <section class="scene" data-scene="numbers">
+        <p class="kicker" style="top: 200px" data-kicker></p>
+        <div class="col before" style="left: 0"><p class="label" data-before-label></p><p class="big" data-before-value></p><p class="unit" data-before-unit></p></div>
+        <p class="arrow">→</p>
+        <div class="col after" style="left: 520px"><p class="label" data-after-label></p><p class="big" data-after-value></p><p class="unit" data-after-unit></p></div>
+        <div class="stats" data-stats></div>
+    </section>
+    <section class="scene" data-scene="news">
+        <p class="kicker" style="top: 200px" data-kicker></p>
+        <ul class="list" data-list></ul>
+    </section>
+    <section class="scene" data-scene="live">
+        <p class="kicker" style="top: 360px" data-kicker></p>
+        <h1 class="title url" style="top: 430px" data-url></h1>
+    </section>
+    <div class="veil"></div>
+</div>
+<script>
+    const COPY = {
+        pt: {
+            locale: "pt-BR",
+            intro: { kicker: "Novo portfólio", title: ["Reescrito", "do zero"] },
+            numbers: {
+                kicker: "A refatoração",
+                before: { label: "MAR 2025", value: 3, unit: "arquivos" },
+                after: { label: "DEZ 2026", value: 35, unit: "módulos JS" },
+                stats: [{ value: 165, label: "commits" }, { value: 17640, prefix: "+", label: "linhas adicionadas" }, { value: 204, label: "arquivos alterados" }],
+            },
+            news: { kicker: "O que há de novo", lines: ["Conteúdo em JSON validado", "Currículo PDF gerado dos dados", "Terminal embutido: aperte /", "Feito também para o celular", "Sem framework, sem build"] },
+            live: { kicker: "Já no ar" },
+        },
+        en: {
+            locale: "en-US",
+            intro: { kicker: "New portfolio", title: ["Rewritten", "from scratch"] },
+            numbers: {
+                kicker: "The refactor",
+                before: { label: "MAR 2025", value: 3, unit: "files" },
+                after: { label: "DEC 2026", value: 35, unit: "JS modules" },
+                stats: [{ value: 165, label: "commits" }, { value: 17640, prefix: "+", label: "lines added" }, { value: 204, label: "files changed" }],
+            },
+            news: { kicker: "What's new", lines: ["Content as validated JSON", "PDF résumé built from the data", "Built-in terminal: press /", "Made for mobile too", "No framework, no build step"] },
+            live: { kicker: "Live now" },
+        },
+    };
+    const FRAME = { width: 1080, height: 1080 };
+    const DURATION = 13.4;
+    const SCENES = { intro: [0, 3.1], numbers: [3.1, 7.0], news: [7.0, 10.8], live: [10.8, DURATION] };
+    const TEXT_WIDTH = 888;
+    const DOTS = { spacing: 27, size: [1.8, 2.6], alpha: [0.18, 1.3] };
+    const WAVE = { speed: 900, width: 70, life: 1.8, size: 2.2, alpha: 0.8, origins: [[0.15, 140, 120], [3.1, 900, 980], [7.0, 120, 980], [10.8, 540, 560]] };
+    const LAVA = {
+        blobs: [
+            { x: 250, y: 300, radius: 440, rise: 230, phase: 0.4, sway: 0.0, glow: 1.1 },
+            { x: 300, y: 840, radius: 320, rise: 220, phase: 0.4 + Math.PI, sway: 2.1, glow: 3.0 },
+            { x: 900, y: 560, radius: 420, rise: 280, phase: 2.2, sway: 4.0, glow: 5.2 },
+        ],
+        sway: 70,
+        stretch: { front: 0.12, tail: 0.5, narrow: 0.15 },
+        threshold: [0.16, 0.62],
+        warp: { scale: 240, amount: 0.06 },
+        shade: 0.15,
+        gain: 0.6,
+        glowDepth: 0.12,
+    };
+    const TEXT_RGB = [242, 240, 234];
+    const ACCENT_RGB = [242, 177, 76];
+
+    const params = new URLSearchParams(location.search);
+    const lang = params.get("lang") ?? "pt";
+    const copy = COPY[lang];
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const scene = (name) => $(`[data-scene=${name}]`);
+    const clamp = (x) => Math.min(1, Math.max(0, x));
+    const span = (t, from, to) => clamp((t - from) / (to - from));
+    const easeOut = (x) => 1 - (1 - x) ** 3;
+    const smoothstep = (from, to, x) => {
+        const k = clamp((x - from) / (to - from));
+        return k * k * (3 - 2 * k);
+    };
+    const format = (value) => value.toLocaleString(copy.locale);
+
+    function rows(lines) {
+        return lines.map((line) => `<span class="row"><span>${line}</span></span>`).join("");
+    }
+
+    function fit(element, max) {
+        let size = max;
+        element.style.fontSize = size + "px";
+        while (element.scrollWidth > TEXT_WIDTH && size > 40) element.style.fontSize = --size + "px";
+    }
+
+    function build() {
+        for (const name of Object.keys(SCENES)) $("[data-kicker]", scene(name)).textContent = copy[name].kicker;
+
+        const title = $("[data-title]");
+        title.innerHTML = rows([`${copy.intro.title[0]}<span class="slash">/</span>`, copy.intro.title[1]]);
+        fit(title, 190);
+
+        const { before, after, stats } = copy.numbers;
+        $("[data-before-label]").textContent = before.label;
+        $("[data-before-value]").textContent = format(before.value);
+        $("[data-before-unit]").textContent = before.unit;
+        $("[data-after-label]").textContent = after.label;
+        $("[data-after-unit]").textContent = after.unit;
+        $("[data-stats]").innerHTML = stats.map(() => "<div><b></b><small></small></div>").join("");
+        [...$("[data-stats]").children].forEach((cell, index) => (cell.lastElementChild.textContent = stats[index].label));
+
+        const list = $("[data-list]");
+        list.innerHTML = copy.news.lines.map(() => "<li><span></span></li>").join("");
+        [...list.children].forEach((item, index) => (item.firstElementChild.textContent = copy.news.lines[index]));
+        const widest = Math.max(...[...list.children].map((item) => item.scrollWidth));
+        if (widest > TEXT_WIDTH) [...list.children].forEach((item) => (item.style.fontSize = Math.floor((54 * TEXT_WIDTH) / widest) + "px"));
+
+        const url = $("[data-url]");
+        url.innerHTML = rows(["danisommer", '<span class="dim">.github.io</span><i class="cursor"></i>']);
+        fit(url, 170);
+    }
+
+    function lavaAt(t) {
+        const turn = (t / DURATION) * Math.PI * 2;
+        return LAVA.blobs.map((blob) => {
+            const angle = turn + blob.phase;
+            const velocity = Math.cos(angle);
+            const speed = Math.abs(velocity);
+            return {
+                x: blob.x + LAVA.sway * Math.sin(turn + blob.sway),
+                y: blob.y + blob.rise * Math.sin(angle),
+                heading: Math.sign(velocity),
+                width: blob.radius * (1 - LAVA.stretch.narrow * speed),
+                front: blob.radius * (1 + LAVA.stretch.front * speed),
+                tail: blob.radius * (1 + LAVA.stretch.tail * speed),
+                weight: 1 - LAVA.glowDepth * (0.5 + 0.5 * Math.sin(turn * 2 + blob.glow)),
+            };
+        });
+    }
+
+    function lavaLight(blobs, x, y, t) {
+        let sum = 0;
+        for (const blob of blobs) {
+            const dx = (x - blob.x) / blob.width;
+            const offset = y - blob.y;
+            const dy = offset / (offset * blob.heading < 0 ? blob.tail : blob.front);
+            const inner = 1 - (dx * dx + dy * dy);
+            if (inner > 0) sum += inner * inner * blob.weight;
+        }
+        if (sum === 0) return 0;
+
+        const turn = (t / DURATION) * Math.PI * 2;
+        const scale = LAVA.warp.scale;
+        const bend = 0.7 * Math.sin((x / scale) * 1.7 + turn) * Math.cos((y / scale) * 1.3 - turn) + 0.3 * Math.sin(((x + y) / scale) * 0.9 + turn * 2);
+        const level = smoothstep(LAVA.threshold[0], LAVA.threshold[1], sum * (1 + LAVA.warp.amount * bend));
+        return LAVA.gain * level * (1 - LAVA.shade * (0.5 + 0.5 * bend));
+    }
+
+    function waveLight(x, y, t) {
+        let sum = 0;
+        for (const [start, originX, originY] of WAVE.origins) {
+            const age = t - start;
+            if (age < 0 || age > WAVE.life) continue;
+            const distance = Math.hypot(x - originX, y - originY) - age * WAVE.speed;
+            sum += Math.exp(-((distance / WAVE.width) ** 2)) * (1 - age / WAVE.life) ** 1.5;
+        }
+        return clamp(sum);
+    }
+
+    function dots(context, t) {
+        const { spacing, size, alpha } = DOTS;
+        const blobs = lavaAt(t);
+        context.clearRect(0, 0, FRAME.width, FRAME.height);
+        for (let y = spacing / 2; y < FRAME.height; y += spacing) {
+            for (let x = spacing / 2; x < FRAME.width; x += spacing) {
+                const lava = clamp(lavaLight(blobs, x, y, t) + 0.04 * Math.sin(t * 2.2 + x * 0.013 + y * 0.021));
+                const wave = waveLight(x, y, t);
+                const side = size[0] + lava * size[1] + wave * WAVE.size;
+                const [r, g, b] = TEXT_RGB.map((channel, index) => Math.round(channel + (ACCENT_RGB[index] - channel) * wave));
+                context.fillStyle = `rgba(${r}, ${g}, ${b}, ${clamp(alpha[0] + lava * alpha[1] + wave * WAVE.alpha)})`;
+                context.fillRect(x - side / 2, y - side / 2, side, side);
+            }
+        }
+    }
+
+    function enter(element, t, start, { distance = 36, duration = 0.6 } = {}) {
+        const progress = easeOut(span(t, start, start + duration));
+        element.style.opacity = progress;
+        element.style.transform = `translateY(${(1 - progress) * distance}px)`;
+    }
+
+    function rise(element, t, start, stagger) {
+        [...element.children].forEach((row, index) => {
+            const progress = easeOut(span(t, start + index * stagger, start + index * stagger + 0.7));
+            row.firstElementChild.style.transform = `translateY(${(1 - progress) * 105}%)`;
+        });
+    }
+
+    function count(element, { value, prefix = "" }, t, start) {
+        element.textContent = prefix + format(Math.round(value * easeOut(span(t, start, start + 1.3))));
+    }
+
+    function show(name, t) {
+        const [from, to] = SCENES[name];
+        const leave = span(t, to - 0.35, to);
+        const element = scene(name);
+        element.style.visibility = t >= from - 0.01 && t < to ? "visible" : "hidden";
+        element.style.opacity = 1 - leave;
+        element.style.transform = `translateY(${-leave * 40}px)`;
+        return t - from;
+    }
+
+    function renderNumbers(t) {
+        const local = show("numbers", t);
+        enter($("[data-kicker]", scene("numbers")), local, 0.1);
+        enter($(".col.before"), local, 0.25);
+        $(".arrow").style.opacity = easeOut(span(local, 0.55, 1.15));
+        $(".arrow").style.transform = `translateX(${(1 - easeOut(span(local, 0.55, 1.1))) * -40}px)`;
+        enter($(".col.after"), local, 0.7);
+        count($("[data-after-value]"), copy.numbers.after, local, 0.7);
+        enter($(".stats"), local, 1.3);
+        [...$("[data-stats]").children].forEach((cell, index) => count(cell.firstElementChild, copy.numbers.stats[index], local, 1.4 + index * 0.15));
+    }
+
+    function renderNews(t) {
+        const local = show("news", t);
+        const items = [...$("[data-list]").children];
+        enter($("[data-kicker]", scene("news")), local, 0.1);
+        items.forEach((item, index) => {
+            const start = 0.35 + index * 0.5;
+            const text = copy.news.lines[index];
+            const typed = span(local, start, start + 0.38);
+            const typing = local >= start && (typed < 1 || index === items.length - 1);
+            const blink = typed < 1 || Math.floor(local * 2.4) % 2 === 0;
+            item.style.opacity = local >= start ? 1 : 0;
+            item.style.borderColor = `rgba(49, 49, 45, ${easeOut(span(local, start, start + 0.4))})`;
+            item.firstElementChild.innerHTML = text.slice(0, Math.round(text.length * typed)) + (typing && blink ? '<i class="cursor"></i>' : "");
+        });
+    }
+
+    function render(t) {
+        dots($("canvas").getContext("2d"), t);
+        $(".veil").style.opacity = Math.max(1 - span(t, 0, 0.4), span(t, DURATION - 0.45, DURATION));
+        $(".site").style.opacity = 1 - span(t, SCENES.live[0] - 0.3, SCENES.live[0]);
+        enter($(".top"), t, 0.1, { distance: -20 });
+
+        const intro = show("intro", t);
+        enter($("[data-kicker]", scene("intro")), intro, 0.25);
+        rise($("[data-title]"), intro, 0.45, 0.18);
+
+        renderNumbers(t);
+        renderNews(t);
+
+        const live = show("live", t);
+        enter($("[data-kicker]", scene("live")), live, 0.15);
+        rise($("[data-url]"), live, 0.3, 0.16);
+        $("[data-url] .cursor").style.opacity = live < 1.1 || Math.floor(live * 2.2) % 2 === 0 ? 1 : 0;
+    }
+
+    async function ready() {
+        if (!copy) throw new Error(`Idioma desconhecido: ${lang} (use pt ou en).`);
+        await Promise.all([
+            document.fonts.load('700 100px "Schibsted Grotesk"'),
+            document.fonts.load('500 100px "Schibsted Grotesk"'),
+            document.fonts.load('400 100px "Schibsted Grotesk"'),
+            document.fonts.load('400 24px "IBM Plex Mono"'),
+            document.fonts.load('500 24px "IBM Plex Mono"'),
+        ]);
+        build();
+        render(Number(params.get("t") ?? SCENES.intro[1] - 0.6));
+        Object.assign(window, { FRAME, DURATION, render, ready: true });
+    }
+
+    ready().catch((error) => {
+        window.failed = error.message;
+        throw error;
+    });
+</script>
+</body>
+</html>
