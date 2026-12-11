@@ -36,11 +36,15 @@
                 }
             };
             const root = document.documentElement;
-            root.dataset.theme = read("theme") === "light" ? "light" : "dark";
-            root.dataset.color = read("portfolio-color") ?? "auto";
+            let matrix = false;
             try {
-                root.toggleAttribute("data-matrix", JSON.parse(read("portfolio-matrix"))?.active === true);
+                matrix = JSON.parse(read("portfolio-matrix"))?.active === true;
             } catch {}
+            let theme = read("theme");
+            if (theme !== "dark" && theme !== "light") theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+            root.dataset.theme = matrix ? "dark" : theme;
+            root.dataset.color = read("portfolio-color") ?? "auto";
+            root.toggleAttribute("data-matrix", matrix);
         }
     </script>
     <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>

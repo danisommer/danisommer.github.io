@@ -2,7 +2,7 @@
 
 Portfólio pessoal publicado em <https://danisommer.github.io>. HTML, CSS e JavaScript puros, sem build e sem dependências externas: as fontes (Schibsted Grotesk, IBM Plex Mono e, no currículo, Source Sans 3) ficam em `fonts/`, com as licenças OFL ao lado, e os ícones (do Font Awesome 6 free, CC BY 4.0) num sprite SVG em `images/icons.svg`.
 
-O visual segue um grid de 12 colunas: nas seções, as 3 primeiras colunas guardam os metadados (número da seção, datas, empresa, rótulos) e as 9 restantes, o conteúdo. O tema escuro é o padrão; o claro fica a um clique e a escolha é lembrada. A cor do site (automática, âmbar, verde, azul, violeta ou rosa) vale para os destaques e para o fundo de pontos, se escolhe nas preferências ou no terminal (`color`) e também é lembrada.
+O visual segue um grid de 12 colunas: nas seções, as 3 primeiras colunas guardam os metadados (número da seção, datas, empresa, rótulos) e as 9 restantes, o conteúdo. O tema acompanha o do sistema (escuro quando o sistema não diz) até a pessoa escolher um, a um clique ou pelo terminal (`theme`); a partir daí a escolha é lembrada e vale no lugar do sistema. A cor do site (automática, âmbar, verde, azul, violeta ou rosa) vale para os destaques e para o fundo de pontos, se escolhe nas preferências ou no terminal (`color`) e também é lembrada.
 
 Todo o conteúdo — textos, experiências, habilidades, projetos e contatos — fica em arquivos JSON na pasta `data/`, com português e inglês lado a lado. O HTML é só o esqueleto; o JavaScript lê os JSON e monta a página. O currículo em PDF sai dos mesmos arquivos (ver [Currículo em PDF](#currículo-em-pdf)).
 

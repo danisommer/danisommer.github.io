@@ -11,7 +11,6 @@ export const COLORS = ["auto", "amber", "green", "blue", "violet", "rose"];
 export const EFFECTS = ["lava", "focus", "rain"];
 export const PARAMS = Object.freeze({ speed: [0.25, 4], size: [0.5, 1.4], opacity: [0, 1] });
 export const DEFAULTS = Object.freeze({
-  theme: "dark",
   color: "auto",
   effect: "lava",
   params: Object.freeze({ speed: 1, size: 1, opacity: 1 }),
@@ -25,15 +24,20 @@ export const CHANGED = "changed";
 export const ALREADY = "already";
 export const LOCKED = "locked";
 
+const systemLight = window.matchMedia("(prefers-color-scheme: light)");
+let themeChosen = THEMES.includes(readPreference(STORAGE.theme));
 const state = load();
 const listeners = new Set();
+systemLight.addEventListener("change", followSystem);
 
 /**
  * Aparência do site: tema, cor do site, efeito do fundo, parâmetros do efeito e o modo Matrix (`matrix`: `unlocked`,
  * `active` e `saved`, a aparência de antes de entrar). É o único lugar que guarda, valida e salva essas escolhas;
  * terminal, menu e cabeçalho só pedem mudanças por estas funções e mostram o resultado (CHANGED, ALREADY ou LOCKED).
  * Quem desenha ou aplica a aparência escuta `onAppearanceChange`. No modo Matrix, trocar tema, cor ou efeito por outro
- * valor sai do modo e mantém o que está na tela com a troca; os parâmetros nunca tiram do modo.
+ * valor sai do modo e mantém o que está na tela com a troca; os parâmetros nunca tiram do modo. Até alguém escolher um
+ * tema, ele acompanha o do sistema, também quando o sistema muda, e não é salvo; o modo Matrix, sempre escuro, não
+ * conta como escolha.
  */
 export function appearance() {
   return { ...state, params: { ...state.params }, matrix: { ...state.matrix } };
@@ -48,9 +52,11 @@ export function onAppearanceChange(listener) {
   listeners.add(listener);
 }
 
-/** Troca o tema; `origin` é o elemento de onde a transição se espalha. */
+/** Troca o tema e o salva como escolha, que passa a valer no lugar do tema do sistema; `origin` é o elemento de onde a transição se espalha. */
 export function setTheme(theme, { origin } = {}) {
   expect(THEMES.includes(theme), "Tema", theme);
+  if (theme === state.theme) return ALREADY;
+  themeChosen = true;
   return update({ theme }, { origin });
 }
 
@@ -118,7 +124,7 @@ export function enterMatrix() {
 /** Sai do modo Matrix e volta à aparência guardada na entrada; ALREADY fora do modo. */
 export function leaveMatrix() {
   if (!state.matrix.active) return ALREADY;
-  return update({ ...state.matrix.saved, matrix: OUTSIDE });
+  return update({ ...beforeMatrix(), matrix: OUTSIDE });
 }
 
 /**
@@ -126,7 +132,7 @@ export function leaveMatrix() {
  * guardada, bloqueia o Matrix Rain de novo (um fundo de chuva vira Lava Lamps) e apaga o que estava salvo dele.
  */
 export function forgetMatrix() {
-  const kept = state.matrix.active ? state.matrix.saved : look(state);
+  const kept = state.matrix.active ? beforeMatrix() : look(state);
   return update({ ...kept, effect: kept.effect === "rain" ? DEFAULTS.effect : kept.effect, matrix: SEALED });
 }
 
@@ -174,8 +180,24 @@ function update(requested, context = {}) {
   return CHANGED;
 }
 
+/** Sem tema escolhido, acompanha o do sistema; no modo Matrix, sempre escuro, a troca fica para a saída dele. */
+function followSystem() {
+  if (themeChosen || state.matrix.active) return;
+  update({ theme: systemTheme() });
+}
+
+function systemTheme() {
+  return systemLight.matches ? "light" : "dark";
+}
+
+/** A aparência guardada na entrada do modo Matrix, com o tema do sistema de agora se nenhum tema foi escolhido. */
+function beforeMatrix() {
+  const saved = state.matrix.saved;
+  return themeChosen ? saved : { ...saved, theme: systemTheme() };
+}
+
 function persist(changed) {
-  if (changed.has("theme")) savePreference(STORAGE.theme, state.theme);
+  if (changed.has("theme") && themeChosen) savePreference(STORAGE.theme, state.theme);
   if (changed.has("color")) savePreference(STORAGE.color, state.color);
   if (changed.has("effect") || changed.has("params")) saveJSONPreference(STORAGE.background, { effect: state.effect, ...state.params });
   if (changed.has("matrix") && state.matrix.unlocked) saveJSONPreference(STORAGE.matrix, state.matrix);
@@ -186,7 +208,8 @@ function load() {
   const background = readJSONPreference(STORAGE.background);
   const matrix = loadMatrix(readJSONPreference(STORAGE.matrix));
   const saved = { theme: readPreference(STORAGE.theme), color: readPreference(STORAGE.color), effect: background?.effect, params: background };
-  return { ...look(saved, matrix.unlocked), matrix };
+  const current = look(saved, matrix.unlocked);
+  return { ...current, theme: matrix.active ? MATRIX.theme : current.theme, matrix };
 }
 
 function loadMatrix(saved) {
@@ -195,11 +218,14 @@ function loadMatrix(saved) {
   return { unlocked, active, saved: active ? look(saved.saved ?? {}) : null };
 }
 
-/** Tema, cor, efeito e parâmetros válidos a partir de valores salvos; o que não valer (ou um Matrix Rain ainda bloqueado) cai no padrão. */
+/**
+ * Tema, cor, efeito e parâmetros válidos a partir de valores salvos; o que não valer (ou um Matrix Rain ainda bloqueado)
+ * cai no padrão, e o tema, no do sistema.
+ */
 function look({ theme, color, effect, params }, rainUnlocked = true) {
   const chosen = parseEffect(effect);
   return {
-    theme: THEMES.includes(theme) ? theme : DEFAULTS.theme,
+    theme: THEMES.includes(theme) ? theme : systemTheme(),
     color: parseColor(color) ?? DEFAULTS.color,
     effect: chosen !== null && (chosen !== "rain" || rainUnlocked) ? chosen : DEFAULTS.effect,
     params: Object.fromEntries(
