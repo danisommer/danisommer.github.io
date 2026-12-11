@@ -6,6 +6,8 @@ import {
   appearance,
   atDefault,
   effectLocked,
+  enterMatrix,
+  leaveMatrix,
   onAppearanceChange,
   parseParam,
   resetPreferences,
@@ -14,19 +16,22 @@ import {
   setEffect,
   setParams,
 } from "../core/appearance.js";
+import { corrupt } from "../core/decode.js";
 import { h } from "../core/dom.js";
 import { createDropdown } from "../core/dropdown.js";
-import { funInstalled } from "../core/fun.js";
+import { funInstalled, markFunInstalled } from "../core/fun.js";
 import { label } from "../core/i18n.js";
+import { mobileLayout } from "../core/layout.js";
 import { notify } from "../core/notice.js";
 
 const RANGE_STEP = 0.05;
 const POSITIONED = ["right", "top", "bottom", "maxHeight"];
-const sheetLayout = window.matchMedia("(max-width: 992px)");
 const panel = document.getElementById("site-settings");
+const matrixButton = panel.querySelector("[data-matrix-toggle]");
 let anchor = null;
 
 const isOpen = () => panel.matches(":popover-open");
+const matrixText = () => label(appearance().matrix.active ? "settings.matrixOff" : "settings.matrixOn");
 
 /** Abre o painel junto do botão usado; no layout mobile, o CSS o prende ao pé da tela, e a página fica visível acima. */
 function position() {
@@ -34,7 +39,7 @@ function position() {
     panel.hidePopover();
     return;
   }
-  if (sheetLayout.matches) {
+  if (mobileLayout.matches) {
     for (const property of POSITIONED) panel.style[property] = "";
     return;
   }
@@ -88,6 +93,21 @@ function mountDropdown(name, ids, prefix, onSelect) {
   return dropdown;
 }
 
+/** Atalho do layout mobile: instala o pacote fun sem passar pelo terminal e entra no modo Matrix; com o modo ativo, sai dele. */
+function toggleMatrix() {
+  if (appearance().matrix.active) {
+    leaveMatrix();
+    return;
+  }
+  markFunInstalled();
+  enterMatrix();
+}
+
+function setupMatrixButton() {
+  corrupt(matrixButton.querySelector("span"), matrixText, { subtle: () => true });
+  matrixButton.addEventListener("click", toggleMatrix);
+}
+
 function choose(apply, kind, value) {
   if (apply(value) !== ALREADY || !appearance().matrix.active) return;
   notify(() => label(`appearance.already.${kind}`, { name: label(`appearance.${kind}s.${value}`) }));
@@ -108,12 +128,17 @@ function addRange(key, [min, max]) {
 
 export function setup() {
   setupPanel();
+  setupMatrixButton();
   const color = mountDropdown("color", COLORS, "appearance.colors.", (value) => choose(setColor, "color", value));
   const effect = mountDropdown("effect", EFFECTS, "appearance.effects.", (value) => choose(setEffect, "effect", value));
   const hint = panel.querySelector("#settings-locked-hint");
   const ranges = panel.querySelector(".settings-ranges");
   ranges.append(...Object.entries(PARAMS).map(([key, limits]) => addRange(key, limits)));
 
+  const syncHintText = () => {
+    hint.dataset.i18n = mobileLayout.matches ? "settings.lockedHintMobile" : "settings.lockedHint";
+    hint.textContent = label(hint.dataset.i18n);
+  };
   const syncLock = () => {
     const locked = effectLocked("rain");
     effect.lock("rain", locked ? "settings.rainLocked" : null, { subtle: () => funInstalled });
@@ -151,14 +176,20 @@ export function setup() {
     if (resetPreferences() === ALREADY) notify(() => label("appearance.reset.already"));
   });
   onAppearanceChange((state, changed) => {
-    if (changed.has("matrix")) syncLock();
+    if (changed.has("matrix")) {
+      syncLock();
+      matrixButton.setAttribute("aria-label", matrixText());
+    }
     if (["color", "effect", "params"].some((key) => changed.has(key))) syncControls();
   });
+  mobileLayout.addEventListener("change", syncHintText);
+  syncHintText();
   syncLock();
   syncControls();
 }
 
 export function render() {
+  matrixButton.setAttribute("aria-label", matrixText());
   for (const button of document.querySelectorAll(".settings-toggle")) button.title = label("settings.title");
   for (const button of panel.querySelectorAll("[data-reset]")) {
     const text = label("settings.resetOne", { name: label(`settings.${button.dataset.reset}`) });

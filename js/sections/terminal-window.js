@@ -1,4 +1,5 @@
 import { h } from "../core/dom.js";
+import { mobileLayout } from "../core/layout.js";
 import { readJSONPreference, saveJSONPreference } from "../core/storage.js";
 
 const STORAGE_KEY = "portfolio-terminal-window";
@@ -27,7 +28,6 @@ function loadLayout() {
  * Até 992px o terminal ocupa a tela inteira, acompanha a área visível (teclado virtual) e não salva layout.
  */
 export function positionTerminal(dialog, handle) {
-  const fullScreen = window.matchMedia("(max-width: 992px)");
   const viewport = window.visualViewport;
   let layout = loadLayout();
   let drag = null;
@@ -67,7 +67,7 @@ export function positionTerminal(dialog, handle) {
 
   function fit() {
     if (!dialog.open) return;
-    if (fullScreen.matches) {
+    if (mobileLayout.matches) {
       follow();
       return;
     }
@@ -87,7 +87,7 @@ export function positionTerminal(dialog, handle) {
 
   function bindDrag(target, operation) {
     target.addEventListener("pointerdown", (event) => {
-      if (fullScreen.matches || drag || event.button !== 0 || !event.isPrimary || event.target.closest("button")) return;
+      if (mobileLayout.matches || drag || event.button !== 0 || !event.isPrimary || event.target.closest("button")) return;
       if (operation !== "move") event.preventDefault();
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, rect: dialog.getBoundingClientRect(), changed: false };
       target.setPointerCapture(event.pointerId);
@@ -125,7 +125,7 @@ export function positionTerminal(dialog, handle) {
   }
 
   handle.addEventListener("keydown", (event) => {
-    if (fullScreen.matches || event.target !== handle || !Object.hasOwn(ARROWS, event.key)) return;
+    if (mobileLayout.matches || event.target !== handle || !Object.hasOwn(ARROWS, event.key)) return;
     event.preventDefault();
     const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = dialog;
     const [dx, dy] = ARROWS[event.key];
@@ -138,7 +138,7 @@ export function positionTerminal(dialog, handle) {
     remember(event.shiftKey);
   });
   window.addEventListener("resize", fit);
-  fullScreen.addEventListener("change", reset);
+  mobileLayout.addEventListener("change", reset);
   dialog.addEventListener("close", unfollow);
   return fit;
 }

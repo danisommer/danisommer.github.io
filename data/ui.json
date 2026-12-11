@@ -17,6 +17,9 @@
     "locked": { "pt": "bloqueado", "en": "locked" },
     "resetOne": { "pt": "{name}: restaurar o padrão", "en": "{name}: reset to default" },
     "lockedHint": { "pt": "Dados corrompidos. A chave está no terminal.", "en": "Corrupted data. The key is in the terminal." },
+    "lockedHintMobile": { "pt": "Dados corrompidos. A chave está logo abaixo.", "en": "Corrupted data. The key is right below." },
+    "matrixOn": { "pt": "Ativar modo Matrix", "en": "Enter Matrix mode" },
+    "matrixOff": { "pt": "Desativar modo Matrix", "en": "Leave Matrix mode" },
     "color": { "pt": "Cor", "en": "Color" },
     "speed": { "pt": "Velocidade", "en": "Speed" },
     "size": { "pt": "Tamanho", "en": "Size" },
@@ -58,6 +61,7 @@
     },
     "matrix": {
       "on": { "pt": "Modo Matrix ativado. Execute matrix off para voltar.", "en": "Matrix mode on. Run matrix off to go back." },
+      "onMobile": { "pt": "Modo Matrix ativado. Para voltar, toque no botão nas preferências.", "en": "Matrix mode on. To go back, tap the button in Preferences." },
       "off": { "pt": "Aparência anterior restaurada. Modo Matrix desativado.", "en": "Previous look restored. Matrix mode off." },
       "offBy": { "pt": "{change} Modo Matrix desativado.", "en": "{change} Matrix mode off." },
       "alreadyOn": { "pt": "O modo Matrix já está ativo.", "en": "Matrix mode is already on." },

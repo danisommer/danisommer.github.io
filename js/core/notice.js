@@ -1,6 +1,7 @@
 import { appearance, onAppearanceChange } from "./appearance.js";
 import { decodeNodes } from "./decode.js";
 import { label } from "./i18n.js";
+import { mobileLayout } from "./layout.js";
 
 const VISIBLE_MS = 5000;
 const visible = document.querySelector("[data-notice]");
@@ -47,7 +48,7 @@ export function initNotices() {
 }
 
 function matrixNotice(state, cause) {
-  if (state.matrix.active) return label("appearance.matrix.on");
+  if (state.matrix.active) return label(mobileLayout.matches ? "appearance.matrix.onMobile" : "appearance.matrix.on");
   if (!cause) return label("appearance.matrix.off");
   return label("appearance.matrix.offBy", { change: changeText(state, cause) });
 }
