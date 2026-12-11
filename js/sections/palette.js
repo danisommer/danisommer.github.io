@@ -9,6 +9,7 @@ import {
   appearance,
   effectLocked,
   enterMatrix,
+  forgetMatrix,
   leaveMatrix,
   parseColor,
   parseEffect,
@@ -23,7 +24,7 @@ import { corrupt } from "../core/decode.js";
 import { h } from "../core/dom.js";
 import { label, LANGUAGES } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
-import { funInstalled, markFunInstalled } from "../core/fun.js";
+import { funInstalled, markFunInstalled, markFunRemoved } from "../core/fun.js";
 import { record } from "../core/visit.js";
 import { positionTerminal } from "./terminal-window.js";
 import { createVim } from "./vim.js";
@@ -113,8 +114,8 @@ const COMMANDS = {
   history: () => print(...palette.history.map((line, index) => `${String(index + 1).padStart(5)}  ${line}`)),
   clear: () => ({ clear: true }),
   sudo: () => print(label("palette.sudo")),
-  apt: (args) => aptInstall(args),
-  "apt-get": (args) => aptInstall(args),
+  apt: (args) => apt(args),
+  "apt-get": (args) => apt(args),
 };
 
 const FUN = {
@@ -363,7 +364,7 @@ function showOptions(matches, initial = 0) {
 
 function glitched(text) {
   const element = h("span");
-  corrupt(element, () => text);
+  corrupt(element, () => text, { subtle: () => funInstalled });
   return element;
 }
 
@@ -421,7 +422,7 @@ function candidates(query) {
     "history",
     "clear",
     `apt install ${FUN_PACKAGE.name}`,
-    ...(funInstalled ? funHelp().map(([usage]) => usage) : ["matrix"]),
+    ...(funInstalled ? [`apt remove ${FUN_PACKAGE.name}`, ...funHelp().map(([usage]) => usage)] : ["matrix"]),
     "matrix on", "matrix off",
   ];
 }
@@ -533,32 +534,62 @@ function funHelp() {
     ["make coffee", "coffee"],
     [`hire ${candidate()}`, "hire"],
     ["sl", "sl"],
-    ["matrix", "matrix"],
     ["vim", "vim"],
     ["rm -rf /", "rm"],
     ["exit", "exit"],
+    ["matrix", "matrix"],
   ];
 }
 
 function funHelpRows() {
   const { name, version } = FUN_PACKAGE;
-  return [helpRow([`# ${name} ${version}`, "funHeader"]), ...funHelp().map((row) => (row[0] === "matrix" ? matrixHelpRow() : helpRow(row)))];
+  return [
+    helpRow([`# ${name} ${version}`, "funHeader"]),
+    helpRow([`apt remove ${name}`, "aptRemove"]),
+    ...funHelp().map((row) => (row[0] === "matrix" ? matrixHelpRow() : helpRow(row))),
+  ];
 }
 
 function candidate() {
   return palette.context.content.profile.name.split(" ")[0].toLowerCase();
 }
 
-function aptInstall([operation = "", ...packages]) {
-  const { name, version } = FUN_PACKAGE;
-  if (operation !== "install") return fail(`E: Invalid operation ${operation}`);
+const APT = { install: aptInstall, remove: aptRemove, purge: aptRemove };
+
+function apt([operation = "", ...packages]) {
+  const { name } = FUN_PACKAGE;
+  if (!Object.hasOwn(APT, operation)) return fail(`E: Invalid operation ${operation}`);
   if (packages.length === 0) return fail("E: No packages specified");
   const unknown = packages.find((requested) => requested !== name);
   if (unknown) return fail(`E: Unable to locate package ${unknown}`);
+  return APT[operation]();
+}
+
+function aptInstall() {
+  const { name, version } = FUN_PACKAGE;
   if (funInstalled) {
     return print(`${name} is already the newest version (${version}).`, "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.");
   }
   return stream(download);
+}
+
+function aptRemove() {
+  const { name, version } = FUN_PACKAGE;
+  if (!funInstalled) {
+    return print(`Package '${name}' is not installed, so not removed`, "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.");
+  }
+  markFunRemoved();
+  forgetMatrix();
+  palette.editor.forget();
+  return print(
+    "Reading package lists... Done",
+    "Building dependency tree... Done",
+    "The following packages will be REMOVED:",
+    `  ${name}`,
+    "0 upgraded, 0 newly installed, 1 to remove and 0 not upgraded.",
+    `Removing ${name} (${version}) ...`,
+    label("palette.fun.removed", { name })
+  );
 }
 
 async function download(out) {

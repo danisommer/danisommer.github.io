@@ -1,17 +1,33 @@
 import { appearance, onAppearanceChange } from "./appearance.js";
+import { decodeNodes } from "./decode.js";
 import { label } from "./i18n.js";
 
 const VISIBLE_MS = 5000;
-const region = document.querySelector("[data-notice]");
+const visible = document.querySelector("[data-notice]");
+const status = document.querySelector("[data-notice-status]");
+let current = null;
 let timer = null;
 
-/** Mostra `text` no aviso do site (role="status", lido por leitores de tela) por alguns segundos; um aviso novo substitui o anterior. */
+/**
+ * Mostra o aviso do site por alguns segundos, com o texto de `text()` se decodificando; um aviso novo substitui o
+ * anterior. O texto vai também para uma região `role="status"` escondida, lida por leitores de tela sem o efeito.
+ */
 export function notify(text) {
   clearTimeout(timer);
-  region.textContent = text;
+  current = text;
+  status.textContent = text();
+  visible.textContent = text();
+  decodeNodes([...visible.childNodes]);
   timer = setTimeout(() => {
-    region.textContent = "";
+    current = null;
+    status.textContent = "";
+    visible.textContent = "";
   }, VISIBLE_MS);
+}
+
+/** Refaz o aviso aberto no idioma atual; chamado a cada troca de idioma, antes de a página decodificar o que mudou. */
+export function renderNotice() {
+  if (current) visible.textContent = current();
 }
 
 /**
@@ -23,9 +39,9 @@ export function initNotices() {
   onAppearanceChange((state, changed, { matrixLeftBy, reset }) => {
     if (state.matrix.active !== active) {
       active = state.matrix.active;
-      notify(matrixNotice(state, matrixLeftBy));
+      notify(() => matrixNotice(state, matrixLeftBy));
     } else if (reset) {
-      notify(label("appearance.reset.done"));
+      notify(() => label("appearance.reset.done"));
     }
   });
 }

@@ -11,9 +11,9 @@ const PAGE = 10;
  * PageUp/PageDown e as letras iniciais movem a opção ativa; Enter, Espaço, Alt+↑ e Tab escolhem; Esc fecha sem escolher
  * e não deixa a tecla fechar mais nada. O rótulo de cada opção é texto comum de `data-i18n`, então a troca de idioma o
  * embaralha como o resto da página. `onSelect(valor)` é chamado a cada escolha, inclusive da opção atual: quem cria a
- * lista decide o que fazer e mostra o resultado com `set(valor)`. `lock(valor, chave)` deixa uma opção corrompida
- * (`corrupt` de decode.js): ela aparece e recebe foco, mas é anunciada pelo texto de `chave` e não pode ser escolhida;
- * `lock(valor, null)` a libera.
+ * lista decide o que fazer e mostra o resultado com `set(valor)`. `lock(valor, chave, { subtle })` deixa uma opção
+ * corrompida (`corrupt` de decode.js, com o mesmo `subtle`): ela aparece e recebe foco, mas é anunciada pelo texto de
+ * `chave` e não pode ser escolhida; `lock(valor, null)` a libera.
  */
 export function createDropdown({ id, labelledby, options, onSelect }) {
   const keys = new Map(options.map((option) => [option.value, option.key]));
@@ -131,14 +131,14 @@ export function createDropdown({ id, labelledby, options, onSelect }) {
     items.forEach((item) => item.toggleAttribute("data-current", item.dataset.value === next));
   };
 
-  const corruptOption = (item, lockedKey) => {
+  const corruptOption = (item, lockedKey, subtle) => {
     const glitch = h("span");
     item.removeAttribute("data-i18n");
     item.setAttribute("aria-disabled", "true");
     item.dataset.i18nAriaLabel = lockedKey;
     item.setAttribute("aria-label", label(lockedKey));
     item.replaceChildren(glitch);
-    state.locks.set(item.dataset.value, corrupt(glitch, () => label(keys.get(item.dataset.value))));
+    state.locks.set(item.dataset.value, corrupt(glitch, () => label(keys.get(item.dataset.value)), { subtle }));
   };
 
   const releaseOption = (item) => {
@@ -150,13 +150,13 @@ export function createDropdown({ id, labelledby, options, onSelect }) {
     item.textContent = label(key);
   };
 
-  const lock = (target, lockedKey) => {
+  const lock = (target, lockedKey, { subtle } = {}) => {
     if (!keys.has(target)) throw new Error(`Opção inexistente na lista ${id}: ${target}`);
     const item = items[indexOf(target)];
     state.locks.get(target)?.();
     state.locks.delete(target);
     if (lockedKey === null) releaseOption(item);
-    else corruptOption(item, lockedKey);
+    else corruptOption(item, lockedKey, subtle);
   };
 
   return { element: h("div", { class: "dropdown" }, button, list), button, set, lock };

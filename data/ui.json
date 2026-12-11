@@ -15,6 +15,7 @@
     "mode": { "pt": "Efeito", "en": "Effect" },
     "rainLocked": { "pt": "Matrix Rain (bloqueado)", "en": "Matrix Rain (locked)" },
     "locked": { "pt": "bloqueado", "en": "locked" },
+    "resetOne": { "pt": "{name}: restaurar o padrão", "en": "{name}: reset to default" },
     "lockedHint": { "pt": "Dados corrompidos. A chave está no terminal.", "en": "Corrupted data. The key is in the terminal." },
     "color": { "pt": "Cor", "en": "Color" },
     "speed": { "pt": "Velocidade", "en": "Speed" },
@@ -246,6 +247,7 @@
       "clear": { "pt": "limpa a tela", "en": "clear the screen" },
       "sudo": { "pt": "tente", "en": "try it" },
       "apt": { "pt": "instala o pacote de comandos divertidos", "en": "install the package of fun commands" },
+      "aptRemove": { "pt": "remove o pacote e apaga o que ele salvou", "en": "remove the package and erase what it saved" },
       "funHeader": { "pt": "pacote instalado", "en": "installed package" },
       "fortune": { "pt": "um biscoito da sorte", "en": "a fortune cookie" },
       "uptime": { "pt": "há quanto tempo você está aqui", "en": "how long you have been here" },
@@ -260,6 +262,10 @@
       "exit": { "pt": "sai do shell", "en": "leave the shell" }
     },
     "fun": {
+      "removed": {
+        "pt": "{name} removido: os comandos, o modo Matrix e a nota do vim foram apagados deste navegador.",
+        "en": "{name} removed: its commands, Matrix mode and the vim note were erased from this browser."
+      },
       "installed": {
         "pt": "{name} {version} instalado: {count} comandos novos. Digite help para ver.",
         "en": "{name} {version} installed: {count} new commands. Type help to see them."

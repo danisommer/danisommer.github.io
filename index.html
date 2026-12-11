@@ -123,7 +123,8 @@
 
     <div class="overlay" aria-hidden="true"></div>
 
-    <div class="notice" role="status" data-notice></div>
+    <div class="notice" data-notice aria-hidden="true"></div>
+    <div class="visually-hidden" role="status" data-notice-status></div>
 
     <section id="site-settings" class="site-settings" popover="manual" role="dialog" aria-labelledby="settings-title">
         <div class="settings-bar">
@@ -131,12 +132,12 @@
             <button type="button" class="palette-close" popovertarget="site-settings" popovertargetaction="hide" data-i18n="nav.close"></button>
         </div>
         <div class="settings-group">
-            <span class="label" id="settings-color-label" data-i18n="settings.color"></span>
+            <div class="settings-head"><span class="label" id="settings-color-label" data-i18n="settings.color"></span><button type="button" class="settings-reset" data-reset="color" hidden>↺</button></div>
             <div data-dropdown="color"></div>
         </div>
         <fieldset class="settings-group">
             <legend class="label" data-i18n="settings.background"></legend>
-            <span class="settings-name" id="settings-effect-label" data-i18n="settings.mode"></span>
+            <div class="settings-head"><span class="settings-name" id="settings-effect-label" data-i18n="settings.mode"></span><button type="button" class="settings-reset" data-reset="effect" hidden>↺</button></div>
             <div data-dropdown="effect"></div>
             <p class="settings-hint" id="settings-locked-hint" data-i18n="settings.lockedHint" hidden></p>
             <div class="settings-ranges"></div>

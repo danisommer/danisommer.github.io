@@ -1,6 +1,6 @@
 import { h } from "../core/dom.js";
 import { label } from "../core/i18n.js";
-import { readPreference, savePreference } from "../core/storage.js";
+import { readPreference, removePreference, savePreference } from "../core/storage.js";
 
 const STORAGE_KEY = "portfolio-vim";
 
@@ -97,5 +97,12 @@ export function createVim(dialog, shell, prompt) {
     setMode("normal");
   }
 
-  return { open, leave, focus };
+  function forget() {
+    saved = "";
+    buffer.value = "";
+    removePreference(STORAGE_KEY);
+    if (!panel.hidden) leave();
+  }
+
+  return { open, leave, focus, forget };
 }

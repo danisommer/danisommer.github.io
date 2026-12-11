@@ -1,5 +1,5 @@
 import { funInstalled } from "./fun.js";
-import { readJSONPreference, readPreference, saveJSONPreference, savePreference } from "./storage.js";
+import { readJSONPreference, readPreference, removePreference, saveJSONPreference, savePreference } from "./storage.js";
 import { record } from "./visit.js";
 
 const STORAGE = { theme: "theme", color: "portfolio-color", background: "portfolio-background", matrix: "portfolio-matrix" };
@@ -8,7 +8,7 @@ const DECIMAL = /^(?:\d+\.?\d*|\.\d+)$/;
 
 export const THEMES = ["dark", "light"];
 export const COLORS = ["auto", "amber", "green", "blue", "violet", "rose"];
-export const EFFECTS = ["lava", "rain", "focus"];
+export const EFFECTS = ["lava", "focus", "rain"];
 export const PARAMS = Object.freeze({ speed: [0.25, 4], size: [0.5, 1.4], opacity: [0, 1] });
 export const DEFAULTS = Object.freeze({
   theme: "dark",
@@ -19,6 +19,7 @@ export const DEFAULTS = Object.freeze({
 
 const MATRIX = Object.freeze({ theme: "dark", color: "auto", effect: "rain", params: DEFAULTS.params });
 const OUTSIDE = Object.freeze({ unlocked: true, active: false, saved: null });
+const SEALED = Object.freeze({ unlocked: false, active: false, saved: null });
 
 export const CHANGED = "changed";
 export const ALREADY = "already";
@@ -97,6 +98,15 @@ export function leaveMatrix() {
   return update({ ...state.matrix.saved, matrix: OUTSIDE });
 }
 
+/**
+ * Esquece tudo o que o modo Matrix deixou (o pacote fun foi removido): sai do modo, se estiver nele, de volta à aparência
+ * guardada, bloqueia o Matrix Rain de novo (um fundo de chuva vira Lava Lamps) e apaga o que estava salvo dele.
+ */
+export function forgetMatrix() {
+  const kept = state.matrix.active ? state.matrix.saved : look(state);
+  return update({ ...kept, effect: kept.effect === "rain" ? DEFAULTS.effect : kept.effect, matrix: SEALED });
+}
+
 /** O Matrix Rain fica bloqueado até a primeira entrada no modo Matrix. */
 export function effectLocked(effect) {
   return effect === "rain" && !state.matrix.unlocked;
@@ -145,7 +155,8 @@ function persist(changed) {
   if (changed.has("theme")) savePreference(STORAGE.theme, state.theme);
   if (changed.has("color")) savePreference(STORAGE.color, state.color);
   if (changed.has("effect") || changed.has("params")) saveJSONPreference(STORAGE.background, { effect: state.effect, ...state.params });
-  if (changed.has("matrix")) saveJSONPreference(STORAGE.matrix, state.matrix);
+  if (changed.has("matrix") && state.matrix.unlocked) saveJSONPreference(STORAGE.matrix, state.matrix);
+  else if (changed.has("matrix")) removePreference(STORAGE.matrix);
 }
 
 function load() {

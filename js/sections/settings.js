@@ -1,6 +1,7 @@
 import {
   ALREADY,
   COLORS,
+  DEFAULTS,
   EFFECTS,
   PARAMS,
   appearance,
@@ -14,6 +15,7 @@ import {
 } from "../core/appearance.js";
 import { h } from "../core/dom.js";
 import { createDropdown } from "../core/dropdown.js";
+import { funInstalled } from "../core/fun.js";
 import { label } from "../core/i18n.js";
 import { notify } from "../core/notice.js";
 
@@ -78,11 +80,24 @@ function mountDropdown(name, ids, prefix, onSelect) {
   return dropdown;
 }
 
-const PLURAL = { color: "colors", effect: "effects" };
+const RESETS = {
+  color: { key: "settings.color", fresh: (state) => state.color === DEFAULTS.color, reset: () => setColor(DEFAULTS.color) },
+  effect: { key: "settings.mode", fresh: (state) => state.effect === DEFAULTS.effect, reset: () => setEffect(DEFAULTS.effect) },
+  ...Object.fromEntries(
+    Object.keys(PARAMS).map((name) => [
+      name,
+      {
+        key: `settings.${name}`,
+        fresh: (state) => state.params[name] === DEFAULTS.params[name],
+        reset: () => setParams({ [name]: DEFAULTS.params[name] }),
+      },
+    ])
+  ),
+};
 
 function choose(apply, kind, value) {
   if (apply(value) !== ALREADY || !appearance().matrix.active) return;
-  notify(label(`appearance.already.${kind}`, { name: label(`appearance.${PLURAL[kind]}.${value}`) }));
+  notify(() => label(`appearance.already.${kind}`, { name: label(`appearance.${kind}s.${value}`) }));
 }
 
 function addRange(key, [min, max]) {
@@ -92,8 +107,10 @@ function addRange(key, [min, max]) {
   const number = h("input", { ...attrs, id: id + "-value", type: "number", step: "any", inputmode: "decimal" });
   const unit = key === "opacity" ? "" : "×";
   const bounds = h("span", { class: "settings-bounds" }, min + "–" + max + unit);
-  return h("div", { class: "settings-range" },
-    h("label", { id, for: id + "-value", "data-i18n": "settings." + key }), bounds, range, number);
+  const head = h("div", { class: "settings-head" },
+    h("label", { id, for: id + "-value", "data-i18n": "settings." + key }),
+    h("button", { type: "button", class: "settings-reset", "data-reset": key, hidden: true }, "↺"));
+  return h("div", { class: "settings-range" }, head, bounds, range, number);
 }
 
 export function setup() {
@@ -106,7 +123,7 @@ export function setup() {
 
   const syncLock = () => {
     const locked = effectLocked("rain");
-    effect.lock("rain", locked ? "settings.rainLocked" : null);
+    effect.lock("rain", locked ? "settings.rainLocked" : null, { subtle: () => funInstalled });
     hint.hidden = !locked;
     if (locked) effect.button.setAttribute("aria-describedby", hint.id);
     else effect.button.removeAttribute("aria-describedby");
@@ -116,7 +133,9 @@ export function setup() {
     color.set(state.color);
     effect.set(state.effect);
     for (const input of ranges.querySelectorAll("input")) input.value = state.params[input.name];
+    for (const button of panel.querySelectorAll("[data-reset]")) button.hidden = RESETS[button.dataset.reset].fresh(state);
   };
+  const controlOf = (name) => ({ color: color.button, effect: effect.button })[name] ?? ranges.querySelector(`input[type=range][name=${name}]`);
   const applyParam = ({ name, value }) => {
     const param = parseParam(name, value);
     if (param === null) syncControls();
@@ -129,8 +148,14 @@ export function setup() {
   ranges.addEventListener("change", ({ target }) => {
     if (target.type === "number") applyParam(target);
   });
+  panel.addEventListener("click", ({ target }) => {
+    const button = target.closest("[data-reset]");
+    if (!button) return;
+    RESETS[button.dataset.reset].reset();
+    if (button.hidden) controlOf(button.dataset.reset).focus();
+  });
   panel.querySelector("[data-reset-preferences]").addEventListener("click", () => {
-    if (resetPreferences() === ALREADY) notify(label("appearance.reset.already"));
+    if (resetPreferences() === ALREADY) notify(() => label("appearance.reset.already"));
   });
   onAppearanceChange((state, changed) => {
     if (changed.has("matrix")) syncLock();
@@ -142,4 +167,9 @@ export function setup() {
 
 export function render() {
   for (const button of document.querySelectorAll(".settings-toggle")) button.title = label("settings.title");
+  for (const button of panel.querySelectorAll("[data-reset]")) {
+    const text = label("settings.resetOne", { name: label(RESETS[button.dataset.reset].key) });
+    button.setAttribute("aria-label", text);
+    button.title = text;
+  }
 }

@@ -32,3 +32,12 @@ export function readJSONPreference(key) {
 export function saveJSONPreference(key, value) {
   savePreference(key, JSON.stringify(value));
 }
+
+/** Apaga uma preferência salva; se o navegador bloquear o armazenamento, não há o que apagar. */
+export function removePreference(key) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch (error) {
+    console.warn(`Preferência "${key}" não foi apagada:`, error);
+  }
+}

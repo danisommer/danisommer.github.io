@@ -4,14 +4,14 @@ const TICK_MS = 40;
 const DURATION = { base: 250, perChar: 1.5, min: 320, max: 700 };
 const STAGGER_MS = 180;
 const SKIP =
-  "script, style, noscript, textarea, select, .decode-layer, .is-corrupted, .section-command, .visit-log-lines, .visit-log-latest, .palette-output > :not(.palette-welcome)";
+  "script, style, noscript, textarea, select, .decode-layer, .is-corrupted, .visually-hidden, .section-command, .visit-log-lines, .visit-log-latest, .palette-output > :not(.palette-welcome)";
 const GLYPHS = {
   upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   lower: "abcdefghijklmnopqrstuvwxyz",
   digit: "0123456789",
   noise: "#%&*+=/\\<>?!",
 };
-const CORRUPT = { tick: 70, noise: 0.25, still: 0.6, range: [0.15, 1], waves: [0.0009, 0.0023], drift: 0.03 };
+const CORRUPT = { tick: 70, noise: 0.25, still: 0.6, range: [0.15, 1], waves: [0.0009, 0.0023], drift: 0.03, hop: 450 };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const active = new Set();
@@ -67,12 +67,14 @@ export function decodeNodes(nodes, { duration, stagger = false } = {}) {
 /**
  * Texto corrompido em `element`, que vira aria-hidden: `text()` com parte das letras embaralhando sem parar, como um
  * dado corrompido. A parte embaralhada cresce e diminui devagar (de algumas letras a quase todas) e vai mudando de
- * lugar. `text` é lido a cada quadro, então a troca de idioma vale sozinha; o texto estável para leitores de tela vem
- * por outro meio (ex.: aria-label de quem contém o elemento). Só anima enquanto o elemento está na tela; com movimento
- * reduzido, fica parado numa versão embaralhada. Devolve a função que desfaz o efeito.
+ * lugar; enquanto `subtle()` for verdadeiro, só uma letra embaralha por vez, pulando de posição, e o texto fica legível.
+ * `text` e `subtle` são lidos a cada quadro, então a troca de idioma ou de estado vale sozinha; o texto estável para
+ * leitores de tela vem por outro meio (ex.: aria-label de quem contém o elemento). Só anima enquanto o elemento está na
+ * tela (fora dela, só acompanha as trocas de texto e de estado); com movimento reduzido, fica parado numa versão
+ * embaralhada. Devolve a função que desfaz o efeito.
  */
-export function corrupt(element, text) {
-  const job = { element, text, source: text(), seeds: [], phase: Math.random() * Math.PI * 2 };
+export function corrupt(element, text, { subtle = () => false } = {}) {
+  const job = { element, text, subtle, source: text(), seeds: [], phase: Math.random() * Math.PI * 2, focus: -1, hopAt: 0 };
   element.setAttribute("aria-hidden", "true");
   element.classList.add("is-corrupted");
   render(job, CORRUPT.still);
@@ -89,8 +91,7 @@ function stepCorruption() {
   const now = performance.now();
   for (const job of corrupted) {
     if (!job.element.isConnected) corrupted.delete(job);
-    else if (job.element.getClientRects().length === 0) continue;
-    else if (reducedMotion.matches) settle(job);
+    else if (reducedMotion.matches || job.element.getClientRects().length === 0) settle(job);
     else churn(job, now);
   }
   if (corrupted.size > 0) return;
@@ -100,13 +101,17 @@ function stepCorruption() {
 
 function settle(job) {
   const source = job.text();
-  if (source === job.source) return;
+  if (source === job.source && job.subtle() === job.wasSubtle) return;
   job.source = source;
   render(job, CORRUPT.still);
 }
 
 function churn(job, now) {
   job.source = job.text();
+  if (job.subtle() && now >= job.hopAt) {
+    job.focus = -1;
+    job.hopAt = now + CORRUPT.hop;
+  }
   job.seeds = job.seeds.map((seed) => (Math.random() < CORRUPT.drift ? Math.random() : seed));
   render(job, intensity(job, now));
 }
@@ -121,7 +126,14 @@ function intensity({ phase }, now) {
 function render(job, amount) {
   const chars = [...job.source];
   while (job.seeds.length < chars.length) job.seeds.push(Math.random());
-  job.element.textContent = chars.map((char, index) => (job.seeds[index] < amount ? noisy(char) : char)).join("");
+  job.wasSubtle = job.subtle();
+  if (!job.wasSubtle) {
+    job.element.textContent = chars.map((char, index) => (job.seeds[index] < amount ? noisy(char) : char)).join("");
+    return;
+  }
+  const letters = chars.flatMap((char, index) => (glyphsFor(char) ? [index] : []));
+  if (!letters.includes(job.focus)) job.focus = letters[Math.floor(Math.random() * letters.length)] ?? -1;
+  job.element.textContent = chars.map((char, index) => (index === job.focus ? noisy(char) : char)).join("");
 }
 
 function noisy(char) {

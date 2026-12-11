@@ -3,7 +3,7 @@ import { decodeChanged, visibleTexts } from "./core/decode.js";
 import { attachDotField, initDotField } from "./core/dot-field.js";
 import { h } from "./core/dom.js";
 import { getLanguage, setDictionary, setLanguage, translateDocument } from "./core/i18n.js";
-import { initNotices } from "./core/notice.js";
+import { initNotices, renderNotice } from "./core/notice.js";
 import { initTheme } from "./core/theme.js";
 import { record } from "./core/visit.js";
 import * as about from "./sections/about.js";
@@ -56,6 +56,7 @@ async function start() {
 
 function renderPage(content) {
   translateDocument();
+  renderNotice();
   sections.forEach((section) => section.render?.(content));
 }
 
