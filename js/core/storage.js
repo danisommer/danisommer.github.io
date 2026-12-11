@@ -15,3 +15,20 @@ export function savePreference(key, value) {
     console.warn(`Preferência "${key}" não foi salva:`, error);
   }
 }
+
+/** Lê uma preferência salva em JSON; null se não existir, se o armazenamento estiver bloqueado ou se não for JSON válido. */
+export function readJSONPreference(key) {
+  const raw = readPreference(key);
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    console.warn(`Preferência "${key}" ignorada: o valor salvo não é JSON válido.`);
+    return null;
+  }
+}
+
+/** Salva uma preferência em JSON, com as mesmas garantias de savePreference. */
+export function saveJSONPreference(key, value) {
+  savePreference(key, JSON.stringify(value));
+}

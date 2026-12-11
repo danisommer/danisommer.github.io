@@ -13,12 +13,13 @@
     --color-accent-text: #f2b14c;
     --color-accent-mark: #f2b14c;
     --color-on-accent: #141413;
+    --color-effect: var(--color-text);
+    --color-matrix: #5fd38a;
     --color-figure: #0f1114;
     --color-on-figure: #f2f0ea;
     --color-overlay: rgba(10, 10, 9, 0.78);
     --color-dim: rgba(0, 0, 0, 0.5);
     --color-success: #9bd47a;
-    --color-matrix: #167f40;
     --color-error: #ff8a7a;
 
     --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
@@ -48,6 +49,7 @@
     --color-accent-text: #8a5000;
     --color-accent-mark: #a86200;
     --color-on-accent: #191917;
+    --color-matrix: #20683d;
     --color-overlay: rgba(25, 25, 23, 0.55);
     --color-dim: rgba(235, 233, 227, 0.5);
     --color-success: #3d7a1c;
@@ -64,7 +66,58 @@
     --color-text: #f4f2ec;
     --color-text-2: #c9c6bd;
     --color-text-3: #9d9a91;
-    --color-accent-text: #f2b14c;
-    --color-accent-mark: #f2b14c;
-    --color-on-accent: #141413;
+}
+
+[data-color="amber"],
+[data-color="green"],
+[data-matrix][data-color="auto"],
+[data-color="blue"],
+[data-color="violet"],
+[data-color="rose"] {
+    --color-effect: var(--color-accent-mark);
+}
+
+[data-color="green"],
+[data-matrix][data-color="auto"] {
+    --color-accent: #5fd38a;
+    --color-accent-text: #5fd38a;
+    --color-accent-mark: #5fd38a;
+}
+
+[data-theme="light"][data-color="green"] {
+    --color-accent-text: #20683d;
+    --color-accent-mark: #2b7a4b;
+}
+
+[data-color="blue"] {
+    --color-accent: #7eaef7;
+    --color-accent-text: #7eaef7;
+    --color-accent-mark: #7eaef7;
+}
+
+[data-theme="light"][data-color="blue"] {
+    --color-accent-text: #1f5ca8;
+    --color-accent-mark: #2c6cc0;
+}
+
+[data-color="violet"] {
+    --color-accent: #b79cf4;
+    --color-accent-text: #b79cf4;
+    --color-accent-mark: #b79cf4;
+}
+
+[data-theme="light"][data-color="violet"] {
+    --color-accent-text: #6142b0;
+    --color-accent-mark: #7353c2;
+}
+
+[data-color="rose"] {
+    --color-accent: #f290b4;
+    --color-accent-text: #f290b4;
+    --color-accent-mark: #f290b4;
+}
+
+[data-theme="light"][data-color="rose"] {
+    --color-accent-text: #a3365f;
+    --color-accent-mark: #bb4a74;
 }

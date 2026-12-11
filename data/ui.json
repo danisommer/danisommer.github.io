@@ -13,17 +13,56 @@
     "title": { "pt": "Preferências", "en": "Preferences" },
     "background": { "pt": "Fundo da página", "en": "Page background" },
     "mode": { "pt": "Efeito", "en": "Effect" },
-    "lava": { "pt": "Lâmpadas de lava", "en": "Lava lamps" },
-    "rain": { "pt": "Chuva Matrix", "en": "Matrix rain" },
-    "rainLocked": { "pt": "Chuva Matrix (bloqueada)", "en": "Matrix rain (locked)" },
+    "rainLocked": { "pt": "Matrix Rain (bloqueado)", "en": "Matrix Rain (locked)" },
     "locked": { "pt": "bloqueado", "en": "locked" },
-    "matrixHint": { "pt": "Matrix bloqueado. Execute apt install fun no terminal para liberá-lo.", "en": "Matrix is locked. Run apt install fun in the terminal to unlock it." },
+    "lockedHint": { "pt": "Dados corrompidos. A chave está no terminal.", "en": "Corrupted data. The key is in the terminal." },
     "color": { "pt": "Cor", "en": "Color" },
-    "auto": { "pt": "Automática", "en": "Automatic" },
     "speed": { "pt": "Velocidade", "en": "Speed" },
     "size": { "pt": "Tamanho", "en": "Size" },
     "opacity": { "pt": "Opacidade", "en": "Opacity" },
-    "reset": { "pt": "Restaurar fundo padrão", "en": "Restore default background" }
+    "reset": { "pt": "Restaurar tudo ao padrão", "en": "Reset everything to default" }
+  },
+  "appearance": {
+    "themes": {
+      "dark": { "pt": "Escuro", "en": "Dark" },
+      "light": { "pt": "Claro", "en": "Light" }
+    },
+    "colors": {
+      "auto": { "pt": "Automática", "en": "Automatic" },
+      "amber": { "pt": "Âmbar", "en": "Amber" },
+      "green": { "pt": "Verde", "en": "Green" },
+      "blue": { "pt": "Azul", "en": "Blue" },
+      "violet": { "pt": "Violeta", "en": "Violet" },
+      "rose": { "pt": "Rosa", "en": "Rose" }
+    },
+    "effects": {
+      "lava": { "pt": "Lava Lamps", "en": "Lava Lamps" },
+      "rain": { "pt": "Matrix Rain", "en": "Matrix Rain" },
+      "focus": { "pt": "Focos", "en": "Focus" }
+    },
+    "already": {
+      "theme": { "pt": "O tema \"{name}\" já está selecionado.", "en": "The \"{name}\" theme is already selected." },
+      "color": { "pt": "A cor \"{name}\" já está selecionada.", "en": "The \"{name}\" color is already selected." },
+      "effect": { "pt": "O efeito \"{name}\" já está selecionado.", "en": "The \"{name}\" effect is already selected." }
+    },
+    "reset": {
+      "done": { "pt": "Cor e fundo restaurados ao padrão.", "en": "Color and background reset to default." },
+      "already": { "pt": "Cor e fundo já estão no padrão.", "en": "Color and background are already at their defaults." }
+    },
+    "changed": {
+      "theme": { "pt": "Tema alterado para {name}.", "en": "Theme changed to {name}." },
+      "color": { "pt": "Cor alterada para {name}.", "en": "Color changed to {name}." },
+      "effect": { "pt": "Efeito alterado para {name}.", "en": "Effect changed to {name}." }
+    },
+    "matrix": {
+      "on": { "pt": "Modo Matrix ativado. Execute matrix off para voltar.", "en": "Matrix mode on. Run matrix off to go back." },
+      "off": { "pt": "Aparência anterior restaurada. Modo Matrix desativado.", "en": "Previous look restored. Matrix mode off." },
+      "offBy": { "pt": "{change} Modo Matrix desativado.", "en": "{change} Matrix mode off." },
+      "alreadyOn": { "pt": "O modo Matrix já está ativo.", "en": "Matrix mode is already on." },
+      "alreadyOff": { "pt": "O modo Matrix não está ativo.", "en": "Matrix mode is not on." },
+      "lockedFun": { "pt": "Acesso negado. Comece com apt install fun.", "en": "Access denied. Start with apt install fun." },
+      "lockedRun": { "pt": "Acesso negado. Execute matrix para liberar.", "en": "Access denied. Run matrix to unlock it." }
+    }
   },
   "hero": {
     "focus": { "pt": "Experiência com", "en": "Experience with" },
@@ -167,7 +206,6 @@
   },
   "palette": {
     "hint": { "pt": "Abrir terminal", "en": "Open terminal" },
-    "customizeBackground": { "pt": "Personalizar o fundo pelo terminal", "en": "Customize the background in the terminal" },
     "input": { "pt": "Comando", "en": "Command" },
     "move": { "pt": "Arraste o título ou use as setas para mover. Arraste uma borda ou um canto ou use Shift + setas para redimensionar.", "en": "Drag the title or use the arrow keys to move. Drag an edge or corner or use Shift + arrow keys to resize." },
     "placeholder": { "pt": "digite help e Enter", "en": "type help and press Enter" },
@@ -184,8 +222,8 @@
       "en": "visitor is not in the sudoers file. This incident will not be reported: nothing leaves this page."
     },
     "backgroundUsage": {
-      "pt": "bg mostra os valores atuais. bg reset restaura os padrões. Use ponto nos valores decimais.",
-      "en": "bg shows current values. bg reset restores defaults. Use a decimal point for fractional values."
+      "pt": "bg mostra os valores atuais. bg reset restaura a cor e o fundo ao padrão. Use ponto nos valores decimais.",
+      "en": "bg shows current values. bg reset restores the default color and background. Use a decimal point for fractional values."
     },
     "bgUnits": {
       "speed": { "pt": "velocidade · 1 é a normal, 2 é o dobro", "en": "speed · 1 is normal, 2 is twice as fast" },
@@ -200,6 +238,7 @@
       "cat": { "pt": "abre o currículo", "en": "open the résumé" },
       "ls": { "pt": "competências, destacando os projetos de uma tecnologia", "en": "skills, highlighting the projects of a technology" },
       "theme": { "pt": "troca o tema", "en": "switch the theme" },
+      "color": { "pt": "troca a cor do site (color lista as opções)", "en": "switch the site color (color lists the options)" },
       "lang": { "pt": "troca o idioma", "en": "switch the language" },
       "whoami": { "pt": "quem sou, em uma linha", "en": "who I am, in one line" },
       "log": { "pt": "reabre o registro desta visita", "en": "reopen the log of this visit" },
@@ -214,8 +253,9 @@
       "coffee": { "pt": "passa um café", "en": "brew some coffee" },
       "hire": { "pt": "a melhor decisão do dia", "en": "the best decision of the day" },
       "sl": { "pt": "você quis dizer ls?", "en": "did you mean ls?" },
-      "matrix": { "pt": "alterna a chuva de letras (on/off)", "en": "toggle letter rain (on/off)" },
-      "vim": { "pt": "abre o editor de notas da visita", "en": "open the scratch editor for this visit" },
+      "matrix": { "pt": "entra no modo Matrix (matrix off sai)", "en": "enter Matrix mode (matrix off leaves)" },
+      "matrixLocked": { "pt": "sinal interceptado. Execute para ver.", "en": "intercepted signal. Run it to see." },
+      "vim": { "pt": "abre o editor de notas", "en": "open the notes editor" },
       "rm": { "pt": "não faça isso", "en": "don't" },
       "exit": { "pt": "sai do shell", "en": "leave the shell" }
     },
@@ -233,12 +273,12 @@
       "hireSubject": { "pt": "Proposta de trabalho", "en": "Job opportunity" },
       "hireOther": { "pt": "hire: só há um candidato disponível: {name}", "en": "hire: only one candidate available: {name}" },
       "vim": {
-        "note": { "pt": "Nota desta visita", "en": "Scratch note for this visit" },
+        "note": { "pt": "Nota", "en": "Note" },
         "normal": { "pt": "NORMAL · i para editar · : para comandos", "en": "NORMAL · i to edit · : for commands" },
         "insert": { "pt": "INSERÇÃO · Esc volta ao modo normal", "en": "INSERT · Esc returns to normal mode" },
         "command": { "pt": ":w salva · :q sai · :wq salva e sai · :q! descarta", "en": ":w saves · :q quits · :wq saves and quits · :q! discards" },
         "unsaved": { "pt": "Alterações pendentes. Use :wq para salvar e sair ou :q! para descartar.", "en": "Unsaved changes. Use :wq to save and quit or :q! to discard." },
-        "saved": { "pt": "Nota salva nesta visita.", "en": "Note saved for this visit." },
+        "saved": { "pt": "Nota salva neste navegador.", "en": "Note saved in this browser." },
         "unknown": { "pt": "Comando desconhecido.", "en": "Unknown command." }
       },
       "rm": {
