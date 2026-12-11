@@ -5,6 +5,7 @@ const STORAGE_KEY = "portfolio-terminal-window";
 const MIN_WIDTH = 260;
 const MIN_HEIGHT = 150;
 const ARROWS = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
+const POSITIONED = ["left", "top", "width", "height"];
 
 function clamp(value, min, max) {
   return Math.max(0, Math.min(max, Math.max(min, value)));
@@ -21,10 +22,38 @@ function loadLayout() {
   return layout;
 }
 
-/** Move ou redimensiona a janela mantendo-a dentro da área visível. */
+/**
+ * Move ou redimensiona a janela mantendo-a dentro da área visível.
+ * Até 992px o terminal ocupa a tela inteira, acompanha a área visível (teclado virtual) e não salva layout.
+ */
 export function positionTerminal(dialog, handle) {
+  const fullScreen = window.matchMedia("(max-width: 992px)");
+  const viewport = window.visualViewport;
   let layout = loadLayout();
   let drag = null;
+
+  function fill() {
+    dialog.style.top = viewport.offsetTop + "px";
+    dialog.style.height = viewport.height + "px";
+  }
+
+  function follow() {
+    if (!viewport) return;
+    viewport.addEventListener("resize", fill);
+    viewport.addEventListener("scroll", fill);
+    fill();
+  }
+
+  function unfollow() {
+    viewport?.removeEventListener("resize", fill);
+    viewport?.removeEventListener("scroll", fill);
+  }
+
+  function reset() {
+    unfollow();
+    for (const property of POSITIONED) dialog.style.removeProperty(property);
+    fit();
+  }
 
   function place(x, y) {
     dialog.style.left = clamp(x, 0, document.documentElement.clientWidth - dialog.offsetWidth) + "px";
@@ -37,7 +66,12 @@ export function positionTerminal(dialog, handle) {
   }
 
   function fit() {
-    if (!dialog.open || !layout) return;
+    if (!dialog.open) return;
+    if (fullScreen.matches) {
+      follow();
+      return;
+    }
+    if (!layout) return;
     if (layout.width !== undefined) resize(layout.width, layout.height, document.documentElement.clientWidth, window.innerHeight);
     place(layout.x, layout.y);
   }
@@ -53,7 +87,7 @@ export function positionTerminal(dialog, handle) {
 
   function bindDrag(target, operation) {
     target.addEventListener("pointerdown", (event) => {
-      if (drag || event.button !== 0 || !event.isPrimary || event.target.closest("button")) return;
+      if (fullScreen.matches || drag || event.button !== 0 || !event.isPrimary || event.target.closest("button")) return;
       if (operation !== "move") event.preventDefault();
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, rect: dialog.getBoundingClientRect(), changed: false };
       target.setPointerCapture(event.pointerId);
@@ -91,7 +125,7 @@ export function positionTerminal(dialog, handle) {
   }
 
   handle.addEventListener("keydown", (event) => {
-    if (event.target !== handle || !Object.hasOwn(ARROWS, event.key)) return;
+    if (fullScreen.matches || event.target !== handle || !Object.hasOwn(ARROWS, event.key)) return;
     event.preventDefault();
     const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = dialog;
     const [dx, dy] = ARROWS[event.key];
@@ -104,5 +138,7 @@ export function positionTerminal(dialog, handle) {
     remember(event.shiftKey);
   });
   window.addEventListener("resize", fit);
+  fullScreen.addEventListener("change", reset);
+  dialog.addEventListener("close", unfollow);
   return fit;
 }

@@ -10,7 +10,8 @@ export function setup({ changeLanguage }) {
 }
 
 export function render({ profile }) {
-  document.querySelector(".brand").textContent = profile.name;
+  document.querySelector(".brand-full").textContent = profile.name;
+  document.querySelector(".brand-short").textContent = profile.shortName;
 
   for (const button of document.querySelectorAll("[data-lang]")) {
     button.setAttribute("aria-pressed", String(button.dataset.lang === getLanguage()));
@@ -57,9 +58,9 @@ function setupMobileMenu() {
   closeButton.addEventListener("click", close);
   overlay.addEventListener("click", close);
 
-  drawer.querySelector(".mobile-links").addEventListener("click", (event) => {
-    if (event.target.closest("a")) setOpen(false);
-  });
+  drawer.addEventListener("click", (event) => {
+    if (event.target.closest(".mobile-links a, [data-palette-open]")) setOpen(false);
+  }, { capture: true });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && drawer.classList.contains("is-open") && !event.defaultPrevented) close();

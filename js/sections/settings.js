@@ -21,14 +21,21 @@ import { label } from "../core/i18n.js";
 import { notify } from "../core/notice.js";
 
 const RANGE_STEP = 0.05;
+const POSITIONED = ["right", "top", "bottom", "maxHeight"];
+const sheetLayout = window.matchMedia("(max-width: 992px)");
 const panel = document.getElementById("site-settings");
 let anchor = null;
 
 const isOpen = () => panel.matches(":popover-open");
 
+/** Abre o painel junto do botão usado; no layout mobile, o CSS o prende ao pé da tela, e a página fica visível acima. */
 function position() {
   if (!anchor?.getClientRects().length) {
     panel.hidePopover();
+    return;
+  }
+  if (sheetLayout.matches) {
+    for (const property of POSITIONED) panel.style[property] = "";
     return;
   }
   const rect = anchor.getBoundingClientRect();
