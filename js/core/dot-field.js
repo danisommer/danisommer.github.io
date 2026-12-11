@@ -87,6 +87,8 @@ const RAIN = {
   trail: [6, 16],
   base: 0.55,
   flicker: [900, 2600],
+  eras: 4,
+  stamp: 1024,
 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
 const OVERLAY_SETTINGS = Object.freeze({ effect: "focus", glyphs: "latin", speed: 1, size: 1, opacity: 1 });
@@ -96,6 +98,7 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const probe = document.createElement("canvas").getContext("2d");
 const canvasSupported = Boolean(probe);
 const noise = createNoise();
+let eraCount = 0;
 
 /**
  * Fundo de pontos da página: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com o efeito
@@ -122,7 +125,9 @@ const noise = createNoise();
  * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
  * Na chuva, os caracteres (letras de A a Z; os do Matrix, `RAIN.glyphs.matrix`, quando `glyphs` pede) ocupam os
- * centros da mesma grade, e um caractere apagado demais pela opacidade dá lugar ao ponto. O efeito e os
+ * centros da mesma grade, e um caractere apagado demais pela opacidade dá lugar ao ponto. Trocar os caracteres ou a cor
+ * do efeito com a chuva ligada vale para as gotas que nascem depois; as que já caíam terminam com o visual de antes
+ * (`rainEras`). O efeito e os
  * parâmetros vêm da aparência (appearance.js) e são reaplicados a cada mudança dela; as cores vêm dos tokens de cada
  * camada e são relidas quando o tema ou a cor do site mudam. gridOrigin() alinha elementos à grade.
  */
@@ -413,6 +418,7 @@ function createLayer(element, mode) {
     draw: null,
     seed: { x: Math.random() * 1000, y: Math.random() * 1000, z: Math.random() * 1000, rain: Math.floor(Math.random() * 2 ** 31) },
     rainColumns: new Map(),
+    rainEras: [],
     patches: [],
     patchGroups: 0,
     patchLight: null,
@@ -764,8 +770,23 @@ function spritesFor(field, layer) {
     fillDot(context, step * cell + cell / 2, cell / 2, diameter * field.ratio / 2);
   }
   if (rain) drawGlyphs(context, layer, glyphs, cell, field.ratio, scale);
-  layer.sprites = { key, canvas, cell, glyphs };
-  return layer.sprites;
+  const next = { key, canvas, cell, glyphs, set: rain ? field.settings.glyphs : null, effectColor: layer.effectColor };
+  layer.rainEras = rainErasAfter(layer.rainEras, layer.sprites, next, field.ambientTime);
+  layer.sprites = next;
+  return next;
+}
+
+/**
+ * Eras da chuva depois de trocar a tira de sprites: se os caracteres ou a cor do efeito mudaram com a chuva ligada, a
+ * tira anterior vira uma era, que desenha as gotas que já existiam em `until`. Sem chuva, ou com outro tamanho de
+ * célula, as eras somem; fica no máximo `RAIN.eras`.
+ */
+function rainErasAfter(eras, previous, next, until) {
+  if (!next.set || !previous?.set || previous.cell !== next.cell) return [];
+  if (previous.set === next.set && previous.effectColor === next.effectColor) return eras;
+  eraCount += 1;
+  const era = { until, sprites: previous, stamp: RAIN.stamp * (1 + (eraCount % 15)) };
+  return [...eras, era].slice(-RAIN.eras);
 }
 
 function fillDot(context, x, y, radius) {
@@ -945,7 +966,9 @@ function drawLayer(field, layer, scroll) {
   const maxX = Math.min(layer.span.right + SPACING / 2, field.width + field.bleed - SPACING / 2);
   const firstColumn = Math.ceil((minX - offsetX) / SPACING);
   const lastColumn = Math.floor((maxX - offsetX) / SPACING);
+  if (raining) pruneRainEras(layer, firstColumn, lastColumn, Math.max(lastRow, lastGridRow), field.ambientTime);
   const rain = raining ? rainHeads(layer, firstColumn, lastColumn, field.ambientTime) : null;
+  const eras = layer.rainEras;
 
   for (let row = firstRow; row <= lastRow; row += 1) {
     const y = row * SPACING + SPACING / 2;
@@ -960,16 +983,21 @@ function drawLayer(field, layer, scroll) {
       const dotX = screenX(layer, x);
       const glow = cursorGlow(field.cursor, dotX, dotY) + clickGlow(field.clicks, dotX, dotY, scroll) + ownGlow(layer, x, y, now, opacity);
       const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, opacity, row * columns + column, glow, now) : Math.min(1, glow);
-      const glyph = rain ? rainSprite(rain[column - firstColumn], sprites.glyphs, layer.seed.rain, column, row, level, opacity, field.ambientTime) : -1;
-      const sprite = glyph >= 0 ? glyph : Math.round(level * (SPRITE_STEPS - 1));
+      const drop = rain?.[column - firstColumn];
+      const era = drop ? eraOf(drop, row, eras) : null;
+      const strip = era?.sprites ?? sprites;
+      const glyph = drop ? rainSprite(drop, strip.glyphs, layer.seed.rain, column, row, level, opacity, field.ambientTime) : -1;
+      const [image, sprite, stamp] = glyph < 0
+        ? [sprites, Math.round(level * (SPRITE_STEPS - 1)), 0]
+        : [strip, glyph, era?.stamp ?? 0];
       const slot = rowSlot + column;
-      if (drawn.steps[slot] === sprite) continue;
+      if (drawn.steps[slot] === stamp + sprite) continue;
 
       const drawX = Math.round((x + field.bleed) * ratio) - half;
       if (drawn.steps[slot] !== UNDRAWN) context.clearRect(drawX, drawY, cell, cell);
-      const [sourceX, sourceY] = spriteOrigin(sprites, sprite);
-      context.drawImage(sprites.canvas, sourceX, sourceY, cell, cell, drawX, drawY, cell, cell);
-      drawn.steps[slot] = sprite;
+      const [sourceX, sourceY] = spriteOrigin(image, sprite);
+      context.drawImage(image.canvas, sourceX, sourceY, cell, cell, drawX, drawY, cell, cell);
+      drawn.steps[slot] = stamp + sprite;
     }
   }
 }
@@ -1001,9 +1029,33 @@ function rainHeads(layer, firstColumn, lastColumn, now) {
   const heads = [];
   for (let column = firstColumn; column <= lastColumn; column += 1) {
     const { phase, speed, gap, trail } = rainColumn(layer, column);
-    heads.push({ head: Math.floor(phase + (speed * now) / 1000), gap, trail });
+    const headAt = (time) => Math.floor(phase + (speed * time) / 1000);
+    heads.push({ head: headAt(now), gap, trail, bounds: layer.rainEras.map((era) => headAt(era.until)) });
   }
   return heads;
+}
+
+/**
+ * Era da gota que passa por `row`, ou null para a tira atual. Cada gota da coluna é uma faixa de `gap` em `gap` linhas
+ * que só desce; ela pertence à era mais antiga em que já tinha entrado na camada (cabeça na linha 0 ou abaixo).
+ */
+function eraOf({ head, gap, bounds }, row, eras) {
+  const birth = Math.floor((head - row) / gap) * gap;
+  const index = bounds.findIndex((bound) => birth <= bound);
+  return index < 0 ? null : eras[index];
+}
+
+/** Descarta as eras cujas gotas já passaram todas de `bottom` em todas as colunas. */
+function pruneRainEras(layer, firstColumn, lastColumn, bottom, now) {
+  if (layer.rainEras.length === 0) return;
+  layer.rainEras = layer.rainEras.filter((era) => {
+    for (let column = firstColumn; column <= lastColumn; column += 1) {
+      const { phase, speed, gap, trail } = rainColumn(layer, column);
+      const youngest = Math.floor(Math.floor(phase + (speed * era.until) / 1000) / gap) * gap;
+      if (Math.floor(phase + (speed * now) / 1000) - youngest - trail < bottom) return true;
+    }
+    return false;
+  });
 }
 
 function rainColumn(layer, column) {
