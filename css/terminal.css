@@ -589,6 +589,25 @@ body:has(.mobile-nav.is-open) .palette {
     text-indent: calc(-1 * var(--table-column));
 }
 
+.palette-run {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-indent: 0;
+    text-decoration: underline dashed var(--color-line-strong);
+    text-underline-offset: 4px;
+    cursor: pointer;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.palette-run:hover {
+    color: var(--color-accent-text);
+    text-decoration-color: var(--color-accent-mark);
+}
+
 .palette-welcome {
     color: var(--color-text-3);
 }

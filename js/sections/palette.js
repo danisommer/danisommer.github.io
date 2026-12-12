@@ -197,6 +197,10 @@ export function setup(context) {
   palette.screen.addEventListener("click", (event) => {
     if (event.target === palette.screen && !window.getSelection()?.toString()) palette.input.focus();
   });
+  palette.output.addEventListener("click", (event) => {
+    const run = event.target.closest(".palette-run");
+    if (run) prefill(run.dataset.fill);
+  });
 
   palette.input.addEventListener("input", () => {
     palette.recall = null;
@@ -378,8 +382,8 @@ function matrixAccess() {
 function matrixHelpRow() {
   const text = label(MATRIX_HELP[matrixAccess()]);
   const gap = " ".repeat(HELP_COLUMN - "matrix".length);
-  if (!effectLocked("rain")) return "matrix" + gap + text;
-  return [h("span", { class: "visually-hidden" }, "matrix"), glitched("matrix"), gap + text];
+  if (!effectLocked("rain")) return [runButton("matrix", "matrix"), gap + text];
+  return [runButton("matrix", h("span", { class: "visually-hidden" }, "matrix"), glitched("matrix")), gap + text];
 }
 
 function setActive(index) {
@@ -526,7 +530,26 @@ function scrollToEnd() {
 }
 
 function helpRow([usage, key]) {
-  return `${usage.padEnd(HELP_COLUMN)}${label(`palette.help.${key}`)}`;
+  return [runButton(usage, usage), " ".repeat(Math.max(1, HELP_COLUMN - usage.length)) + label(`palette.help.${key}`)];
+}
+
+/**
+ * Comando do help que, clicado, vai para a linha de comando sem rodar: só a parte que roda como está (até o primeiro
+ * `<…>`, `[…]` ou `…`, com o espaço para o argumento), ou o comando inteiro quando não há o que completar.
+ */
+function runButton(usage, ...content) {
+  const cut = usage.search(/ [<[…]/);
+  const fill = cut < 0 ? usage : usage.slice(0, cut + 1);
+  return h("button", { type: "button", class: "palette-run", tabindex: "-1", "data-fill": fill }, ...content);
+}
+
+function prefill(text) {
+  if (palette.stream) return;
+  palette.input.value = text;
+  palette.recall = null;
+  palette.input.focus();
+  palette.input.setSelectionRange(text.length, text.length);
+  refresh();
 }
 
 function funHelp() {
@@ -546,8 +569,9 @@ function funHelp() {
 
 function funHelpRows() {
   const { name, version } = FUN_PACKAGE;
+  const header = `# ${name} ${version}`;
   return [
-    helpRow([`# ${name} ${version}`, "funHeader"]),
+    header.padEnd(HELP_COLUMN) + label("palette.help.funHeader"),
     helpRow([`apt remove ${name}`, "aptRemove"]),
     ...funHelp().map((row) => (row[0] === "matrix" ? matrixHelpRow() : helpRow(row))),
   ];
