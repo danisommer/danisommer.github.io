@@ -1,5 +1,6 @@
 import { appearance, onAppearanceChange } from "./appearance.js";
 import { h } from "./dom.js";
+import { SPREAD, spreadCircle } from "./theme.js";
 
 const SPACING = 22;
 
@@ -102,6 +103,7 @@ const RAIN = {
   stamp: 1024,
 };
 const BITE = { ease: 0.18, span: 8192, repel: 800, regrow: 1600 };
+const SWEEP = { width: WAVE.width, gain: WAVE.gain, stamp: RAIN.stamp * 16 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
 const OVERLAY_SETTINGS = Object.freeze({ effect: "focus", glyphs: "latin", speed: 1, size: 1, opacity: 1 });
 const OPAQUE_HEX = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/;
@@ -147,7 +149,11 @@ let eraCount = 0;
  * depois, e as que já caíam terminam com o visual de antes (`rainEras`); a lava acende e apaga em `PATCH.swap`; os focos
  * terminam a própria vida. O efeito e os
  * parâmetros vêm da aparência (appearance.js) e são reaplicados a cada mudança dela; as cores vêm dos tokens de cada
- * camada e são relidas quando o tema ou a cor do site mudam. gridOrigin() alinha elementos à grade.
+ * camada e são relidas quando o tema ou a cor do site mudam. Uma mudança pedida de um elemento (a `origin` dela) solta
+ * desse ponto uma varredura (`startSweep`): um anel de luz que cobre a janela no tempo e na curva do círculo do tema
+ * (`SPREAD`); numa troca de cor ou do modo Matrix, os pontos e os caracteres que ele ainda não alcançou continuam com o
+ * visual de antes. Numa troca de tema, a View Transition já revela a página nova no mesmo círculo, então o fundo troca
+ * na hora e só o anel aparece. gridOrigin() alinha elementos à grade.
  */
 export function initDotField() {
   if (!canvasSupported) {
@@ -165,7 +171,9 @@ export function initDotField() {
     shown: () => true,
     accepts: (target) => !(target instanceof Element && target.closest("dialog")),
   });
-  onAppearanceChange((state, changed) => {
+  onAppearanceChange((state, changed, { origin }) => {
+    const recolor = !changed.has("theme") && ["color", "matrix"].some((key) => changed.has(key));
+    if (origin) field.sweep(origin, { recolor, onRoot: recolor || changed.has("theme") });
     if (["effect", "params", "matrix"].some((key) => changed.has(key))) field.configure(pageSettings(state));
   });
 
@@ -230,6 +238,8 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
     offsetX: 0,
     bleed: 0,
     clicks: [],
+    sweep: null,
+    pendingSweep: null,
     cursor: { x: 0, y: 0, targetX: 0, targetY: 0, strength: 0, targetStrength: 0 },
     now: 0,
     lastPrune: 0,
@@ -273,6 +283,8 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
     field.frame = null;
     field.lastFrame = null;
     field.clicks = [];
+    field.sweep = null;
+    field.pendingSweep = null;
     field.cursor.strength = 0;
     field.layers.forEach(resetLayer);
     still();
@@ -342,7 +354,11 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
     restyle();
   };
 
-  new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-color", "data-matrix"] });
+  new MutationObserver(() => {
+    if (field.pendingSweep) startSweep(field, field.pendingSweep.origin, field.pendingSweep);
+    field.pendingSweep = null;
+    restyle();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-color", "data-matrix"] });
 
   window.addEventListener("resize", resize);
   new ResizeObserver(resize).observe(field.main);
@@ -362,7 +378,63 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
   resize();
   sync();
 
-  return { layers: field.layers, running, sync, restyle, configure };
+  const sweep = (origin, { recolor, onRoot }) => {
+    if (!running()) return;
+    if (onRoot) field.pendingSweep = { origin, recolor };
+    else startSweep(field, origin, { recolor });
+  };
+
+  return { layers: field.layers, running, sync, restyle, configure, sweep };
+}
+
+/**
+ * Começa uma varredura a partir do centro de `origin` (nada, se ele não estiver na tela); uma anterior termina na hora.
+ * Uma troca que muda os atributos de aparência da raiz (`onRoot`: tema, cor, Matrix) espera por eles para começar, junto
+ * com a troca de cores na tela e com o círculo da View Transition do tema, que só começa depois de capturar a página.
+ * Com `recolor`, a primeira troca de sprites de cada camada durante ela guarda os de antes (`sweepFrom`) para os
+ * pontos que o anel ainda não alcançou, desenhados no centro da célula quando ela cresceu (a chuva ligou); se ela
+ * encolheu, a camada troca na hora.
+ */
+function startSweep(field, origin, { recolor }) {
+  const circle = spreadCircle(origin);
+  if (!circle) return;
+  for (const layer of field.layers) layer.sweepFrom = null;
+  field.sweep = { ...circle, recolor, born: performance.now(), reach: 0 };
+}
+
+/** Avança o raio da varredura pela curva de `SPREAD` e a encerra, com os sprites de antes, quando ela cobre a janela. */
+function advanceSweep(field, now) {
+  const { sweep } = field;
+  if (!sweep) return;
+  const progress = (now - sweep.born) / SPREAD.duration;
+  if (progress >= 1) {
+    field.sweep = null;
+    for (const layer of field.layers) layer.sweepFrom = null;
+    return;
+  }
+  sweep.reach = sweep.radius * spreadEase(SPREAD.curve, Math.max(0, progress));
+}
+
+/** Valor de um `cubic-bezier(x1, y1, x2, y2)` do CSS em `progress`, achando por bissecção o parâmetro da curva. */
+function spreadEase([x1, y1, x2, y2], progress) {
+  const at = (first, second, t) => 3 * first * t * (1 - t) ** 2 + 3 * second * t * t * (1 - t) + t ** 3;
+  let low = 0;
+  let high = 1;
+  for (let round = 0; round < 24; round += 1) {
+    const middle = (low + high) / 2;
+    if (at(x1, x2, middle) < progress) low = middle;
+    else high = middle;
+  }
+  return at(y1, y2, (low + high) / 2);
+}
+
+function reached({ x, y, reach }, dotX, dotY) {
+  return (dotX - x) ** 2 + (dotY - y) ** 2 <= reach * reach;
+}
+
+function ringGlow({ x, y, reach }, dotX, dotY) {
+  const band = 1 - Math.abs(Math.hypot(dotX - x, dotY - y) - reach) / SWEEP.width;
+  return band > 0 ? SWEEP.gain * band * band : 0;
 }
 
 function followPointer(field, running, accepts) {
@@ -471,11 +543,12 @@ function overText(element, x, y) {
   });
 }
 
-function lively({ cursor, clicks, layers, scrolled }) {
+function lively({ cursor, clicks, sweep, layers, scrolled }) {
   return (
     Math.abs(cursor.targetX - cursor.x) + Math.abs(cursor.targetY - cursor.y) > 0.5 ||
     Math.abs(cursor.targetStrength - cursor.strength) > 0.01 ||
     clicks.length > 0 ||
+    sweep !== null ||
     scrolled ||
     layers.some((layer) => layer.waves.length > 0)
   );
@@ -499,6 +572,7 @@ function createLayer(element, mode) {
     color: "",
     effectColor: "",
     sprites: null,
+    sweepFrom: null,
     allocated: false,
     lost: false,
     drawn: null,
@@ -528,6 +602,7 @@ function createLayer(element, mode) {
 }
 
 function resetLayer(layer) {
+  layer.sweepFrom = null;
   layer.drops = [];
   layer.waves = [];
   layer.pulses.clear();
@@ -605,6 +680,7 @@ function step(field, now) {
   cursor.strength += (cursor.targetStrength - cursor.strength) * perFrames(fade, frames);
 
   measure(field);
+  advanceSweep(field, now);
 
   field.clicks = field.clicks.filter((drop) => now - drop.born < drop.life && onScreen(drop.y - scroll, drop.radius, field.height));
   for (const drop of field.clicks) drop.strength = dropStrength(drop, now);
@@ -880,7 +956,9 @@ function spritesFor(field, layer) {
   }
   if (rain) drawGlyphs(context, layer, glyphs, cell, field.ratio, scale);
   const next = { key, canvas, cell, glyphs, set: rain ? field.settings.glyphs : null, effectColor: layer.effectColor };
-  layer.rainEras = rainErasAfter(layer.rainEras, layer.sprites, next, field.ambientTime);
+  const swept = Boolean(field.sweep?.recolor) && layer.sprites !== null && layer.sprites.cell <= cell;
+  layer.rainEras = rainErasAfter(layer.rainEras, layer.sprites, next, field.ambientTime, swept);
+  if (swept) layer.sweepFrom ??= layer.sprites;
   layer.sprites = next;
   return next;
 }
@@ -889,13 +967,14 @@ function spritesFor(field, layer) {
  * Eras da chuva depois de trocar a tira de sprites. Quando a chuva liga, desliga ou muda de caracteres ou de cor, a tira
  * anterior vira uma era, que desenha as gotas que já existiam em `until`: com caracteres, elas terminam de cair como
  * eram; sem eles (a chuva acabou de ligar), ficam escondidas, e a chuva nova entra pelo topo. Fica no máximo
- * `RAIN.eras`; uma era com caracteres de outro tamanho de célula não pode mais ser desenhada e sai. Com movimento
- * reduzido, as trocas são imediatas.
+ * `RAIN.eras`; uma era com caracteres de outro tamanho de célula não pode mais ser desenhada e sai. Uma troca só de cor
+ * durante uma varredura (`swept`) não vira era: a cor dos caracteres troca onde o anel passa. Com movimento reduzido, as
+ * trocas são imediatas.
  */
-function rainErasAfter(eras, previous, next, until) {
+function rainErasAfter(eras, previous, next, until, swept) {
   if (reducedMotion.matches || !previous) return [];
   const kept = eras.filter((era) => !era.sprites.set || era.sprites.cell === next.cell);
-  const same = previous.set === next.set && (!next.set || previous.effectColor === next.effectColor);
+  const same = previous.set === next.set && (!next.set || swept || previous.effectColor === next.effectColor);
   if (same || (previous.set && previous.cell !== next.cell)) return kept;
   eraCount += 1;
   const era = { until, sprites: previous, stamp: RAIN.stamp * (1 + (eraCount % 15)) };
@@ -1091,6 +1170,8 @@ function drawLayer(field, layer, scroll) {
   if (raining) pruneRainEras(layer, firstColumn, lastColumn, Math.max(lastRow, lastGridRow), field.ambientTime);
   const rain = raining ? rainHeads(layer, firstColumn, lastColumn, field.ambientTime) : null;
   const eras = layer.rainEras;
+  const { sweep } = field;
+  const sweepFrom = sweep ? layer.sweepFrom : null;
 
   for (let row = firstRow; row <= lastRow; row += 1) {
     const y = row * SPACING + SPACING / 2;
@@ -1106,11 +1187,13 @@ function drawLayer(field, layer, scroll) {
       const spot = cellKey(row, column);
       const touch = cursorGlow(field.cursor, dotX, dotY);
       const clickLight = clicked ? clickGlow(field.clicks, layer.bites, dotX, dotY, spot, scroll) : 0;
-      const glow = touch * regrowth(layer.gnawed, spot, now) + clickLight + ownGlow(layer, x, y, spot, now, opacity);
+      const ring = sweep ? ringGlow(sweep, dotX, dotY) : 0;
+      const glow = touch * regrowth(layer.gnawed, spot, now) + clickLight + ownGlow(layer, x, y, spot, now, opacity) + ring;
       const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, opacity * lavaShare, row * columns + column, glow, now) : Math.min(1, glow);
       const drop = rain?.[column - firstColumn];
       const era = drop ? eraOf(drop, row, eras) : null;
-      const strip = era?.sprites ?? sprites;
+      const before = sweepFrom && !reached(sweep, dotX, dotY) ? sweepFrom : null;
+      const strip = era?.sprites ?? before ?? sprites;
       const falling = drop ? rainSprite(drop, strip.glyphs, layer.seed.rain, column, row, level, opacity, field.ambientTime) : -1;
       const glyph = falling >= 0 && clicked && repelled(field.clicks, dotX, dotY, scroll, now) ? -1 : falling;
       if (glyph >= 0) {
@@ -1119,15 +1202,16 @@ function drawLayer(field, layer, scroll) {
         if (layer.drops.length > 0) biteAt(layer.drops, layer.bites, x, y, spot, 0);
       }
       const [image, sprite, stamp] = glyph < 0
-        ? [sprites, Math.round(level * (SPRITE_STEPS - 1)), 0]
-        : [strip, glyph, era?.stamp ?? 0];
+        ? [before ?? sprites, Math.round(level * (SPRITE_STEPS - 1)), before ? SWEEP.stamp : 0]
+        : [strip, glyph, era?.stamp ?? (before ? SWEEP.stamp : 0)];
       const slot = rowSlot + column;
       if (drawn.steps[slot] === stamp + sprite) continue;
 
       const drawX = Math.round((x + field.bleed) * ratio) - half;
       if (drawn.steps[slot] !== UNDRAWN) context.clearRect(drawX, drawY, cell, cell);
       const [sourceX, sourceY] = spriteOrigin(image, sprite);
-      context.drawImage(image.canvas, sourceX, sourceY, cell, cell, drawX, drawY, cell, cell);
+      const inset = (cell - image.cell) / 2;
+      context.drawImage(image.canvas, sourceX, sourceY, image.cell, image.cell, drawX + inset, drawY + inset, image.cell, image.cell);
       drawn.steps[slot] = stamp + sprite;
     }
   }

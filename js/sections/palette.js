@@ -146,7 +146,8 @@ const FUN = {
  * volta ao que estava digitado, e editar a linha sai do histórico. Comandos em `COMMANDS`; "help" lista todos. Os de
  * `FUN` só respondem depois de "apt install fun", que simula o download do pacote e os acrescenta ao help e ao
  * autocompletar, inclusive nas próximas visitas neste navegador. Comandos com saída em etapas travam o prompt até terminar; Ctrl+C interrompe, e
- * fechar o shell também. O menu normal continua igual.
+ * fechar o shell também. Trocas de aparência pedidas aqui se espalham a partir da janela do terminal. O menu normal
+ * continua igual.
  */
 export function setup(context) {
   palette.context = context;
@@ -529,6 +530,11 @@ function scrollToEnd() {
   palette.screen.scrollTop = palette.screen.scrollHeight;
 }
 
+/** Trocas de aparência pedidas no terminal se espalham a partir da janela dele. */
+function fromTerminal() {
+  return { origin: palette.dialog };
+}
+
 function helpRow([usage, key]) {
   return [runButton(usage, usage), " ".repeat(Math.max(1, HELP_COLUMN - usage.length)) + label(`palette.help.${key}`)];
 }
@@ -606,7 +612,7 @@ function aptRemove() {
     return print(`Package '${name}' is not installed, so not removed`, "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.");
   }
   markFunRemoved();
-  forgetMatrix();
+  forgetMatrix(fromTerminal());
   palette.editor.forget();
   return print(
     "Reading package lists... Done",
@@ -703,10 +709,10 @@ function backgroundGuide(key) {
 function applyBackground(key, raw) {
   if (key === "effect") {
     const effect = parseEffect(raw);
-    return effect === null ? null : setEffect(effect);
+    return effect === null ? null : setEffect(effect, fromTerminal());
   }
   const value = parseParam(key, raw);
-  return value === null ? null : setParams({ [key]: value });
+  return value === null ? null : setParams({ [key]: value }, fromTerminal());
 }
 
 function backgroundStatus() {
@@ -719,7 +725,7 @@ function background(args) {
   const [key, raw] = args;
   if (!args.length) return backgroundStatus();
   if (key === "help" && args.length === 1) return print(label("palette.backgroundUsage"), ...BACKGROUND_KEYS.map(backgroundGuide));
-  if (key === "reset" && args.length === 1) return print(label(resetPreferences() === ALREADY ? "appearance.reset.already" : "appearance.reset.done"));
+  if (key === "reset" && args.length === 1) return print(label(resetPreferences(fromTerminal()) === ALREADY ? "appearance.reset.already" : "appearance.reset.done"));
   if (!BACKGROUND_KEYS.includes(key)) return fail(label("palette.backgroundUsage"));
   if (args.length === 1) return print(backgroundGuide(key));
   if (args.length === 2 && raw === "reset") return resetBackgroundKey(key);
@@ -731,7 +737,7 @@ function background(args) {
 }
 
 function resetBackgroundKey(key) {
-  if (resetSetting(key) === ALREADY) return print(label("appearance.reset.alreadyOne", { name: label(`settings.${key}`) }));
+  if (resetSetting(key, fromTerminal()) === ALREADY) return print(label("appearance.reset.alreadyOne", { name: label(`settings.${key}`) }));
   return backgroundStatus();
 }
 
@@ -745,7 +751,7 @@ function matrix(args) {
   const [mode = "on"] = args;
   if (args.length > 1 || !Object.hasOwn(MATRIX_REPLIES, mode)) return fail("matrix [on|off]");
   const replies = MATRIX_REPLIES[mode];
-  return print(label(replies[replies.run()]));
+  return print(label(replies[replies.run(fromTerminal())]));
 }
 
 function lockedHint() {
@@ -754,7 +760,7 @@ function lockedHint() {
 
 function theme([value]) {
   if (!THEMES.includes(value)) return fail("theme: expected dark or light");
-  if (setTheme(value) === ALREADY) return print(label("appearance.already.theme", { name: label(`appearance.themes.${value}`) }));
+  if (setTheme(value, fromTerminal()) === ALREADY) return print(label("appearance.already.theme", { name: label(`appearance.themes.${value}`) }));
   return print();
 }
 
@@ -763,12 +769,12 @@ function color(args) {
   if (args.length === 1 && args[0] === "reset") return resetColor();
   const choice = args.length === 1 ? parseColor(args[0]) : null;
   if (choice === null) return fail(colorUsage());
-  if (setColor(choice) === ALREADY) return print(label("appearance.already.color", { name: label(`appearance.colors.${choice}`) }));
+  if (setColor(choice, fromTerminal()) === ALREADY) return print(label("appearance.already.color", { name: label(`appearance.colors.${choice}`) }));
   return print();
 }
 
 function resetColor() {
-  if (resetSetting("color") === ALREADY) return print(label("appearance.reset.alreadyOne", { name: label("settings.color") }));
+  if (resetSetting("color", fromTerminal()) === ALREADY) return print(label("appearance.reset.alreadyOne", { name: label("settings.color") }));
   return print();
 }
 

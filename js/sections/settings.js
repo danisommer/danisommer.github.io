@@ -96,11 +96,11 @@ function mountDropdown(name, ids, prefix, onSelect) {
 /** Atalho do layout mobile: instala o pacote fun sem passar pelo terminal e entra no modo Matrix; com o modo ativo, sai dele. */
 function toggleMatrix() {
   if (appearance().matrix.active) {
-    leaveMatrix();
+    leaveMatrix({ origin: matrixButton });
     return;
   }
   markFunInstalled();
-  enterMatrix();
+  enterMatrix({ origin: matrixButton });
 }
 
 function setupMatrixButton() {
@@ -108,8 +108,8 @@ function setupMatrixButton() {
   matrixButton.addEventListener("click", toggleMatrix);
 }
 
-function choose(apply, kind, value) {
-  if (apply(value) !== ALREADY || !appearance().matrix.active) return;
+function choose(apply, kind, value, origin) {
+  if (apply(value, { origin }) !== ALREADY || !appearance().matrix.active) return;
   notify(() => label(`appearance.already.${kind}`, { name: label(`appearance.${kind}s.${value}`) }));
 }
 
@@ -129,8 +129,8 @@ function addRange(key, [min, max]) {
 export function setup() {
   setupPanel();
   setupMatrixButton();
-  const color = mountDropdown("color", COLORS, "appearance.colors.", (value) => choose(setColor, "color", value));
-  const effect = mountDropdown("effect", EFFECTS, "appearance.effects.", (value) => choose(setEffect, "effect", value));
+  const color = mountDropdown("color", COLORS, "appearance.colors.", (value) => choose(setColor, "color", value, color.button));
+  const effect = mountDropdown("effect", EFFECTS, "appearance.effects.", (value) => choose(setEffect, "effect", value, effect.button));
   const hint = panel.querySelector("#settings-locked-hint");
   const ranges = panel.querySelector(".settings-ranges");
   ranges.append(...Object.entries(PARAMS).map(([key, limits]) => addRange(key, limits)));
@@ -169,11 +169,12 @@ export function setup() {
   panel.addEventListener("click", ({ target }) => {
     const button = target.closest("[data-reset]");
     if (!button) return;
-    resetSetting(button.dataset.reset);
-    if (button.hidden) controlOf(button.dataset.reset).focus();
+    const control = controlOf(button.dataset.reset);
+    resetSetting(button.dataset.reset, { origin: control });
+    if (button.hidden) control.focus();
   });
-  panel.querySelector("[data-reset-preferences]").addEventListener("click", () => {
-    if (resetPreferences() === ALREADY) notify(() => label("appearance.reset.already"));
+  panel.querySelector("[data-reset-preferences]").addEventListener("click", ({ currentTarget }) => {
+    if (resetPreferences({ origin: currentTarget }) === ALREADY) notify(() => label("appearance.reset.already"));
   });
   onAppearanceChange((state, changed) => {
     if (changed.has("matrix")) {

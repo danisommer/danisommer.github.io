@@ -44,9 +44,9 @@ export function appearance() {
 }
 
 /**
- * Chama `listener(estado, chaves alteradas, contexto)` a cada mudança; o contexto traz, por exemplo, a `origin` do tema,
- * `reset` quando a mudança veio de `resetPreferences` e, quando uma troca tirou do modo Matrix, o que foi
- * (`matrixLeftBy`: "theme", "color", "effect" ou "reset").
+ * Chama `listener(estado, chaves alteradas, contexto)` a cada mudança; o contexto traz a `origin` (o elemento de onde a
+ * troca foi pedida, quando quem pediu a informou), `reset` quando a mudança veio de `resetPreferences` e, quando uma
+ * troca tirou do modo Matrix, o que foi (`matrixLeftBy`: "theme", "color", "effect" ou "reset").
  */
 export function onAppearanceChange(listener) {
   listeners.add(listener);
@@ -60,42 +60,45 @@ export function setTheme(theme, { origin } = {}) {
   return update({ theme }, { origin });
 }
 
-/** Troca a cor do site (destaques e efeito do fundo); "auto" usa os destaques padrão e o efeito na cor do texto. */
-export function setColor(color) {
+/**
+ * Troca a cor do site (destaques e efeito do fundo); "auto" usa os destaques padrão e o efeito na cor do texto. Nesta e
+ * nas trocas abaixo, `origin` é o elemento de onde a troca foi pedida.
+ */
+export function setColor(color, { origin } = {}) {
   expect(COLORS.includes(color), "Cor", color);
-  return update({ color });
+  return update({ color }, { origin });
 }
 
 /** Troca o efeito do fundo; um efeito ainda bloqueado não muda nada e devolve LOCKED. */
-export function setEffect(effect) {
+export function setEffect(effect, { origin } = {}) {
   expect(EFFECTS.includes(effect), "Efeito", effect);
   if (effectLocked(effect)) return LOCKED;
-  return update({ effect });
+  return update({ effect }, { origin });
 }
 
 /** Ajusta um ou mais parâmetros (`{ speed: 2 }`), cada um dentro da faixa de `PARAMS`. */
-export function setParams(changes) {
+export function setParams(changes, { origin } = {}) {
   for (const [name, value] of Object.entries(changes)) expect(parseParam(name, value) === value, `Parâmetro ${name}`, value);
-  return update({ params: { ...state.params, ...changes } });
+  return update({ params: { ...state.params, ...changes } }, { origin });
 }
 
 /**
  * Volta cor, efeito e parâmetros ao padrão. O tema fica como está, porque o padrão dele depende de quem visita. No modo
  * Matrix, troca o efeito e sai dele.
  */
-export function resetPreferences() {
-  return update({ color: DEFAULTS.color, effect: DEFAULTS.effect, params: DEFAULTS.params }, { reset: true });
+export function resetPreferences({ origin } = {}) {
+  return update({ color: DEFAULTS.color, effect: DEFAULTS.effect, params: DEFAULTS.params }, { reset: true, origin });
 }
 
 /**
  * Volta um ajuste ao padrão: "color", "effect" ou um parâmetro de `PARAMS`. Vale como qualquer troca dele (trocar o
  * efeito no modo Matrix sai do modo).
  */
-export function resetSetting(name) {
-  if (name === "color") return setColor(DEFAULTS.color);
-  if (name === "effect") return setEffect(DEFAULTS.effect);
+export function resetSetting(name, options = {}) {
+  if (name === "color") return setColor(DEFAULTS.color, options);
+  if (name === "effect") return setEffect(DEFAULTS.effect, options);
   expect(Object.hasOwn(PARAMS, name), "Ajuste", name);
-  return setParams({ [name]: DEFAULTS.params[name] });
+  return setParams({ [name]: DEFAULTS.params[name] }, options);
 }
 
 /** Se um ajuste ("color", "effect" ou um parâmetro) está no padrão em `state`. */
@@ -115,25 +118,25 @@ export function shownColor(state = appearance()) {
  * Rain e os parâmetros padrão; a primeira entrada libera o Matrix Rain para sempre. LOCKED sem o pacote fun; ALREADY se
  * o modo já estiver ativo, sem tocar no que foi guardado.
  */
-export function enterMatrix() {
+export function enterMatrix({ origin } = {}) {
   if (!funInstalled) return LOCKED;
   if (state.matrix.active) return ALREADY;
-  return update({ ...MATRIX, matrix: { unlocked: true, active: true, saved: look(state) } });
+  return update({ ...MATRIX, matrix: { unlocked: true, active: true, saved: look(state) } }, { origin });
 }
 
 /** Sai do modo Matrix e volta à aparência guardada na entrada; ALREADY fora do modo. */
-export function leaveMatrix() {
+export function leaveMatrix({ origin } = {}) {
   if (!state.matrix.active) return ALREADY;
-  return update({ ...beforeMatrix(), matrix: OUTSIDE });
+  return update({ ...beforeMatrix(), matrix: OUTSIDE }, { origin });
 }
 
 /**
  * Esquece tudo o que o modo Matrix deixou (o pacote fun foi removido): sai do modo, se estiver nele, de volta à aparência
  * guardada, bloqueia o Matrix Rain de novo (um fundo de chuva vira Lava Lamps) e apaga o que estava salvo dele.
  */
-export function forgetMatrix() {
+export function forgetMatrix({ origin } = {}) {
   const kept = state.matrix.active ? beforeMatrix() : look(state);
-  return update({ ...kept, effect: kept.effect === "rain" ? DEFAULTS.effect : kept.effect, matrix: SEALED });
+  return update({ ...kept, effect: kept.effect === "rain" ? DEFAULTS.effect : kept.effect, matrix: SEALED }, { origin });
 }
 
 /** O Matrix Rain fica bloqueado até a primeira entrada no modo Matrix. */
