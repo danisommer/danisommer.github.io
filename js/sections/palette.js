@@ -418,6 +418,7 @@ function candidates(query) {
     ...THEMES.map((name) => `theme ${name}`),
     "color",
     ...COLORS.map((name) => `color ${name}`),
+    "color reset",
     ...LANGUAGES.map((language) => `lang ${language}`),
     "whoami",
     "log",
@@ -735,14 +736,20 @@ function theme([value]) {
 
 function color(args) {
   if (args.length === 0) return print(`color ${appearance().color}`, colorUsage());
+  if (args.length === 1 && args[0] === "reset") return resetColor();
   const choice = args.length === 1 ? parseColor(args[0]) : null;
   if (choice === null) return fail(colorUsage());
   if (setColor(choice) === ALREADY) return print(label("appearance.already.color", { name: label(`appearance.colors.${choice}`) }));
   return print();
 }
 
+function resetColor() {
+  if (resetSetting("color") === ALREADY) return print(label("appearance.reset.alreadyOne", { name: label("settings.color") }));
+  return print();
+}
+
 function colorUsage() {
-  return "color <" + COLORS.join(" | ") + ">";
+  return "color <" + [...COLORS, "reset"].join(" | ") + ">";
 }
 
 async function logout(out) {

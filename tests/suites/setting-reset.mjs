@@ -18,6 +18,15 @@ check("bg reset geral continua igual", (await terminal(page, "bg reset")).at(-1)
 check("bg foo reset falha", (await terminal(page, "bg foo reset")).at(-1).startsWith("bg mostra os valores atuais"));
 check("bg speed reset extra falha sem mexer", !(await terminal(page, "bg speed reset x")).at(-1).includes("padrão.") );
 
+const root = () => page.evaluate(() => document.documentElement.dataset.color);
+await terminal(page, "color rose");
+check("↺ da cor aparece após color rose", await resetVisible("color"));
+const colorOut = await terminal(page, "color reset");
+check("color reset volta para a automática, sem saída extra", (await root()) === "auto" && colorOut.length === 1, JSON.stringify(colorOut));
+check("↺ da cor some após color reset", !(await resetVisible("color")));
+check("color reset de novo: já está no padrão", (await terminal(page, "color reset")).at(-1) === "Cor já está no padrão.");
+check("color reset com argumento sobrando é erro", (await terminal(page, "color reset x")).at(-1).endsWith("| reset>"));
+
 await page.locator(".palette-line .palette-input").fill("bg speed re");
 await page.waitForTimeout(100);
 const options = await page.evaluate(() => [...document.querySelectorAll("#palette-options li")].map((li) => li.textContent));
