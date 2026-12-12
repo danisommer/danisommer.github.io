@@ -1,4 +1,4 @@
-import { chromium, openPage, reload, terminal, installFun, check, noProblems, summary , menuOptions, menuCurrent, pick, missingDots } from "../lib.mjs";
+import { chromium, openPage, reload, terminal, installFun, check, noProblems, summary , menuOptions, menuCurrent, pick, missingDots, hoverMargin } from "../lib.mjs";
 
 
 const litCount = (selector) => {
@@ -41,8 +41,7 @@ const browser = await chromium.launch();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1500);
   const darkAtZero = await heroLit(page);
-  await page.mouse.move(500, 300);
-  await page.mouse.move(560, 330, { steps: 4 });
+  await hoverMargin(page, "home");
   await page.waitForTimeout(800);
   const cursorAtZero = await heroLit(page);
   check("opacidade 0 apaga o efeito, mas o halo do cursor continua", darkAtZero === 0 && cursorAtZero > 0, `sem cursor ${darkAtZero}, com cursor ${cursorAtZero}`);

@@ -91,7 +91,7 @@ const RAIN = {
   eras: 4,
   stamp: 1024,
 };
-const BITE = { ease: 0.18, span: 8192 };
+const BITE = { ease: 0.18, span: 8192, repel: 800, regrow: 1600 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
 const OVERLAY_SETTINGS = Object.freeze({ effect: "focus", glyphs: "latin", speed: 1, size: 1, opacity: 1 });
 const OPAQUE_HEX = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/;
@@ -116,8 +116,8 @@ let eraCount = 0;
  * destaque nas outras).
  * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam, também
  * quando a grade está encolhida por um transform (as janelas afastam o fundo junto com o conteúdo); cliques e
- * movimentos dentro de um diálogo são ignorados, e o clique só toca o fundo dentro de uma camada e onde não há
- * nada na frente dela (`onBackground`). A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
+ * movimentos dentro de um diálogo são ignorados, e o cursor e o clique só tocam o fundo dentro de uma camada e onde
+ * não há nada na frente dela (`onBackground`): sobre o conteúdo, a luz do cursor se apaga. A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
  * na caixa da camada: encolhida, a grade se estende além das bordas dela para cobrir a caixa inteira, e esses pontos
  * extras só reagem a cursor, cliques e ondas, nunca às manchas, que ficam dentro do enquadramento original. Cada camada só mantém canvas alocado
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
@@ -128,9 +128,10 @@ let eraCount = 0;
  * movimento reduzido, as grades ficam paradas. Sem canvas 2D, nada é criado.
  *
  * Na chuva, os caracteres (letras de A a Z; os do Matrix, `RAIN.glyphs.matrix`, quando `glyphs` pede) ocupam os
- * centros da mesma grade, e um caractere apagado demais pela opacidade dá lugar ao ponto. Os caracteres comem os focos
- * dos cliques: onde um passa, aquele foco não volta, e o que sobra dele se reorganiza em pedaços equilibrados
- * (`biteTargets`). Toda troca é gradual: ligar a
+ * centros da mesma grade, e um caractere apagado demais pela opacidade dá lugar ao ponto. Os caracteres comem a luz
+ * por onde passam: num foco (de clique ou do efeito), aquela parte não volta e o que sobra se reorganiza em pedaços
+ * equilibrados (`biteTargets`); a luz do cursor volta aos poucos (`BITE.regrow`). Logo depois do clique, o foco novo
+ * afasta os caracteres por `BITE.repel`, para aparecer inteiro antes de ser comido. Toda troca é gradual: ligar a
  * chuva faz as gotas entrarem pelo topo; desligá-la ou trocar os caracteres ou a cor vale para as gotas que nascem
  * depois, e as que já caíam terminam com o visual de antes (`rainEras`); a lava acende e apaga em `PATCH.swap`; os focos
  * terminam a própria vida. O efeito e os
@@ -358,7 +359,7 @@ function followPointer(field, running, accepts) {
     if (event.pointerType !== "mouse") return;
     const { cursor } = field;
 
-    if (!accepts(event.target)) {
+    if (!accepts(event.target) || !onBackground(field, event)) {
       cursor.targetStrength = 0;
       return;
     }
@@ -413,12 +414,17 @@ function clear(color) {
   return color === "transparent" || /^rgba\((?:[^,]*,){3}\s*0(?:\.0*)?\)$|\/\s*0(?:\.0*)?\s*\)$/.test(color);
 }
 
+/** Se (`x`, `y`) cai sobre o texto do próprio elemento, contando o vão entre as linhas como parte delas. */
 function overText(element, x, y) {
   const range = document.createRange();
+  const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
   return [...element.childNodes].some((node) => {
     if (node.nodeType !== Node.TEXT_NODE || !node.data.trim()) return false;
     range.selectNodeContents(node);
-    return [...range.getClientRects()].some((rect) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
+    return [...range.getClientRects()].some((rect) => {
+      const gap = Number.isFinite(lineHeight) ? Math.max(0, (lineHeight - rect.height) / 2) : 0;
+      return x >= rect.left && x <= rect.right && y >= rect.top - gap && y <= rect.bottom + gap;
+    });
   });
 }
 
@@ -474,6 +480,7 @@ function createLayer(element, mode) {
     waves: [],
     heat: new Map(),
     bites: new Map(),
+    gnawed: new Map(),
   };
 }
 
@@ -483,6 +490,7 @@ function resetLayer(layer) {
   layer.pulses.clear();
   layer.heat.clear();
   layer.bites.clear();
+  layer.gnawed.clear();
 }
 
 function frameOf({ element, holder }) {
@@ -590,7 +598,7 @@ function stepLayer(field, layer, now, frames, scroll) {
     addPulse(field, layer, localX(layer, cursor.x), localY(layer, cursor.y), CURSOR.radius, CURSOR.pulse, now);
   }
   updatePulses(layer.pulses, now);
-  updateBites(field, layer, scroll, frames);
+  updateBites(field, layer, scroll, frames, now);
 
   layer.waves = layer.waves.filter((wave) => now - wave.born < WAVE.life);
   if (cursor.strength > 0.5) {
@@ -1052,15 +1060,21 @@ function drawLayer(field, layer, scroll) {
     for (let column = firstColumn; column <= lastColumn; column += 1) {
       const x = offsetX + column * SPACING;
       const dotX = screenX(layer, x);
-      const spot = clicked ? cellKey(row, column) : 0;
+      const spot = cellKey(row, column);
+      const touch = cursorGlow(field.cursor, dotX, dotY);
       const clickLight = clicked ? clickGlow(field.clicks, layer.bites, dotX, dotY, spot, scroll) : 0;
-      const glow = cursorGlow(field.cursor, dotX, dotY) + clickLight + ownGlow(layer, x, y, now, opacity);
+      const glow = touch * regrowth(layer.gnawed, spot, now) + clickLight + ownGlow(layer, x, y, spot, now, opacity);
       const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, opacity * lavaShare, row * columns + column, glow, now) : Math.min(1, glow);
       const drop = rain?.[column - firstColumn];
       const era = drop ? eraOf(drop, row, eras) : null;
       const strip = era?.sprites ?? sprites;
-      const glyph = drop ? rainSprite(drop, strip.glyphs, layer.seed.rain, column, row, level, opacity, field.ambientTime) : -1;
-      if (glyph >= 0 && clicked) biteAt(field.clicks, layer.bites, dotX, dotY, spot, scroll);
+      const falling = drop ? rainSprite(drop, strip.glyphs, layer.seed.rain, column, row, level, opacity, field.ambientTime) : -1;
+      const glyph = falling >= 0 && clicked && repelled(field.clicks, dotX, dotY, scroll, now) ? -1 : falling;
+      if (glyph >= 0) {
+        if (touch > 0) layer.gnawed.set(spot, now);
+        if (clicked) biteAt(field.clicks, layer.bites, dotX, dotY, spot, scroll);
+        if (layer.drops.length > 0) biteAt(layer.drops, layer.bites, x, y, spot, 0);
+      }
       const [image, sprite, stamp] = glyph < 0
         ? [sprites, Math.round(level * (SPRITE_STEPS - 1)), 0]
         : [strip, glyph, era?.stamp ?? 0];
@@ -1194,27 +1208,55 @@ function clickGlow(clicks, bites, x, y, cell, scroll) {
   return total;
 }
 
-/** Marca a célula `cell`, onde um caractere da chuva aparece, como comida em cada foco de clique que a cobre. */
-function biteAt(clicks, bites, x, y, cell, scroll) {
-  for (const drop of clicks) {
-    if (falloff(x, y, drop.x, drop.y - scroll, drop.radius) === 0) continue;
+/**
+ * Marca a célula `cell`, onde um caractere da chuva aparece, como comida em cada foco de `drops` que a cobre. `x`, `y`
+ * e os focos estão no mesmo espaço; `shiftY` desloca os focos para ele (a rolagem, nos cliques).
+ */
+function biteAt(drops, bites, x, y, cell, shiftY) {
+  for (const drop of drops) {
+    if (falloff(x, y, drop.x, drop.y - shiftY, drop.radius) === 0) continue;
     const bite = bites.get(drop) ?? { eaten: new Set(), shade: new Map() };
     bite.eaten.add(cell);
     bites.set(drop, bite);
   }
 }
 
-/** Aproxima a luz de cada célula dos focos mordidos da forma nova (`biteTargets`) e esquece os focos que acabaram. */
-function updateBites(field, layer, scroll, frames) {
+/**
+ * Se um foco de clique recém-criado afasta os caracteres deste ponto: por `BITE.repel` depois do clique, a área livre
+ * encolhe da borda do foco até o centro, e os caracteres voltam por fora.
+ */
+function repelled(clicks, x, y, scroll, now) {
+  for (const drop of clicks) {
+    const age = now - drop.born;
+    if (age < BITE.repel && falloff(x, y, drop.x, drop.y - scroll, drop.radius) > age / BITE.repel) return true;
+  }
+  return false;
+}
+
+/** Quanto da luz do cursor já voltou na célula `cell` depois que um caractere passou por ela (de 0 a 1). */
+function regrowth(gnawed, cell, now) {
+  const at = gnawed.get(cell);
+  return at === undefined ? 1 : smoothstep(0, BITE.regrow, now - at);
+}
+
+/**
+ * Aproxima a luz de cada célula dos focos mordidos da forma nova (`biteTargets`), esquece os focos que acabaram e as
+ * células em que a luz do cursor já voltou.
+ */
+function updateBites(field, layer, scroll, frames, now) {
+  for (const [cell, at] of layer.gnawed) {
+    if (now - at >= BITE.regrow) layer.gnawed.delete(cell);
+  }
   if (layer.bites.size === 0) return;
   const rate = perFrames(BITE.ease, frames);
   for (const [drop, bite] of layer.bites) {
-    if (!field.clicks.includes(drop)) {
+    const place = placeOf(field, layer, drop, scroll);
+    if (!place) {
       layer.bites.delete(drop);
       continue;
     }
     const shade = new Map();
-    for (const { key, base, target } of biteTargets(field, layer, drop, bite.eaten, scroll)) {
+    for (const { key, base, target } of biteTargets(field, layer, place, bite.eaten)) {
       const current = bite.shade.get(key) ?? base;
       shade.set(key, current + (target - current) * rate);
     }
@@ -1222,33 +1264,39 @@ function updateBites(field, layer, scroll, frames) {
   }
 }
 
+/** Centro e raio na tela de um foco ainda vivo (de clique ou do efeito da camada), ou null se ele já acabou. */
+function placeOf(field, layer, drop, scroll) {
+  if (field.clicks.includes(drop)) return { x: drop.x, y: drop.y - scroll, radius: drop.radius };
+  if (layer.drops.includes(drop)) return { x: screenX(layer, drop.x), y: screenY(layer, drop.y), radius: drop.radius * layer.scale };
+  return null;
+}
+
 /**
  * Luz de cada célula visível de um foco mordido, em fração do brilho dele: zero nas comidas; as outras se juntam em
  * pedaços ligados, e cada pedaço guarda a própria luz e a redistribui num foco centrado nele, claro no meio e
  * dissipado nas bordas. O centro anda com o centro do pedaço e a borda mantém a folga do foco inteiro, então um foco
- * intacto fica igual ao original.
+ * intacto fica igual ao original. `place` é o centro e o raio do foco na tela.
  */
-function biteTargets(field, layer, drop, eaten, scroll) {
-  const centerY = drop.y - scroll;
-  const cells = coveredCells(field, layer, drop, centerY);
+function biteTargets(field, layer, place, eaten) {
+  const cells = coveredCells(field, layer, place);
   if (!cells.some((cell) => eaten.has(cell.key))) return cells.map((cell) => ({ ...cell, target: cell.base }));
 
   const whole = centroid(cells);
-  const margin = drop.radius - Math.max(...cells.map((cell) => Math.hypot(cell.x - drop.x, cell.y - centerY)));
+  const margin = place.radius - Math.max(...cells.map((cell) => Math.hypot(cell.x - place.x, cell.y - place.y)));
   const gone = cells.filter((cell) => eaten.has(cell.key)).map((cell) => ({ ...cell, target: 0 }));
   const kept = pieces(cells, eaten).flatMap((piece) => {
     const own = centroid(piece);
-    return reshape(piece, drop.x + own.x - whole.x, centerY + own.y - whole.y, margin);
+    return reshape(piece, place.x + own.x - whole.x, place.y + own.y - whole.y, margin);
   });
   return [...gone, ...kept];
 }
 
-/** Células desta camada, visíveis na caixa dela, que o foco `drop` ilumina, com a posição na tela e o brilho original. */
-function coveredCells(field, layer, drop, centerY) {
+/** Células desta camada, visíveis na caixa dela, que o foco em `place` ilumina, com a posição na tela e o brilho original. */
+function coveredCells(field, layer, place) {
   const { box } = layer;
-  const reach = drop.radius / layer.scale;
-  const x = localX(layer, drop.x);
-  const y = localY(layer, centerY);
+  const reach = place.radius / layer.scale;
+  const x = localX(layer, place.x);
+  const y = localY(layer, place.y);
   const [firstColumn, lastColumn] = columnsOf(field, layer);
   const [firstRow, lastRow] = rowsBetween(y - reach, y + reach);
   const fromColumn = Math.max(firstColumn, Math.ceil((x - reach - field.offsetX) / SPACING));
@@ -1260,7 +1308,7 @@ function coveredCells(field, layer, drop, centerY) {
     if (dotY < box.top || dotY > box.bottom) continue;
     for (let column = fromColumn; column <= toColumn; column += 1) {
       const dotX = screenX(layer, field.offsetX + column * SPACING);
-      const base = falloff(dotX, dotY, drop.x, centerY, drop.radius);
+      const base = falloff(dotX, dotY, place.x, place.y, place.radius);
       if (base > 0) cells.push({ key: cellKey(row, column), row, column, x: dotX, y: dotY, base });
     }
   }
@@ -1307,10 +1355,12 @@ function cellKey(row, column) {
   return (row + BITE.span / 2) * BITE.span + column + BITE.span / 2;
 }
 
-function ownGlow({ drops, waves }, x, y, now, opacity) {
+function ownGlow({ drops, waves, bites }, x, y, cell, now, opacity) {
   let total = 0;
   for (const drop of drops) {
-    total += opacity * drop.strength * falloff(x, y, drop.x, drop.y, drop.radius);
+    const base = falloff(x, y, drop.x, drop.y, drop.radius);
+    if (base === 0) continue;
+    total += opacity * drop.strength * (bites.get(drop)?.shade.get(cell) ?? base);
   }
   for (const wave of waves) {
     total += waveLevel(wave, x, y, now);

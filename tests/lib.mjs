@@ -87,6 +87,25 @@ export async function pick(page, name, value) {
   await page.locator(`#settings-${name}-${value}`).click();
 }
 
+/** Ponto na margem vazia da seção `id` (fora do conteúdo), na metade da parte dela que está visível. */
+export function marginPoint(page, id) {
+  return page.evaluate((id) => {
+    const section = document.getElementById(id);
+    const box = section.getBoundingClientRect();
+    const wrap = section.querySelector(".wrap").getBoundingClientRect();
+    const top = Math.max(box.top, document.querySelector(".site-header").getBoundingClientRect().bottom);
+    const bottom = Math.min(box.bottom, innerHeight);
+    return { x: Math.max(4, wrap.left / 2), y: (top + bottom) / 2 };
+  }, id);
+}
+
+/** Leva o cursor até a margem vazia da seção `id`, em passos, para o fundo acender ali. */
+export async function hoverMargin(page, id) {
+  const { x, y } = await marginPoint(page, id);
+  await page.mouse.move(x, y - 30);
+  await page.mouse.move(x, y, { steps: 4 });
+}
+
 /** Pontos da grade que deveriam estar desenhados e não estão, somando todas as camadas visíveis. */
 export async function missingDots(page) {
   const layers = await page.evaluate(() => {

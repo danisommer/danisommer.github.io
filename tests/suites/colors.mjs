@@ -1,4 +1,4 @@
-import { chromium, BASE, openPage, reload, terminal, installFun, check, noProblems, summary , menuOptions, menuCurrent, pick, missingDots } from "../lib.mjs";
+import { chromium, BASE, openPage, reload, terminal, installFun, check, noProblems, summary , menuOptions, menuCurrent, pick, missingDots, hoverMargin } from "../lib.mjs";
 
 const COLORS = ["auto", "amber", "green", "blue", "violet", "rose"];
 const THEMES = ["dark", "light"];
@@ -158,8 +158,7 @@ const browser = await chromium.launch();
     await page.waitForTimeout(900);
     for (const color of COLORS) {
       await setAppearance("setColor", color);
-      await page.mouse.move(640, 380);
-      await page.mouse.move(700, 400, { steps: 4 });
+      await hoverMargin(page, "home");
       await page.waitForTimeout(700);
       const lit = await page.evaluate(litPixels, { selector: "section#home > .dot-field canvas", minAlpha: 170 });
       const ok = color === "auto" ? lit.maxOff <= 12 : lit.maxT >= 0.6 && lit.maxOff <= 14;
