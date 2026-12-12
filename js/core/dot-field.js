@@ -38,6 +38,16 @@ const DROP = {
   candidates: 8,
   pulse: { rate: 2, depth: 0.7, reach: 0.8 },
 };
+const DRAG = {
+  radius: [22, 34],
+  life: [1100, 1700],
+  gain: 1.1,
+  shape: 0.7,
+  pulse: { rate: 0, depth: 0, reach: 0 },
+  spacing: 26,
+  interval: 30,
+  cap: 48,
+};
 const FOCUS = {
   radius: [34, 70],
   life: [1400, 2600],
@@ -117,7 +127,8 @@ let eraCount = 0;
  * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam, também
  * quando a grade está encolhida por um transform (as janelas afastam o fundo junto com o conteúdo); cliques e
  * movimentos dentro de um diálogo são ignorados, e o cursor e o clique só tocam o fundo dentro de uma camada e onde
- * não há nada na frente dela (`onBackground`): sobre o conteúdo, a luz do cursor se apaga. A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
+ * não há nada na frente dela (`onBackground`): sobre o conteúdo, a luz do cursor se apaga. Arrastar no
+ * fundo depois do clique deixa um rastro de focos pequenos (`extendTrail`). A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
  * na caixa da camada: encolhida, a grade se estende além das bordas dela para cobrir a caixa inteira, e esses pontos
  * extras só reagem a cursor, cliques e ondas, nunca às manchas, que ficam dentro do enquadramento original. Cada camada só mantém canvas alocado
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
@@ -355,7 +366,10 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
 }
 
 function followPointer(field, running, accepts) {
+  let trail = null;
+
   window.addEventListener("pointermove", (event) => {
+    if (trail) extendTrail(field, trail, event, running);
     if (event.pointerType !== "mouse") return;
     const { cursor } = field;
 
@@ -380,11 +394,40 @@ function followPointer(field, running, accepts) {
     if (!running() || !accepts(event.target) || !onBackground(field, event)) return;
     const now = performance.now();
     field.clicks.push(createDrop(event.clientX, event.clientY + window.scrollY, now, DROP));
+    if (!event.shiftKey) {
+      document.getSelection().removeAllRanges();
+      trail = { pointer: event.pointerId, x: event.clientX, y: event.clientY, at: now };
+    }
     if (event.pointerType === "mouse") return;
     for (const layer of field.layers) {
       addHeat(field, layer, localX(layer, event.clientX), localY(layer, event.clientY), HEAT.touch, now);
     }
   });
+
+  const release = (event) => {
+    if (trail?.pointer === event.pointerId) trail = null;
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+  document.addEventListener("selectstart", (event) => {
+    if (trail) event.preventDefault();
+  });
+}
+
+/**
+ * Deixa um rastro de focos pequenos (`DRAG`) por onde o ponteiro, ainda pressionado depois de um clique no fundo,
+ * passa sobre o fundo: um a cada `DRAG.spacing` px, sem passar de `DRAG.cap` focos de clique vivos. Um arrasto que
+ * começa no fundo desenha em vez de selecionar texto (o `selectstart` é cancelado enquanto ele dura, e o clique limpa a
+ * seleção que havia, como o navegador faria); um que começa no texto, ou com Shift, seleciona como sempre.
+ */
+function extendTrail(field, trail, event, running) {
+  if (event.pointerId !== trail.pointer || (event.buttons & 1) === 0 || !running()) return;
+  if (!onBackground(field, event)) return;
+  const now = performance.now();
+  const far = Math.hypot(event.clientX - trail.x, event.clientY - trail.y) >= DRAG.spacing;
+  if (!far || now - trail.at < DRAG.interval || field.clicks.length >= DRAG.cap) return;
+  field.clicks.push(createDrop(event.clientX, event.clientY + window.scrollY, now, DRAG));
+  Object.assign(trail, { x: event.clientX, y: event.clientY, at: now });
 }
 
 const SOLID = "a[href], button, input, select, textarea, label, summary, [contenteditable], [tabindex]:not([tabindex='-1']), img, svg, video, canvas, iframe, object, embed";
