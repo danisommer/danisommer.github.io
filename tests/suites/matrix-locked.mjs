@@ -1,0 +1,23 @@
+import { chromium, openPage, terminal, installFun, check, noProblems, summary } from "../lib.mjs";
+const browser = await chromium.launch();
+const { page, problems } = await openPage(browser);
+await page.locator(".settings-toggle").filter({ visible: true }).first().click();
+await page.locator("#settings-effect").click();
+const samples = [];
+for (let i = 0; i < 12; i += 1) { samples.push(await page.evaluate(() => document.querySelector("#settings-effect-rain .is-corrupted").textContent)); await page.waitForTimeout(250); }
+check("embaralha sem parar", new Set(samples).size >= 10, samples.join(" | "));
+const color = await page.evaluate(() => getComputedStyle(document.querySelector(".is-corrupted")).color);
+check("verde", color === "rgb(95, 211, 138)", color);
+await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+await installFun(page);
+await terminal(page, "help");
+const row = await page.evaluate(() => [...document.querySelectorAll(".palette-output p")].find((p) => p.querySelector(".is-corrupted"))?.textContent);
+check("help com matrix corrompido e dica", row?.startsWith("matrix") && row.includes("sinal interceptado"), row);
+await terminal(page, "matrix");
+await terminal(page, "help");
+const after = await page.evaluate(() => [...document.querySelectorAll(".palette-output p")].at(-1).parentElement.lastElementChild.textContent);
+const plain = await page.evaluate(() => [...document.querySelectorAll(".palette-output p")].slice(-12).some((p) => p.textContent.startsWith("matrix") && !p.querySelector(".is-corrupted") && p.textContent.includes("entra no modo")));
+check("help liberado depois do matrix", plain);
+noProblems("smoke10", problems);
+summary();
+await browser.close();

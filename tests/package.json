@@ -1,0 +1,15 @@
+{
+  "name": "portfolio-tests",
+  "private": true,
+  "type": "module",
+  "description": "Testes de navegador do portfólio: abrem o site num Chromium headless e conferem o comportamento.",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "1.47.2"
+  }
+}

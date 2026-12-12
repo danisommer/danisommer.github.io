@@ -13,6 +13,18 @@ O site carrega os JSON com `fetch`, que não funciona abrindo o `index.html` dir
 - **VS Code:** extensão *Live Server* → botão **Go Live**.
 - **Terminal:** `python3 -m http.server 8000` na raiz do repositório e abra <http://localhost:8000>.
 
+## Testes
+
+`tests/` abre o site num Chromium headless e confere o comportamento: preferências, terminal, pacote `fun` e modo Matrix, cores e contraste, efeitos do fundo, cliques e animação. Cada arquivo de `tests/suites/` é uma suíte independente; `tests/run.mjs` serve a raiz do repositório numa porta livre, roda as suítes uma de cada vez e termina com erro se alguma falhar. Os testes fixam o tema do sistema em escuro, para não depender da máquina. Node 18+:
+
+```bash
+cd tests
+npm install                          # uma vez só
+npx playwright install chromium      # uma vez só (pula se o navegador já estiver baixado)
+npm test                             # todas as suítes
+node run.mjs colors background-clicks  # só algumas, pelo nome do arquivo
+```
+
 ## Onde mudar cada coisa
 
 | Quero mudar… | Arquivo |
@@ -271,6 +283,7 @@ js/sections/          um módulo por seção: setup() liga os eventos uma vez; r
                       (registro da visita), palette.js (linha de comando) e activity.js (matriz de atividade
                       do GitHub no topo, encaixada na grade do fundo) seguem o mesmo formato
 scripts/              validação do conteúdo, geração dos PDFs e preparo do HTML publicado, usados pelo workflow
+tests/                testes de navegador (Playwright) do comportamento do site; rodam à parte, fora do workflow
 tools/demo/           kit que grava os vídeos de demo dos projetos (fora do site e do workflow)
 tools/linkedin/       fundo, foto e vídeo de lançamento do LinkedIn, no visual do site (fora do site e do workflow)
 tools/portrait/       gerador das variantes do retrato por cor do site (fora do site e do workflow)

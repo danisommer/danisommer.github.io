@@ -1,0 +1,12 @@
+import { chromium, openPage, check, noProblems, summary } from "../lib.mjs";
+const browser = await chromium.launch();
+const { page, problems } = await openPage(browser, { storage: { theme: "light", "portfolio-color": "rose", "portfolio-background": JSON.stringify({ effect: "focus", speed: 2, size: 1.2, opacity: 0.5 }) } });
+await page.locator(".settings-toggle").filter({ visible: true }).first().click();
+const text = await page.locator("[data-reset-preferences]").textContent();
+await page.locator("[data-reset-preferences]").click();
+const result = await page.evaluate(() => ({ t: document.documentElement.dataset.theme, c: document.documentElement.dataset.color, bg: localStorage.getItem("portfolio-background"), shown: document.querySelector("#settings-color .dropdown-value").textContent }));
+check("rótulo", text === "Restaurar tudo ao padrão", text);
+check("cor, efeito e parâmetros voltam; tema fica", JSON.stringify(result) === JSON.stringify({ t: "light", c: "auto", bg: JSON.stringify({ effect: "lava", speed: 1, size: 1, opacity: 1 }), shown: "Automática" }), JSON.stringify(result));
+noProblems("smoke11", problems);
+summary();
+await browser.close();
