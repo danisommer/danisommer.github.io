@@ -27,6 +27,7 @@ import { label, LANGUAGES } from "../core/i18n.js";
 import { openCvViewer } from "../core/cv-viewer.js";
 import { funInstalled, markFunInstalled, markFunRemoved } from "../core/fun.js";
 import { mobileLayout } from "../core/layout.js";
+import { readPreference, savePreference } from "../core/storage.js";
 import { record } from "../core/visit.js";
 import { positionTerminal } from "./terminal-window.js";
 import { createVim } from "./vim.js";
@@ -77,6 +78,9 @@ const TRAIN = [
   " __|____|____|______________|___|______________|_",
   " \\_(O)(O)__/  \\_(O)____(O)_/     \\_(O)____(O)_/",
 ].join("\n");
+const HINT_AFTER = 10;
+const HELP_SEEN = { key: "portfolio-help-seen", clear: 5, fade: 0.15 };
+const LISTINGS = { "": ["cv", "skills/"], "-a": [".", "..", ".fun", "cv", "skills/"] };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const palette = {
@@ -94,6 +98,9 @@ const palette = {
   draft: "",
   stream: null,
   fortune: null,
+  ran: 0,
+  hinted: false,
+  helpSeen: readHelpSeen(),
 };
 
 const print = (...lines) => ({ lines });
@@ -103,10 +110,10 @@ const act = (action) => ({ action });
 const stream = (play) => ({ play });
 
 const COMMANDS = {
-  help: () => table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : [matrixHelpRow()])),
+  help,
   open: ([target, id]) => (target === "project" ? openProject(id) : openSection(target)),
-  cat: ([file = ""]) => (file === "cv" ? act(openCv) : fail(`cat: ${file}: No such file or directory`)),
-  ls: ([dir = "", ...option]) => (dir === "skills" ? listSkills(option.join(" ")) : fail(`ls: cannot access '${dir}': No such file or directory`)),
+  cat: ([file = ""]) => (Object.hasOwn(FILES, file) ? FILES[file]() : fail(`cat: ${file}: No such file or directory`)),
+  ls: ([dir = "", ...option]) => list(dir, option),
   bg: background,
   theme,
   color,
@@ -118,6 +125,11 @@ const COMMANDS = {
   sudo: () => print(label("palette.sudo")),
   apt: (args) => apt(args),
   "apt-get": (args) => apt(args),
+};
+
+const FILES = {
+  cv: () => act(openCv),
+  ".fun": () => print(...funControl()),
 };
 
 const FUN = {
@@ -145,9 +157,10 @@ const FUN = {
  * comandos já rodados nesta visita, como no bash: repetições seguidas entram uma vez só, ↓ depois do mais recente
  * volta ao que estava digitado, e editar a linha sai do histórico. Comandos em `COMMANDS`; "help" lista todos. Os de
  * `FUN` só respondem depois de "apt install fun", que simula o download do pacote e os acrescenta ao help e ao
- * autocompletar, inclusive nas próximas visitas neste navegador. Comandos com saída em etapas travam o prompt até terminar; Ctrl+C interrompe, e
- * fechar o shell também. Trocas de aparência pedidas aqui se espalham a partir da janela do terminal. O menu normal
- * continua igual.
+ * autocompletar, inclusive nas próximas visitas neste navegador. O caminho até ele é gradual: um arquivo escondido
+ * (`ls -a`, `cat .fun`), uma dica discreta num comando inexistente (`notFound`) e o `matrix` do help, que clareia a cada
+ * help aberto. Comandos com saída em etapas travam o prompt até terminar; Ctrl+C interrompe, e fechar o shell também.
+ * Trocas de aparência pedidas aqui se espalham a partir da janela do terminal. O menu normal continua igual.
  */
 export function setup(context) {
   palette.context = context;
@@ -369,9 +382,16 @@ function showOptions(matches, initial = 0) {
   scrollToEnd();
 }
 
+/**
+ * O nome bloqueado (`matrix`, `rain`) embaralhado; clareia a cada help aberto (`HELP_SEEN`) até ficar com uma letra
+ * trocando por vez, como depois de instalar o fun.
+ */
 function glitched(text) {
   const element = h("span");
-  corrupt(element, () => text, { subtle: () => funInstalled });
+  corrupt(element, () => text, {
+    subtle: () => funInstalled || palette.helpSeen >= HELP_SEEN.clear,
+    strength: () => 1 - HELP_SEEN.fade * palette.helpSeen,
+  });
   return element;
 }
 
@@ -418,6 +438,7 @@ function candidates(query) {
     ...SECTIONS.map((section) => `open ${section}`),
     ...ids.map((id) => `open project ${id}`),
     "cat cv",
+    "ls",
     "ls skills",
     ...skillTags().map((tag) => `ls skills --tag=${tag}`),
     ...THEMES.map((name) => `theme ${name}`),
@@ -447,6 +468,7 @@ function submit(text) {
 
 function run(line) {
   const [name, ...args] = line.split(/\s+/);
+  palette.ran += 1;
   record("command.run", { input: `"${line}"` });
   remember(line);
   const result = execute(name, args);
@@ -468,11 +490,12 @@ function run(line) {
     return;
   }
   result.lines.forEach((output) => write(output, result.error, result.className));
+  if (result.hint) write(result.hint, false, "palette-aside");
 }
 
 function execute(name, args) {
   if (Object.hasOwn(COMMANDS, name)) return COMMANDS[name](args);
-  if (!Object.hasOwn(FUN, name)) return fail(`${name}: command not found (try help)`);
+  if (!Object.hasOwn(FUN, name)) return notFound(name);
   if (!funInstalled && name === "matrix") return fail(label("appearance.matrix.lockedFun"));
   if (!funInstalled) return print(`Command '${name}' not found, but can be installed with:`, `apt install ${FUN_PACKAGE.name}`);
   return FUN[name](args);
@@ -528,6 +551,60 @@ function write(text, error, className = "") {
 
 function scrollToEnd() {
   palette.screen.scrollTop = palette.screen.scrollHeight;
+}
+
+function help() {
+  seeHelp();
+  return table(...HELP.map(helpRow), ...(funInstalled ? funHelpRows() : [matrixHelpRow()]));
+}
+
+/** Conta mais um help aberto neste navegador, até `HELP_SEEN.clear`. */
+function seeHelp() {
+  if (palette.helpSeen >= HELP_SEEN.clear) return;
+  palette.helpSeen += 1;
+  savePreference(HELP_SEEN.key, String(palette.helpSeen));
+}
+
+function readHelpSeen() {
+  const seen = Number.parseInt(readPreference(HELP_SEEN.key) ?? "", 10);
+  return Number.isInteger(seen) && seen > 0 ? Math.min(seen, HELP_SEEN.clear) : 0;
+}
+
+/**
+ * Comando que não existe. Do `HINT_AFTER`-ésimo comando da visita em diante, o primeiro deles ganha uma dica discreta
+ * do próximo passo escondido (`discoveryHint`), uma vez por visita.
+ */
+function notFound(name) {
+  const result = fail(`${name}: command not found (try help)`);
+  const hint = palette.ran >= HINT_AFTER && !palette.hinted ? discoveryHint() : null;
+  if (hint === null) return result;
+  palette.hinted = true;
+  return { ...result, hint };
+}
+
+/** Sem o fun, aponta para o arquivo escondido; com ele e o Matrix ainda bloqueado, para o Matrix; depois, nada. */
+function discoveryHint() {
+  if (!funInstalled) return label("palette.hints.files");
+  if (effectLocked("rain")) return label("palette.hints.matrix");
+  return null;
+}
+
+/** `ls` e `ls -a` listam os arquivos do terminal (o `-a` mostra o `.fun`); `ls skills` abre as skills. */
+function list(dir, option) {
+  if (dir === "skills") return listSkills(option.join(" "));
+  if (option.length === 0 && Object.hasOwn(LISTINGS, dir)) return print(LISTINGS[dir].join("  "));
+  return fail(`ls: cannot access '${dir}': No such file or directory`);
+}
+
+/** O `.fun`: a ficha do pacote, no formato do dpkg, com o estado dele neste navegador. */
+function funControl() {
+  const { name, version } = FUN_PACKAGE;
+  return [
+    `Package: ${name}`,
+    `Version: ${version}`,
+    `Status: ${funInstalled ? "install ok installed" : "deinstall ok not-installed"}`,
+    `Description: ${label("palette.fun.control")}`,
+  ];
 }
 
 /** Trocas de aparência pedidas no terminal se espalham a partir da janela dele. */

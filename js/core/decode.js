@@ -68,16 +68,17 @@ export function decodeNodes(nodes, { duration, stagger = false } = {}) {
  * Texto corrompido em `element`, que vira aria-hidden: `text()` com parte das letras embaralhando sem parar, como um
  * dado corrompido. A parte embaralhada cresce e diminui devagar (de algumas letras a quase todas) e vai mudando de
  * lugar; enquanto `subtle()` for verdadeiro, só uma letra embaralha por vez, pulando de posição, e o texto fica legível.
- * `text` e `subtle` são lidos a cada quadro, então a troca de idioma ou de estado vale sozinha; o texto estável para
+ * Fora disso, `strength()` (de 0 a 1, 1 por padrão) escala a parte embaralhada. `text`, `subtle` e `strength` são lidos
+ * a cada quadro, então a troca de idioma ou de estado vale sozinha; o texto estável para
  * leitores de tela vem por outro meio (ex.: aria-label de quem contém o elemento). Só anima enquanto o elemento está na
  * tela (fora dela, só acompanha as trocas de texto e de estado); com movimento reduzido, fica parado numa versão
  * embaralhada. Devolve a função que desfaz o efeito.
  */
-export function corrupt(element, text, { subtle = () => false } = {}) {
-  const job = { element, text, subtle, source: text(), seeds: [], phase: Math.random() * Math.PI * 2, focus: -1, hopAt: 0 };
+export function corrupt(element, text, { subtle = () => false, strength = () => 1 } = {}) {
+  const job = { element, text, subtle, strength, source: text(), seeds: [], phase: Math.random() * Math.PI * 2, focus: -1, hopAt: 0 };
   element.setAttribute("aria-hidden", "true");
   element.classList.add("is-corrupted");
-  render(job, CORRUPT.still);
+  render(job, CORRUPT.still * strength());
   corrupted.add(job);
   corruptTimer ??= setInterval(stepCorruption, CORRUPT.tick);
   return () => {
@@ -101,9 +102,9 @@ function stepCorruption() {
 
 function settle(job) {
   const source = job.text();
-  if (source === job.source && job.subtle() === job.wasSubtle) return;
+  if (source === job.source && job.subtle() === job.wasSubtle && job.strength() === job.wasStrength) return;
   job.source = source;
-  render(job, CORRUPT.still);
+  render(job, CORRUPT.still * job.strength());
 }
 
 function churn(job, now) {
@@ -116,17 +117,18 @@ function churn(job, now) {
   render(job, intensity(job, now));
 }
 
-function intensity({ phase }, now) {
+function intensity({ phase, strength }, now) {
   const [low, high] = CORRUPT.range;
   const [slow, fast] = CORRUPT.waves;
   const wave = (Math.sin(now * slow + phase) + Math.sin(now * fast + phase * 2)) / 4 + 0.5;
-  return low + (high - low) * wave;
+  return (low + (high - low) * wave) * strength();
 }
 
 function render(job, amount) {
   const chars = [...job.source];
   while (job.seeds.length < chars.length) job.seeds.push(Math.random());
   job.wasSubtle = job.subtle();
+  job.wasStrength = job.strength();
   if (!job.wasSubtle) {
     job.element.textContent = chars.map((char, index) => (job.seeds[index] < amount ? noisy(char) : char)).join("");
     return;

@@ -621,6 +621,10 @@ body:has(.mobile-nav.is-open) .palette {
     color: var(--color-error);
 }
 
+.palette-aside {
+    color: var(--color-text-2);
+}
+
 .vim-panel {
     display: flex;
     flex: 1;

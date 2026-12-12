@@ -267,6 +267,10 @@
       "exit": { "pt": "sai do shell", "en": "leave the shell" }
     },
     "fun": {
+      "control": {
+        "pt": "o que este terminal faz quando ninguém está olhando.",
+        "en": "what this terminal does when nobody is looking."
+      },
       "removed": {
         "pt": "{name} removido: os comandos, o modo Matrix e a nota do vim foram apagados deste navegador.",
         "en": "{name} removed: its commands, Matrix mode and the vim note were erased from this browser."
@@ -297,6 +301,10 @@
         "pt": "Boa tentativa. Isto roda no seu navegador: o máximo que dá para apagar é a aba.",
         "en": "Nice try. This runs in your browser: the most you can delete is the tab."
       }
+    },
+    "hints": {
+      "files": { "pt": "psst: nem todo arquivo aparece num ls simples.", "en": "psst: not every file shows up in a plain ls." },
+      "matrix": { "pt": "psst: siga o coelho branco.", "en": "psst: follow the white rabbit." }
     },
     "fortunes": {
       "1": { "pt": "Funciona na minha máquina. A minha máquina agora é o seu navegador.", "en": "Works on my machine. My machine is now your browser." },
