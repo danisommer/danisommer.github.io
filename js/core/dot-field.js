@@ -115,8 +115,8 @@ let eraCount = 0;
  * destaque nas outras).
  * O cursor aceso e os toques do clique valem em coordenadas da tela e acendem todas as camadas por onde passam, também
  * quando a grade está encolhida por um transform (as janelas afastam o fundo junto com o conteúdo); cliques e
- * movimentos dentro de um diálogo são ignorados, e o clique só toca o fundo onde não há nada na frente dele
- * (`overContent`). A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
+ * movimentos dentro de um diálogo são ignorados, e o clique só toca o fundo dentro de uma camada e onde não há
+ * nada na frente dela (`onBackground`). A escala vai no `.dot-field-grid`, e o `.dot-field` em volta recorta
  * na caixa da camada: encolhida, a grade se estende além das bordas dela para cobrir a caixa inteira, e esses pontos
  * extras só reagem a cursor, cliques e ondas, nunca às manchas, que ficam dentro do enquadramento original. Cada camada só mantém canvas alocado
  * enquanto alguma parte dela está visível, e só desenha a faixa que não está encoberta por uma camada seguinte, com
@@ -373,7 +373,7 @@ function followPointer(field, running, accepts) {
   });
 
   window.addEventListener("pointerdown", (event) => {
-    if (!running() || !accepts(event.target) || overContent(field, event)) return;
+    if (!running() || !accepts(event.target) || !onBackground(field, event)) return;
     const now = performance.now();
     field.clicks.push(createDrop(event.clientX, event.clientY + window.scrollY, now, DROP));
     if (event.pointerType === "mouse") return;
@@ -387,16 +387,18 @@ const SOLID = "a[href], button, input, select, textarea, label, summary, [conten
 const SIDES = ["Top", "Right", "Bottom", "Left"];
 
 /**
- * Se há algo na frente do fundo no ponto do evento: um controle, uma mídia, uma caixa pintada (fundo ou contorno
- * completo) entre o alvo e a camada, ou o texto do próprio alvo. As sobras vazias de blocos de texto contam como fundo.
+ * Se o evento cai no fundo à vista: dentro de uma camada e sem nada na frente dela, nem um controle, uma mídia ou uma
+ * caixa pintada (fundo ou contorno completo) entre o alvo e a camada, nem o texto do próprio alvo. Fora das camadas
+ * (header, rodapé, painéis) nunca é fundo; as sobras vazias de blocos de texto são.
  */
-function overContent(field, { target, clientX, clientY }) {
+function onBackground(field, { target, clientX, clientY }) {
   if (!(target instanceof Element)) return false;
-  const floor = new Set([document.documentElement, document.body, field.main, ...field.layers.map((layer) => layer.element)]);
-  for (let node = target; node && !floor.has(node); node = node.parentElement) {
-    if (node.matches(SOLID) || paints(getComputedStyle(node))) return true;
+  const layers = new Set(field.layers.map((layer) => layer.element));
+  for (let node = target; node; node = node.parentElement) {
+    if (layers.has(node)) return !overText(target, clientX, clientY);
+    if (node.matches(SOLID) || paints(getComputedStyle(node))) return false;
   }
-  return overText(target, clientX, clientY);
+  return false;
 }
 
 function paints(style) {
@@ -405,7 +407,7 @@ function paints(style) {
 }
 
 function clear(color) {
-  return color === "transparent" || /[,/]\s*0(?:\.0*)?\s*\)$/.test(color);
+  return color === "transparent" || /^rgba\((?:[^,]*,){3}\s*0(?:\.0*)?\)$|\/\s*0(?:\.0*)?\s*\)$/.test(color);
 }
 
 function overText(element, x, y) {
