@@ -8,7 +8,7 @@ const DECIMAL = /^(?:\d+\.?\d*|\.\d+)$/;
 
 export const THEMES = ["dark", "light"];
 export const COLORS = ["auto", "amber", "green", "blue", "violet", "rose"];
-export const EFFECTS = ["lava", "focus", "rain"];
+export const EFFECTS = ["lava", "focus", "galton", "sort", "rain"];
 export const PARAMS = Object.freeze({ speed: [0.25, 4], size: [0.5, 1.4], opacity: [0, 1] });
 export const DEFAULTS = Object.freeze({
   color: "auto",

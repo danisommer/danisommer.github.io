@@ -42,7 +42,9 @@
     "effects": {
       "lava": { "pt": "Lava Lamps", "en": "Lava Lamps" },
       "rain": { "pt": "Matrix Rain", "en": "Matrix Rain" },
-      "focus": { "pt": "Focos", "en": "Focus" }
+      "focus": { "pt": "Focos", "en": "Focus" },
+      "galton": { "pt": "Galton Board", "en": "Galton Board" },
+      "sort": { "pt": "Sorting Algorithms", "en": "Sorting Algorithms" }
     },
     "already": {
       "theme": { "pt": "O tema \"{name}\" já está selecionado.", "en": "The \"{name}\" theme is already selected." },
@@ -220,8 +222,8 @@
       "en": "Portfolio shell. Type help to list the commands; Tab completes, ↑/↓ browse previous commands, Esc closes."
     },
     "whoami": {
-      "pt": "{name} · backend e dados. Construo os sistemas por onde os dados passam e garanto que eles batem.",
-      "en": "{name} · backend and data. I build the systems data flows through and make sure the numbers add up."
+      "pt": "{name} · engenharia de dados. Construo os sistemas por onde os dados passam e garanto que eles batem.",
+      "en": "{name} · data engineering. I build the systems data flows through and make sure the numbers add up."
     },
     "sudo": {
       "pt": "visitante não está no arquivo sudoers. Este incidente não será reportado: nada sai desta página.",

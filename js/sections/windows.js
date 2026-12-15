@@ -26,8 +26,9 @@ let viewport = 0;
  * se afastando, esmaece e mostra a linha de job suspenso do shell; volta à frente quando se rola para cima. Seções totalmente encobertas
  * voltam ao fluxo normal. Com movimento reduzido, nada disso é ativado.
  * A cada quadro de rolagem, todas as medidas são lidas antes de qualquer escrita (as que só mudam com o layout vêm de
- * `measure`), cada camada só recebe o estilo que mudou e só fica numa camada própria da GPU (`will-change`) enquanto
- * está recuando, para a GPU escalar e esmaecer sem redesenhar a seção.
+ * `measure`, que também deixa em `--window-hold` a folga, o fim da seção que nunca aparece), cada camada só recebe o
+ * estilo que mudou e só fica numa camada própria da GPU (`will-change`) enquanto está recuando, para a GPU escalar e
+ * esmaecer sem redesenhar a seção.
  */
 export function setup() {
   if (reducedMotion.matches) return;
@@ -141,6 +142,7 @@ function measure() {
     const last = index === windows.length - 1;
     win.hold = last ? 0 : hold;
     win.section.style.setProperty("--window-dwell", `${last ? 0 : hold + gap}px`);
+    win.section.style.setProperty("--window-hold", `${win.hold}px`);
   });
   const top = header.offsetHeight;
   const heights = windows.map(({ section }) => section.offsetHeight);
@@ -239,6 +241,7 @@ function disable() {
   for (const { section, job, layers } of windows) {
     section.removeAttribute("data-window");
     section.style.removeProperty("--window-dwell");
+    section.style.removeProperty("--window-hold");
     section.style.removeProperty("--window-stick");
     if (job) apply(job, { transform: "" });
     for (const layer of layers) apply(layer, REST);

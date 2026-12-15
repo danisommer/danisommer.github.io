@@ -1,5 +1,6 @@
 import { appearance, onAppearanceChange } from "./appearance.js";
 import { h } from "./dom.js";
+import { createScene, drawScene, SCENES, tapScene } from "./dot-scenes.js";
 import { SPREAD, spreadCircle } from "./theme.js";
 
 const SPACING = 22;
@@ -105,6 +106,7 @@ const RAIN = {
 const BITE = { ease: 0.18, span: 8192, repel: 800, regrow: 1600 };
 const SWEEP = { width: WAVE.width, gain: WAVE.gain, stamp: RAIN.stamp * 16 };
 const HEAT = { radius: 66, rate: 0.00011, max: 0.5, halfLife: 18000, touch: 0.3, pruneEvery: 2000, floor: 0.01 };
+const FADING = ["lava", ...SCENES];
 const OVERLAY_SETTINGS = Object.freeze({ effect: "focus", glyphs: "latin", speed: 1, size: 1, opacity: 1 });
 const OPAQUE_HEX = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/;
 
@@ -117,9 +119,9 @@ let eraCount = 0;
 /**
  * Fundo de pontos da página: cada seção de `main` (a janela) ganha a própria grade, presa a ela, com o efeito
  * escolhido, pulsações, ondas e rastro de calor; o que não é camada fica sem pontos. O efeito é o que acende os
- * pontos sozinho: as manchas de lava, a chuva de caracteres ou os focos, toques que surgem, pulsam e somem (`DROP`, os
- * mesmos dos cliques). A opacidade só escala o efeito: cursor, cliques, ondas e calor continuam iguais com ela em 0, e a
- * velocidade acelera o relógio do efeito.
+ * pontos sozinho: as manchas de lava, a chuva de caracteres, os focos, toques que surgem, pulsam e somem (`DROP`, os
+ * mesmos dos cliques), ou uma cena (`SCENES`, em dot-scenes.js), que também recebe os cliques. A opacidade só escala o
+ * efeito: cursor, cliques, ondas e calor continuam iguais com ela em 0, e a velocidade acelera o relógio do efeito.
  * As manchas se comportam como uma lâmpada de lava: são permanentes (um grupo de uma ou duas por `PATCH.areaPer` de
  * área), sobem e descem em ciclos próprios, esticam como uma gota (a cauda para trás) enquanto se movem e, como o
  * brilho vem da soma de todas acima de um limiar, se fundem ao se encontrar e se separam depois. Os pares de uma
@@ -146,9 +148,8 @@ let eraCount = 0;
  * equilibrados (`biteTargets`); a luz do cursor volta aos poucos (`BITE.regrow`). Logo depois do clique, o foco novo
  * afasta os caracteres por `BITE.repel`, para aparecer inteiro antes de ser comido. Toda troca é gradual: ligar a
  * chuva faz as gotas entrarem pelo topo; desligá-la ou trocar os caracteres ou a cor vale para as gotas que nascem
- * depois, e as que já caíam terminam com o visual de antes (`rainEras`); a lava acende e apaga em `PATCH.swap`; os focos
- * terminam a própria vida. O efeito e os
- * parâmetros vêm da aparência (appearance.js) e são reaplicados a cada mudança dela; as cores vêm dos tokens de cada
+ * depois, e as que já caíam terminam com o visual de antes (`rainEras`); a lava e as cenas acendem e apagam em
+ * `PATCH.swap`; os focos terminam a própria vida. O efeito e os parâmetros vêm da aparência (appearance.js) e são reaplicados a cada mudança dela; as cores vêm dos tokens de cada
  * camada e são relidas quando o tema ou a cor do site mudam. Uma mudança pedida de um elemento (a `origin` dela) solta
  * desse ponto uma varredura (`startSweep`): um anel de luz que cobre a janela no tempo e na curva do círculo do tema
  * (`SPREAD`); numa troca de cor ou do modo Matrix, os pontos e os caracteres que ele ainda não alcançou continuam com o
@@ -247,7 +248,7 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
     scrolled: false,
     settings,
     ambientTime: 0,
-    lavaFade: { from: lavaTarget(settings), to: lavaTarget(settings), start: -Infinity },
+    fades: new Map(FADING.map((effect) => [effect, steadyFade(settings.effect === effect)])),
     frame: null,
     moving: false,
   };
@@ -348,7 +349,9 @@ function createField({ mode, settings = OVERLAY_SETTINGS, container, header, ele
 
   const configure = (next) => {
     if (next.effect !== field.settings.effect) {
-      field.lavaFade = { from: lavaLevel(field), to: lavaTarget(next), start: field.ambientTime };
+      for (const effect of FADING) {
+        field.fades.set(effect, { from: effectShare(field, effect), to: Number(next.effect === effect), start: field.ambientTime });
+      }
     }
     field.settings = next;
     restyle();
@@ -466,6 +469,7 @@ function followPointer(field, running, accepts) {
     if (!running() || !accepts(event.target) || !onBackground(field, event)) return;
     const now = performance.now();
     field.clicks.push(createDrop(event.clientX, event.clientY + window.scrollY, now, DROP));
+    tapLayer(field, event);
     if (!event.shiftKey) {
       document.getSelection().removeAllRanges();
       trail = { pointer: event.pointerId, x: event.clientX, y: event.clientY, at: now };
@@ -484,6 +488,13 @@ function followPointer(field, running, accepts) {
   document.addEventListener("selectstart", (event) => {
     if (trail) event.preventDefault();
   });
+}
+
+function tapLayer(field, { target, clientX, clientY }) {
+  const layer = field.layers.find(({ element }) => element.contains(target));
+  const scene = layer.scenes.get(field.settings.effect);
+  if (!scene) return;
+  tapScene(scene, Math.round((localX(layer, clientX) - field.offsetX) / SPACING), Math.round((localY(layer, clientY) - SPACING / 2) / SPACING));
 }
 
 /**
@@ -581,6 +592,7 @@ function createLayer(element, mode) {
     top: 0,
     scale: 1,
     height: 0,
+    hidden: 0,
     box: { left: 0, right: 0, top: 0, bottom: 0 },
     span: { left: 0, right: 0 },
     live: { top: 0, bottom: 0 },
@@ -591,6 +603,7 @@ function createLayer(element, mode) {
     patches: [],
     patchGroups: 0,
     patchLight: null,
+    scenes: new Map(),
     drops: [],
     lastDrop: -Infinity,
     pulses: new Map(),
@@ -615,7 +628,8 @@ function frameOf({ element, holder }) {
   const grid = holder.getBoundingClientRect();
   const scale = holder.offsetWidth > 0 ? grid.width / holder.offsetWidth : 1;
   const { left, right, top, bottom } = element.getBoundingClientRect();
-  return { left: grid.left, top: grid.top, scale, height: grid.height / scale, box: { left, right, top, bottom } };
+  const hidden = parseFloat(element.style.getPropertyValue("--window-hold")) || 0;
+  return { left: grid.left, top: grid.top, scale, height: grid.height / scale, hidden, box: { left, right, top, bottom } };
 }
 
 function layerAt(layers, y) {
@@ -1024,14 +1038,35 @@ function mixRgb(from, to, amount) {
   return `rgb(${from.map((channel, index) => Math.round(channel + (to[index] - channel) * amount)).join(", ")})`;
 }
 
-function lavaTarget({ effect }) {
-  return effect === "lava" ? 1 : 0;
+function steadyFade(shown) {
+  return { from: Number(shown), to: Number(shown), start: -Infinity };
 }
 
-/** Quanto das manchas aparece: troca de efeito acende ou apaga a lava em `PATCH.swap`; com movimento reduzido, na hora. */
-function lavaLevel({ lavaFade: { from, to, start }, ambientTime }) {
+/** Quanto de um efeito de `FADING` aparece: a troca o acende ou apaga em `PATCH.swap`; com movimento reduzido, na hora. */
+function effectShare({ fades, ambientTime }, effect) {
+  const { from, to, start } = fades.get(effect);
   if (reducedMotion.matches) return to;
   return from + (to - from) * smoothstep(0, PATCH.swap, ambientTime - start);
+}
+
+/** Cenas à vista na camada, com os níveis já pintados nas linhas pedidas; a que terminou de apagar é esquecida. */
+function litScenes(field, layer, rows, span) {
+  const [, lastStageRow] = rowsBetween(0, layer.height - layer.hidden);
+  const grid = { columns: field.columns, rows, stageRows: lastStageRow + 1 };
+  return SCENES.flatMap((effect) => {
+    const share = effectShare(field, effect);
+    if (share === 0) {
+      layer.scenes.delete(effect);
+      return [];
+    }
+    if (!layer.scenes.has(effect)) layer.scenes.set(effect, createScene(effect, field.ambientTime));
+    const values = drawScene(layer.scenes.get(effect), grid, span, field.ambientTime);
+    return [{ share, values }];
+  });
+}
+
+function sceneLevel(scenes, key) {
+  return scenes.reduce((sum, { share, values }) => sum + share * values[key], 0);
 }
 
 function ensurePatches(field, layer, now) {
@@ -1155,7 +1190,7 @@ function drawLayer(field, layer, scroll) {
   const { cell } = sprites;
   const { effect, opacity } = field.settings;
   const raining = opacity > 0 && (effect === "rain" || layer.rainEras.some((era) => era.sprites.set));
-  const lavaShare = opacity > 0 ? lavaLevel(field) : 0;
+  const lavaShare = opacity > 0 ? effectShare(field, "lava") : 0;
   const lava = lavaShare > 0;
   if (lava) ensurePatches(field, layer, field.ambientTime);
   const patches = lava ? patchesAt(layer, field.ambientTime) : null;
@@ -1170,6 +1205,7 @@ function drawLayer(field, layer, scroll) {
   if (raining) pruneRainEras(layer, firstColumn, lastColumn, Math.max(lastRow, lastGridRow), field.ambientTime);
   const rain = raining ? rainHeads(layer, firstColumn, lastColumn, field.ambientTime) : null;
   const eras = layer.rainEras;
+  const scenes = opacity > 0 ? litScenes(field, layer, lastGridRow + 1, [firstRow, lastRow]) : [];
   const { sweep } = field;
   const sweepFrom = sweep ? layer.sweepFrom : null;
 
@@ -1189,7 +1225,7 @@ function drawLayer(field, layer, scroll) {
       const clickLight = clicked ? clickGlow(field.clicks, layer.bites, dotX, dotY, spot, scroll) : 0;
       const ring = sweep ? ringGlow(sweep, dotX, dotY) : 0;
       const glow = touch * regrowth(layer.gnawed, spot, now) + clickLight + ownGlow(layer, x, y, spot, now, opacity) + ring;
-      const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, opacity * lavaShare, row * columns + column, glow, now) : Math.min(1, glow);
+      const level = gridRow && column >= 0 && column < columns ? gridLevel(layer, light, lavaShare, scenes, opacity, row * columns + column, glow, now) : Math.min(1, glow);
       const drop = rain?.[column - firstColumn];
       const era = drop ? eraOf(drop, row, eras) : null;
       const before = sweepFrom && !reached(sweep, dotX, dotY) ? sweepFrom : null;
@@ -1316,9 +1352,10 @@ function hash(a, b, c) {
   return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
 }
 
-function gridLevel({ pulses, heat }, light, opacity, key, glow, now) {
+function gridLevel({ pulses, heat }, light, lavaShare, scenes, opacity, key, glow, now) {
   const dim = pulses.get(key)?.dim ?? 0;
-  return Math.min(1, glow + opacity * (light?.values[key] ?? 0) + heatAt(heat, key, now)) * (1 - dim);
+  const effect = opacity * (lavaShare * (light?.values[key] ?? 0) + sceneLevel(scenes, key));
+  return Math.min(1, glow + effect + heatAt(heat, key, now)) * (1 - dim);
 }
 
 function cursorGlow(cursor, x, y) {

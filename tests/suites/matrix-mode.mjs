@@ -34,7 +34,7 @@ check("6 lava sai", !(await root()).m && (await bg()).startsWith("effect lava"))
 await terminal(page, "matrix"); await page.waitForTimeout(300);
 await page.keyboard.press("Escape");
 await page.locator(".settings-toggle").filter({ visible: true }).first().click();
-check("rain liberado no menu", (await menuOptions(page, "effect")) === "lava:Lava Lamps,focus:Focos,rain:Matrix Rain", await menuOptions(page, "effect"));
+check("rain liberado no menu", (await menuOptions(page, "effect")) === "lava:Lava Lamps,focus:Focos,galton:Galton Board,sort:Sorting Algorithms,rain:Matrix Rain", await menuOptions(page, "effect"));
 await pick(page, "effect", "rain");
 check("menu: rain no modo avisa", (await page.evaluate(() => document.querySelector("[data-notice-status]").textContent)).includes("já está selecionado") && (await root()).m);
 await pick(page, "effect", "focus");

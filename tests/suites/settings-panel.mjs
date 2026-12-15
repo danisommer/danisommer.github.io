@@ -3,7 +3,7 @@ const browser = await chromium.launch();
 const { page, problems } = await openPage(browser);
 await page.locator(".settings-toggle").filter({ visible: true }).first().click();
 check("foco no primeiro combobox", await page.evaluate(() => document.activeElement.id === "settings-color"));
-check("opções do efeito", (await menuOptions(page, "effect")) === "lava:Lava Lamps,focus:Focos,rain:Matrix Rain (bloqueado):off", await menuOptions(page, "effect"));
+check("opções do efeito", (await menuOptions(page, "effect")) === "lava:Lava Lamps,focus:Focos,galton:Galton Board,sort:Sorting Algorithms,rain:Matrix Rain (bloqueado):off", await menuOptions(page, "effect"));
 await pick(page, "color", "blue");
 check("cor via lista", await page.evaluate(() => document.documentElement.dataset.color === "blue"));
 await page.keyboard.press("Escape");

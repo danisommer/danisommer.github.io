@@ -3,16 +3,16 @@
   "name": "Daniel Zaki Sommer",
   "shortName": "Daniel Z. Sommer",
   "headline": {
-    "pt": "Backend e Dados",
-    "en": "Backend & Data"
+    "pt": "Engenharia de Dados · Automação e integração de sistemas",
+    "en": "Data Engineering · Automation and systems integration"
   },
   "location": {
     "pt": "Curitiba, PR, Brasil",
     "en": "Curitiba, PR, Brazil"
   },
   "intro": {
-    "pt": "Desenvolvedor backend com mais de dois anos de experiência: cerca de 900 commits em 18 repositórios Elixir na Trio, plataforma de banking-as-a-service com Pix, e integrações em SAP CPI entre ERP, e-commerce e transportadoras para a operação europeia de uma multinacional. Estudante do 8º semestre de Sistemas de Informação na UTFPR.",
-    "en": "Backend developer with over two years of experience: about 900 commits across 18 Elixir repositories at Trio, a banking-as-a-service platform with Pix instant payments, and SAP CPI integrations between an ERP, e-commerce, and shipping carriers for a multinational's European operation. 8th-semester Information Systems student at UTFPR."
+    "pt": "Desenvolvedor com foco em engenharia de dados e mais de dois anos de experiência: conciliação de transações e dados financeiros usados pelas áreas de negócio na Trio, plataforma de banking-as-a-service com Pix (cerca de 900 commits em 18 repositórios Elixir), e integrações em SAP CPI entre ERP, e-commerce e transportadoras para a operação europeia de uma multinacional. Estudante do 6º período de Sistemas de Informação na UTFPR.",
+    "en": "Developer focused on data engineering, with over two years of experience: transaction reconciliation and financial data used by business teams at Trio, a banking-as-a-service platform with Pix instant payments (about 900 commits across 18 Elixir repositories), and SAP CPI integrations between an ERP, e-commerce, and shipping carriers for a multinational's European operation. Information Systems student at UTFPR, in the 6th period of the program."
   },
   "focus": [
     { "pt": "Conciliação de transações", "en": "Transaction reconciliation" },
@@ -62,8 +62,8 @@
         "name": { "pt": "hoje.md", "en": "now.md" },
         "paragraphs": [
           {
-            "pt": "Hoje sou estagiário de Análise e Desenvolvimento de Sistemas na Maxipas Saúde Ocupacional, onde começo no suporte aos usuários e passo aos poucos ao desenvolvimento backend em C#. Estou no 8º semestre de Sistemas de Informação na Universidade Tecnológica Federal do Paraná (UTFPR) e faço parte da equipe de projetos da Hi Tech Consultoria, a empresa júnior de tecnologia da universidade, onde elaboro escopo e orçamento de propostas, divido o trabalho da equipe em tarefas, participo das escolhas de tecnologia, reviso código e desenvolvo funcionalidades, principalmente de front-end.",
-            "en": "I am now a Systems Analysis and Development intern at Maxipas Saúde Ocupacional, an occupational health company, starting in user support and moving gradually into backend development in C#. I am in the 8th semester of Information Systems at the Federal University of Technology - Paraná (UTFPR) and part of the projects team at Hi Tech Consultoria, the university's technology junior enterprise, where I scope and price proposals, break the team's work down into tasks, take part in technology choices, review code, and build features, mostly on the front end."
+            "pt": "Hoje sou estagiário de Análise e Desenvolvimento de Sistemas na Maxipas Saúde Ocupacional, onde começo no suporte aos usuários e passo aos poucos ao desenvolvimento backend em C#. Estou no 6º período de Sistemas de Informação na Universidade Tecnológica Federal do Paraná (UTFPR) e faço parte da equipe de projetos da Hi Tech Consultoria, a empresa júnior de tecnologia da universidade, onde elaboro escopo e orçamento de propostas, divido o trabalho da equipe em tarefas, participo das escolhas de tecnologia, reviso código e desenvolvo funcionalidades, principalmente de front-end.",
+            "en": "I am now a Systems Analysis and Development intern at Maxipas Saúde Ocupacional, an occupational health company, starting in user support and moving gradually into backend development in C#. I am in the 6th period of Information Systems at the Federal University of Technology - Paraná (UTFPR) and part of the projects team at Hi Tech Consultoria, the university's technology junior enterprise, where I scope and price proposals, break the team's work down into tasks, take part in technology choices, review code, and build features, mostly on the front end."
           }
         ]
       },
@@ -79,8 +79,8 @@
     ]
   },
   "footerNote": {
-    "pt": "Desenvolvedor backend e de dados, com experiência em Pix, sistemas financeiros e integrações.",
-    "en": "Backend and data developer with experience in payments, financial systems, and integrations."
+    "pt": "Desenvolvedor com foco em engenharia de dados e experiência em Pix, sistemas financeiros e integrações.",
+    "en": "Developer focused on data engineering, with experience in payments, financial systems, and integrations."
   },
   "contacts": [
     {

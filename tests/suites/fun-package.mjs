@@ -14,11 +14,11 @@ const closeMenu = (page) => page.evaluate(() => document.getElementById("site-se
 {
   const { page, problems } = await openPage(browser);
   await openMenu(page);
-  check("ordem no menu: Matrix por último", (await menuOptions(page, "effect")) === "lava:Lava Lamps,focus:Focos,rain:Matrix Rain (bloqueado):off", await menuOptions(page, "effect"));
+  check("ordem no menu: Matrix por último", (await menuOptions(page, "effect")) === "lava:Lava Lamps,focus:Focos,galton:Galton Board,sort:Sorting Algorithms,rain:Matrix Rain (bloqueado):off", await menuOptions(page, "effect"));
   const heavy = await sampleRain(page);
   check("sem fun: shuffle forte", Math.max(...heavy.map(diffs)) >= 4, heavy.join(" | "));
   await closeMenu(page);
-  check("guia do bg effect na ordem nova", (await terminal(page, "bg effect")).at(-1).startsWith("bg effect <lava | focus | rain | reset>"));
+  check("guia do bg effect na ordem nova", (await terminal(page, "bg effect")).at(-1).startsWith("bg effect <lava | focus | galton | sort | rain | reset>"));
   await installFun(page);
   await page.keyboard.press("Escape");
   await openMenu(page);

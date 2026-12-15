@@ -22,8 +22,8 @@
         .content { position: absolute; left: 560px; right: 72px; top: 0; height: 396px; display: flex; flex-direction: column; justify-content: center; }
         .kicker { display: flex; align-items: center; gap: 14px; font-family: var(--mono); font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
         .kicker::before { content: ""; width: 11px; height: 11px; background: var(--accent); }
-        .headline { margin-top: 22px; font-size: 104px; font-weight: 700; line-height: 0.86; letter-spacing: -0.055em; white-space: nowrap; }
-        .headline .slash { color: var(--accent); margin: 0 0.06em 0 0.02em; }
+        .headline { margin-top: 22px; font-size: 94px; font-weight: 700; line-height: 0.86; letter-spacing: -0.055em; white-space: nowrap; }
+        .headline .slash { color: var(--accent); margin-left: 0.02em; }
         .facts { margin-top: 40px; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; border-top: 1px solid var(--line); }
         .facts li { list-style: none; padding: 14px 22px 0; font-size: 16px; white-space: nowrap; color: var(--text-2); border-left: 1px solid var(--line); }
         .facts li:first-child { padding-left: 0; border-left: 0; }
@@ -37,8 +37,8 @@
 <body>
 <script>
     const TEXT = {
-        pt: { kicker: "Daniel Zaki Sommer", head: ["Backend", "Dados"], facts: ["Curitiba, Brasil", "Português · English", "github.com/danisommer"] },
-        en: { kicker: "Daniel Zaki Sommer", head: ["Backend", "Data"], facts: ["Curitiba, Brazil", "English · Português", "github.com/danisommer"] },
+        pt: { kicker: "Daniel Zaki Sommer", head: "Engenharia de Dados", facts: ["Curitiba, Brasil", "Português · English", "github.com/danisommer"] },
+        en: { kicker: "Daniel Zaki Sommer", head: "Data Engineering", facts: ["Curitiba, Brazil", "English · Português", "github.com/danisommer"] },
     };
     const BANNER = { width: 1584, height: 396, spacing: 22 };
     const GLOWS = [
@@ -77,7 +77,7 @@
                 <canvas></canvas>
                 <div class="content">
                     <p class="kicker">${text.kicker}</p>
-                    <h1 class="headline">${text.head[0]}<span class="slash">/</span>${text.head[1]}</h1>
+                    <h1 class="headline">${text.head}<span class="slash">/</span></h1>
                     <ul class="facts">${text.facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>
                 </div>
                 <p class="prompt">&gt;_ <b>danisommer.github.io</b><i></i></p>
