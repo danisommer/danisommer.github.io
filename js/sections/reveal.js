@@ -187,18 +187,18 @@ function intro(hero) {
   }
 }
 
+/**
+ * Digita o texto de `element` numa camada por cima dele. Letra a letra, a camada pode ficar uma fração de pixel mais larga
+ * que o texto, então ela não quebra quando ele cabe em uma linha.
+ */
 function typeOver(element) {
   const text = element.textContent;
   const step = Math.min(TYPING.step, TYPING.introBudget / text.length);
+  const real = h("span", { class: "typed-real" }, text);
+  const layer = h("span", { class: "typed-layer", "aria-hidden": "true" }, typedChars(text, step));
 
-  element.replaceChildren(
-    h(
-      "span",
-      { class: "typed", style: `--typed: ${Math.round(step * text.length)}ms` },
-      h("span", { class: "typed-real" }, text),
-      h("span", { class: "typed-layer", "aria-hidden": "true" }, typedChars(text, step))
-    )
-  );
+  element.replaceChildren(h("span", { class: "typed", style: `--typed: ${Math.round(step * text.length)}ms` }, real, layer));
+  layer.classList.toggle("is-single-line", real.getClientRects().length === 1);
 }
 
 function maskLines(element) {
