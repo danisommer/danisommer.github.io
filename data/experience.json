@@ -3,28 +3,47 @@
   "items": [
     {
       "type": "work",
+      "featured": true,
       "title": {
-        "pt": "Estagiário de Análise e Desenvolvimento de Sistemas",
-        "en": "Systems Analysis and Development Intern"
+        "pt": "Estagiário em Logística de Distribuição – Indicadores e Automação",
+        "en": "Distribution Logistics Intern – Metrics and Automation"
       },
-      "organization": "Maxipas Saúde Ocupacional",
-      "start": "2026-12",
+      "organization": "MBRF",
+      "start": "2027-01",
       "note": { "pt": "Estágio · presencial", "en": "Internship · on-site" },
+      "stack": ["Excel", "Power BI", "VBA", "SAP"],
       "highlights": [
         {
           "type": "chore",
-          "scope": { "pt": "suporte", "en": "support" },
-          "subject": { "pt": "Suporte a usuários e equipamentos de TI, em transição para o backend em C#", "en": "User and IT support, moving into C# backend development" },
+          "scope": { "pt": "indicadores", "en": "metrics" },
+          "subject": { "pt": "Atualização e acompanhamento dos indicadores da área", "en": "Updating and tracking the team's KPIs" },
           "text": {
-            "pt": "Empresa de saúde ocupacional em Curitiba. Atuo no suporte aos usuários e aos equipamentos de TI, com transição gradual para o desenvolvimento backend em C#, em sprints.",
-            "en": "Occupational health company in Curitiba. I work in user and IT equipment support, moving gradually into backend development in C#, working in sprints."
+            "pt": "Uma das maiores empresas de alimentos do mundo (Sadia, Perdigão, Qualy). Atuo no planejamento da distribuição (DRP), que leva a produção das fábricas aos centros de distribuição, atualizando e acompanhando os indicadores da área.",
+            "en": "One of the world's largest food companies (Sadia, Perdigão, Qualy). I work in distribution planning (DRP), which moves production from plants to distribution centers, updating and tracking the team's KPIs."
+          }
+        },
+        {
+          "type": "feat",
+          "scope": { "pt": "automação", "en": "automation" },
+          "subject": { "pt": "Automação de rotinas e controles", "en": "Automating routines and controls" },
+          "text": {
+            "pt": "Automatizo rotinas e controles do dia a dia da área com Excel, Power BI e VBA.",
+            "en": "I automate the team's day-to-day routines and controls with Excel, Power BI, and VBA."
+          }
+        },
+        {
+          "type": "chore",
+          "scope": { "pt": "dados", "en": "data" },
+          "subject": { "pt": "Análise de dados para o negócio", "en": "Data analysis for the business" },
+          "text": {
+            "pt": "Analiso dados da operação para identificar oportunidades de melhoria para o negócio.",
+            "en": "I analyze operational data to identify improvement opportunities for the business."
           }
         }
       ]
     },
     {
       "type": "work",
-      "featured": true,
       "title": {
         "pt": "Desenvolvedor Trainee (Elixir)",
         "en": "Software Developer Trainee (Elixir)"
@@ -119,11 +138,11 @@
         "pt": "Estagiário de Desenvolvimento de Software",
         "en": "Software Development Intern"
       },
-      "organization": "Meisters Solutions",
+      "organization": "Meisters Solutions · Digiu Digital",
       "start": "2024-07",
       "end": "2025-07",
       "note": { "pt": "Estágio · 30 h semanais", "en": "Internship · 30 h/week" },
-      "stack": ["SAP CPI", "Groovy", "SAP Business One", "XML", "JSON", "REST APIs", "FTP/SFTP", "Postman"],
+      "stack": ["SAP CPI", "Groovy", "SAP Business One", "Java", "Spring", "Docker", "XML", "JSON", "REST APIs", "FTP/SFTP", "Postman"],
       "highlights": [
         {
           "type": "feat",
@@ -142,30 +161,6 @@
             "pt": "Implementei em Groovy as regras de negócio desses fluxos (descontos em cascata com IVA, normalização de endereços por país e câmbio por data) e a troca de arquivos CSV via FTP/SFTP, e testei as integrações com Postman.",
             "en": "Implemented the flows' business rules in Groovy (cascading discounts with VAT, per-country address normalization, and date-based exchange rates) and CSV file exchange over FTP/SFTP, and tested the integrations with Postman."
           }
-        }
-      ]
-    },
-    {
-      "type": "work",
-      "title": {
-        "pt": "Estagiário de Desenvolvimento de Software",
-        "en": "Software Development Intern"
-      },
-      "organization": "Digiu Digital",
-      "start": "2024-07",
-      "end": "2025-07",
-      "note": { "pt": "Mesmo estágio da Meisters", "en": "Same internship as Meisters" },
-      "stack": ["Java", "Spring", "Docker"],
-      "highlights": [
-        {
-          "type": "chore",
-          "scope": { "pt": "equipe", "en": "team" },
-          "subject": { "pt": "Mesmo estágio da Meisters, com a equipe da Digiu na Espanha, em inglês", "en": "Same internship as Meisters, with Digiu's team in Spain, in English" },
-          "text": {
-            "pt": "Mesmo estágio da Meisters, no mesmo período, junto com a equipe da Digiu na Espanha, em reuniões em inglês.",
-            "en": "Same internship as at Meisters, over the same period, alongside Digiu's team in Spain, in meetings held in English."
-          },
-          "cv": false
         },
         {
           "type": "feat",
@@ -175,6 +170,16 @@
             "pt": "Contribuí para o backend em Java (Spring) e Docker de um e-commerce do mesmo cliente, com foco em regras de negócio.",
             "en": "Contributed to the Java (Spring) and Docker backend of the same client's e-commerce platform, mostly on business rules."
           }
+        },
+        {
+          "type": "chore",
+          "scope": { "pt": "equipe", "en": "team" },
+          "subject": { "pt": "Trabalho com a equipe da Digiu na Espanha, em inglês", "en": "Working with Digiu's team in Spain, in English" },
+          "text": {
+            "pt": "Projetos conduzidos junto com a equipe da Digiu na Espanha, para a operação europeia de um fabricante multinacional, em reuniões em inglês com a equipe e com o cliente.",
+            "en": "Projects run alongside Digiu's team in Spain for a multinational manufacturer's European operation, in meetings held in English with the team and the client."
+          },
+          "cv": false
         }
       ]
     },
