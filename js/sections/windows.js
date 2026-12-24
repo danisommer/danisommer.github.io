@@ -65,40 +65,27 @@ export function setup() {
 }
 
 /**
- * Rola até o elemento `id` (uma seção ou algo dentro dela), logo abaixo do cabeçalho. Com as janelas ativas, usa a
- * posição no fluxo da página, porque a caixa de uma seção presa não está onde a seção começa, e não passa do ponto em
- * que a seção se prende.
+ * Rola até o início da seção `id`, logo abaixo do cabeçalho. Com as janelas ativas, usa a posição da seção no fluxo
+ * da página, porque a caixa de uma seção presa não está onde a seção começa.
  */
-export function scrollToAnchor(id) {
-  const element = document.getElementById(id);
-  const target = windowOf(element);
+export function scrollToSection(id) {
+  const target = windows.find(({ section }) => section.id === id);
   if (!active || !target) {
-    element.scrollIntoView();
+    document.getElementById(id).scrollIntoView();
     return;
   }
-  const offset = Math.min(offsetWithin(element, target.section), header.offsetHeight - target.stick);
-  window.scrollTo({ top: flowTop(target) + offset - header.offsetHeight });
-}
-
-function windowOf(element) {
-  return windows.find(({ section }) => section.contains(element));
-}
-
-/** Distância do topo de `section` até `element`, sem o efeito das transformações de quando a seção recua. */
-function offsetWithin(element, section) {
-  if (element === section) return 0;
-  return element.offsetTop + offsetWithin(element.offsetParent, section);
+  window.scrollTo({ top: flowTop(target) - header.offsetHeight });
 }
 
 function followAnchor(event) {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest('a[href^="#"]');
   const id = link?.getAttribute("href").slice(1);
-  if (!active || !windowOf(document.getElementById(id))) return;
+  if (!active || !windows.some(({ section }) => section.id === id)) return;
 
   event.preventDefault();
   history.pushState(null, "", `#${id}`);
-  scrollToAnchor(id);
+  scrollToSection(id);
 }
 
 function flowTop(target) {

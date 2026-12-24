@@ -2,7 +2,7 @@ import { h } from "../core/dom.js";
 import { label, t } from "../core/i18n.js";
 import { arrow } from "../core/links.js";
 import { record } from "../core/visit.js";
-import { anchorId, highlightProjects } from "./projects.js";
+import { highlightProjects, playFilteredEntrance } from "./projects.js";
 
 const QUERY_NAMES = 3;
 const INTERACTIVE = "a, button, input, textarea, select, label, summary, video, [tabindex], dialog";
@@ -34,7 +34,9 @@ export function setup({ content }) {
     if (key) setPinned(state.pinned === key ? null : key);
   });
   document.addEventListener("click", (event) => {
-    if (state.pinned && !isInteractive(event.target) && !window.getSelection()?.toString()) clearSkillFilter();
+    if (state.pinned && !isInteractive(event.target) && !event.target.closest("#projects") && !window.getSelection()?.toString()) {
+      clearSkillFilter();
+    }
   });
 }
 
@@ -105,8 +107,9 @@ function update() {
   for (const button of document.querySelectorAll(".skill-link")) {
     button.setAttribute("aria-pressed", String(button.dataset.skill === state.pinned));
   }
+  const pinned = state.links.get(state.pinned);
   highlightProjects(
-    link && { ids: link.projects.map((project) => project.id), name: t(link.skill.name), pinned: key === state.pinned },
+    { highlight: link ? idsOf(link) : null, filter: pinned ? { ids: idsOf(pinned), name: t(pinned.skill.name) } : null },
     clearSkillFilter
   );
   renderQuery(link);
@@ -116,6 +119,10 @@ function update() {
     record("skills.filter", { skill: link.logName }, { kind: "query", result: `${count} project${count === 1 ? "" : "s"}` });
   }
   state.logged = key;
+}
+
+function idsOf(link) {
+  return link.projects.map((project) => project.id);
 }
 
 function renderQuery(link) {
@@ -133,8 +140,14 @@ function renderQuery(link) {
     " ",
     names.join(" · ") + more,
     " ",
-    h("a", { class: "link", href: `#${anchorId(link.projects[0].id)}` }, label("skills.seeProjects"), arrow("↑"))
+    seeProjectsLink()
   );
+}
+
+function seeProjectsLink() {
+  const link = h("a", { class: "link", href: "#projects" }, label("skills.seeProjects"), arrow("↑"));
+  link.addEventListener("click", playFilteredEntrance);
+  return link;
 }
 
 function renderCategory(category, levels) {

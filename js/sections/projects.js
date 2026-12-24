@@ -13,6 +13,17 @@ const LINK_TYPES = {
 };
 const PREVIEW_VISIBLE_RATIO = 0.5;
 const MORPH_NAME = "project-media";
+const COLLAPSE = { duration: 420, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" };
+const COLLAPSED = Object.freeze({
+  height: "0px",
+  paddingTop: "0px",
+  paddingBottom: "0px",
+  marginBottom: "0px",
+  borderTopWidth: "0px",
+  borderBottomWidth: "0px",
+  opacity: 0,
+});
+const ENTRANCE = { duration: 480, delay: 180, gap: 70 };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 
@@ -24,9 +35,13 @@ const state = {
   preview: null,
   dialog: null,
   find: () => undefined,
+  highlight: null,
   filter: null,
   onClearFilter: null,
+  followedHeight: null,
 };
+
+const moving = new Map();
 
 const previewObserver = new IntersectionObserver(onPreviewIntersection, { threshold: [0, PREVIEW_VISIBLE_RATIO] });
 
@@ -75,13 +90,14 @@ export function render({ projects }) {
   const section = document.getElementById("projects");
   const [featured, ...others] = projects.items;
 
-  section.querySelector(".projects-feature").replaceChildren(...(featured ? [renderFeature(featured)] : []));
+  section.querySelector(".projects-feature").replaceChildren(renderFilterBar(), ...(featured ? [renderFeature(featured)] : []));
   watchPreview(section.querySelector(".project-feature-preview"));
   section
     .querySelector(".projects-index")
     .replaceChildren(...(others.length > 0 ? [renderIndexHead(), ...others.map((project, index) => renderRow(project, index + 2))] : []));
 
-  applyFilter(section);
+  applyHighlight(section);
+  applyFilter(section, false);
 
   if (state.openProject) {
     renderModal(document.getElementById("project-modal"), state.openProject);
@@ -89,13 +105,31 @@ export function render({ projects }) {
 }
 
 /**
- * Destaca os projetos de `filter.ids` e esmaece os demais; `null` volta ao normal. Com `filter.pinned`, mostra
- * "Destacando: {name}" com um botão que chama `onClear`.
+ * `highlight` (ids) destaca esses projetos e esmaece os demais. `filter` ({ ids, name }) deixa na lista só os de
+ * `filter.ids`, com a barra "{name}" e um botão que chama `onClear`. `null` em cada um volta ao normal.
  */
-export function highlightProjects(filter, onClear) {
+export function highlightProjects({ highlight, filter }, onClear) {
+  const section = document.getElementById("projects");
+  const changed = String(state.filter?.ids) !== String(filter?.ids);
+
+  state.highlight = highlight;
   state.filter = filter;
   state.onClearFilter = onClear;
-  applyFilter(document.getElementById("projects"));
+  applyHighlight(section);
+  if (changed) keepViewInPlace(section, () => applyFilter(section, !reducedMotion.matches));
+  else updateFilterText(section);
+}
+
+/** Faz os projetos da lista entrarem em cascata, para quem chega a ela já filtrada. */
+export function playFilteredEntrance() {
+  if (reducedMotion.matches) return;
+  const items = document.querySelectorAll("#projects [data-id]:not([hidden])");
+  items.forEach((item, index) => {
+    item.animate(
+      [{ opacity: 0, translate: "0 24px" }, {}],
+      { duration: ENTRANCE.duration, delay: ENTRANCE.delay + index * ENTRANCE.gap, easing: COLLAPSE.easing, fill: "backwards" }
+    );
+  });
 }
 
 /** Abre os detalhes do projeto pelo id, devolvendo o foco a `returnFocus` ao fechar (padrão: o botão do projeto); false se o id não existe. */
@@ -106,22 +140,114 @@ export function openProjectById(id, returnFocus) {
   return true;
 }
 
-/** Id do elemento do projeto na página, para links com âncora. */
-export function anchorId(id) {
-  return `project-${id}`;
+function applyHighlight(section) {
+  const { highlight } = state;
+
+  section.classList.toggle("is-filtered", Boolean(highlight));
+  for (const item of section.querySelectorAll("[data-id]")) {
+    item.classList.toggle("is-match", Boolean(highlight?.includes(item.dataset.id)));
+  }
 }
 
-function applyFilter(section) {
+function applyFilter(section, animate) {
   const { filter } = state;
-  const status = section.querySelector(".project-filter");
+  const isShown = (item) => !filter || filter.ids.includes(item.dataset.id);
+  const bar = section.querySelector(".project-filter-bar");
+  const feature = section.querySelector(".project-feature");
 
-  section.classList.toggle("is-filtered", Boolean(filter));
-  for (const item of section.querySelectorAll("[data-id]")) {
-    item.classList.toggle("is-match", Boolean(filter?.ids.includes(item.dataset.id)));
+  updateFilterText(section);
+  if (bar) setShown(bar, Boolean(filter), animate);
+  for (const item of section.querySelectorAll("[data-id]")) setShown(item, isShown(item), animate);
+  section.classList.toggle("is-feature-hidden", Boolean(feature) && !isShown(feature));
+}
+
+function updateFilterText(section) {
+  const text = section.querySelector(".project-filter > span");
+  if (text && state.filter) text.textContent = label("projects.filter", { skill: state.filter.name });
+}
+
+/** Mostra ou recolhe `element`; uma animação em curso é retomada de onde está. */
+function setShown(element, shown, animate) {
+  if ((element.dataset.shown !== "false") === shown) {
+    if (!moving.has(element)) element.hidden = !shown;
+    return;
   }
-  if (!status) return;
-  status.hidden = !filter?.pinned;
-  status.firstElementChild.textContent = filter ? label("projects.filter", { skill: filter.name }) : "";
+  element.dataset.shown = String(shown);
+
+  const from = animate && (element.hidden ? COLLAPSED : boxOf(element));
+  moving.get(element)?.cancel();
+  moving.delete(element);
+  element.hidden = !shown && !animate;
+  if (!animate) return;
+
+  const to = shown ? boxOf(element) : COLLAPSED;
+  const animation = element.animate(
+    [{ ...from, overflow: "clip" }, { ...to, overflow: "clip" }],
+    { ...COLLAPSE, fill: "forwards" }
+  );
+  moving.set(element, animation);
+  animation.onfinish = () => {
+    element.hidden = !shown;
+    animation.cancel();
+    moving.delete(element);
+  };
+}
+
+/** Caixa atual de `element`, sem o efeito das transformações de quando a seção recua. */
+function boxOf(element) {
+  const style = getComputedStyle(element);
+  const keys = Object.keys(COLLAPSED).filter((key) => key !== "height");
+  return { height: `${element.offsetHeight}px`, ...Object.fromEntries(keys.map((key) => [key, style[key]])) };
+}
+
+/**
+ * Faz `change` sem tirar do lugar quem está abaixo da lista (ex.: nas competências): a cada quadro, a rolagem
+ * acompanha o quanto a seção de projetos encolheu ou cresceu.
+ */
+function keepViewInPlace(section, change) {
+  const following = state.followedHeight !== null;
+  const isBelow = section.nextElementSibling.getBoundingClientRect().top < window.innerHeight / 2;
+  if (!following && !isBelow) {
+    change();
+    return;
+  }
+
+  if (!following) {
+    state.followedHeight = section.offsetHeight;
+    document.documentElement.style.overflowAnchor = "none";
+  }
+  change();
+  followHeight(section);
+  if (!following) requestAnimationFrame(() => followFrame(section));
+}
+
+function followFrame(section) {
+  followHeight(section);
+  if (moving.size > 0) {
+    requestAnimationFrame(() => followFrame(section));
+    return;
+  }
+  state.followedHeight = null;
+  document.documentElement.style.overflowAnchor = "";
+}
+
+function followHeight(section) {
+  const height = section.offsetHeight;
+  window.scrollBy({ top: height - state.followedHeight, behavior: "instant" });
+  state.followedHeight = height;
+}
+
+function renderFilterBar() {
+  return h(
+    "div",
+    { class: "grid project-filter-bar", hidden: true, "data-shown": "false" },
+    h(
+      "p",
+      { class: "label project-filter" },
+      h("span", { role: "status" }),
+      h("button", { type: "button", class: "project-filter-clear" }, label("projects.clearFilter"))
+    )
+  );
 }
 
 function renderFeature(project) {
@@ -129,7 +255,7 @@ function renderFeature(project) {
 
   return h(
     "article",
-    { class: "grid project-feature", id: anchorId(project.id), "data-id": project.id },
+    { class: "grid project-feature", "data-id": project.id },
     renderFeatureMedia(project, title),
     h(
       "div",
@@ -280,20 +406,14 @@ function renderIndexHead() {
   return h(
     "div",
     { class: "grid project-index-head" },
-    h("p", { class: "label", "aria-hidden": "true" }, label("projects.project")),
-    h(
-      "p",
-      { class: "label project-filter", hidden: true },
-      h("span", {}),
-      h("button", { type: "button", class: "project-filter-clear" }, label("projects.clearFilter"))
-    )
+    h("p", { class: "label", "aria-hidden": "true" }, label("projects.project"))
   );
 }
 
 function renderRow(project, number) {
   return h(
     "article",
-    { class: "grid project-row", id: anchorId(project.id), "data-id": project.id },
+    { class: "grid project-row", "data-id": project.id },
     renderThumb(project),
     h(
       "div",

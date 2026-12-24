@@ -157,8 +157,8 @@
     "details": { "pt": "Detalhes", "en": "Details" },
     "featuresIntro": { "pt": "Recursos incluem:", "en": "Features include:" },
     "close": { "pt": "Fechar detalhes do projeto", "en": "Close project details" },
-    "filter": { "pt": "Destacando: {skill}", "en": "Highlighting: {skill}" },
-    "clearFilter": { "pt": "limpar", "en": "clear" },
+    "filter": { "pt": "Projetos com {skill}", "en": "Projects with {skill}" },
+    "clearFilter": { "pt": "mostrar todos", "en": "show all" },
     "status": {
       "in-progress": { "pt": "Em andamento", "en": "In progress" }
     },

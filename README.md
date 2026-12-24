@@ -145,7 +145,7 @@ Em `data/experience.json`, dentro de `"items"`, use **Ctrl+Espaço → Nova expe
 
 Em `data/skills.json`, cada item de `"categories"` é uma linha da seção Competências (e do currículo). Uma habilidade é `{ "name": "Elixir" }`. O `level` é opcional e vira uma etiqueta ao lado do nome (hoje só os idiomas usam); quando existe, precisa ser uma das chaves de `"levels"` no topo do arquivo (`basic`, `intermediate`, `advanced`, `fluent`, `professional`, `native`). Para criar um nível novo, adicione a chave em `"levels"` com o nome em pt e en.
 
-No site, uma habilidade vira um botão sublinhado que destaca projetos quando algum projeto de `data/projects.json` tem uma tag igual ao nome dela (sem diferença de maiúsculas). Nomes com "/" valem por partes (`"gRPC / Protocol Buffers"` liga `gRPC` e `Protocol Buffers`) e nomes traduzidos usam o texto em inglês (`Microsserviços` liga a tag `Microservices`). Sem tag correspondente, a habilidade aparece como texto comum.
+No site, uma habilidade vira um botão sublinhado (o mouse destaca os projetos dela; o clique deixa só eles na lista, até "mostrar todos") quando algum projeto de `data/projects.json` tem uma tag igual ao nome dela (sem diferença de maiúsculas). Nomes com "/" valem por partes (`"gRPC / Protocol Buffers"` liga `gRPC` e `Protocol Buffers`) e nomes traduzidos usam o texto em inglês (`Microsserviços` liga a tag `Microservices`). Sem tag correspondente, a habilidade aparece como texto comum.
 
 ### Virar o semestre
 
