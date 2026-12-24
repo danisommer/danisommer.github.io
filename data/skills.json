@@ -10,29 +10,38 @@
   },
   "categories": [
     {
-      "title": { "pt": "Experiência profissional", "en": "Professional experience" },
+      "title": { "pt": "Dados e automação", "en": "Data and automation" },
       "items": [
-        { "name": "Elixir" },
-        { "name": "Phoenix (LiveView)" },
         { "name": "SQL" },
         { "name": "PostgreSQL" },
         { "name": "ClickHouse" },
-        { "name": "Redis" },
-        { "name": "Apache Kafka / RedPanda" },
-        { "name": "Docker" },
-        { "name": "Sentry" },
-        { "name": { "pt": "Integração de sistemas (SAP CPI, Groovy)", "en": "Systems integration (SAP CPI, Groovy)" } },
-        { "name": { "pt": "APIs REST", "en": "REST APIs" } },
-        { "name": "Java (Spring)" },
-        { "name": "Git / GitHub" },
-        { "name": "Bitbucket" },
-        { "name": "Postman" },
+        { "name": { "pt": "ETL e pipelines de dados", "en": "ETL and data pipelines" } },
+        { "name": { "pt": "Excel (PROCX, tabelas dinâmicas)", "en": "Excel (XLOOKUP, pivot tables)" } },
+        { "name": "Power BI" },
+        { "name": "Python" },
         { "name": { "pt": "Claude Code e Codex", "en": "Claude Code and Codex" } }
       ]
     },
     {
-      "title": { "pt": "Arquitetura e Domínio", "en": "Architecture and Domain" },
+      "title": { "pt": "Backend e integração", "en": "Backend and integration" },
       "items": [
+        { "name": "Elixir" },
+        { "name": "Phoenix (LiveView)" },
+        { "name": "Java (Spring)" },
+        { "name": "Go" },
+        { "name": "Apache Kafka / RedPanda" },
+        { "name": "RabbitMQ" },
+        { "name": "Redis" },
+        { "name": "Docker" },
+        { "name": { "pt": "APIs REST", "en": "REST APIs" } },
+        { "name": { "pt": "Integração de sistemas (SAP CPI, Groovy)", "en": "Systems integration (SAP CPI, Groovy)" } },
+        { "name": "Sentry" }
+      ]
+    },
+    {
+      "title": { "pt": "Domínio e arquitetura", "en": "Domain and architecture" },
+      "items": [
+        { "name": { "pt": "Planejamento da distribuição (DRP)", "en": "Distribution planning (DRP)" } },
         { "name": { "pt": "Pix e pagamentos", "en": "Pix and payments" } },
         { "name": { "pt": "Conciliação e reporte regulatório", "en": "Reconciliation and regulatory reporting" } },
         { "name": { "pt": "Microsserviços", "en": "Microservices" } },
@@ -42,20 +51,20 @@
       ]
     },
     {
-      "title": { "pt": "Projetos e graduação", "en": "Projects and coursework" },
+      "title": { "pt": "Outras linguagens e ferramentas", "en": "Other languages and tools" },
       "items": [
-        { "name": "Go" },
-        { "name": "RabbitMQ" },
-        { "name": "Python" },
         { "name": "TypeScript" },
         { "name": "JavaScript" },
         { "name": "React" },
         { "name": "MySQL" },
         { "name": "C/C++" },
-        { "name": "GitHub Actions" },
-        { "name": "Linux" },
         { "name": "Rust" },
-        { "name": "gRPC / Protocol Buffers" }
+        { "name": "gRPC / Protocol Buffers" },
+        { "name": "Linux" },
+        { "name": "GitHub Actions" },
+        { "name": "Git / GitHub" },
+        { "name": "Bitbucket" },
+        { "name": "Postman" }
       ]
     },
     {
