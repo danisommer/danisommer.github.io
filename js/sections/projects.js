@@ -106,6 +106,11 @@ export function openProjectById(id, returnFocus) {
   return true;
 }
 
+/** Id do elemento do projeto na página, para links com âncora. */
+export function anchorId(id) {
+  return `project-${id}`;
+}
+
 function applyFilter(section) {
   const { filter } = state;
   const status = section.querySelector(".project-filter");
@@ -124,7 +129,7 @@ function renderFeature(project) {
 
   return h(
     "article",
-    { class: "grid project-feature", "data-id": project.id },
+    { class: "grid project-feature", id: anchorId(project.id), "data-id": project.id },
     renderFeatureMedia(project, title),
     h(
       "div",
@@ -288,7 +293,7 @@ function renderIndexHead() {
 function renderRow(project, number) {
   return h(
     "article",
-    { class: "grid project-row", "data-id": project.id },
+    { class: "grid project-row", id: anchorId(project.id), "data-id": project.id },
     renderThumb(project),
     h(
       "div",

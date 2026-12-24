@@ -35,7 +35,7 @@ import { startMessage } from "./contact.js";
 import { openProjectById } from "./projects.js";
 import { clearSkillFilter, selectSkillByTag, skillTags } from "./skills.js";
 import { showVisitLog } from "./visit-log.js";
-import { scrollToSection } from "./windows.js";
+import { scrollToAnchor } from "./windows.js";
 
 const SECTIONS = ["experience", "projects", "skills", "about", "contact"];
 const FUN_PACKAGE = { name: "fun", version: "1.0", size: "4.2 kB" };
@@ -753,7 +753,7 @@ async function hire(out) {
   out.write(label("palette.fun.hire"));
   await out.wait(LEAVE_MS);
   out.leave(onPage(() => {
-    scrollToSection("contact");
+    scrollToAnchor("contact");
     startMessage(label("palette.fun.hireSubject"));
   }));
 }
@@ -867,7 +867,7 @@ async function logout(out) {
 
 function openSection(target = "") {
   if (!SECTIONS.includes(target)) return fail(`open: no such section: ${target} (${SECTIONS.join(", ")})`);
-  return act(onPage(() => scrollToSection(target)));
+  return act(onPage(() => scrollToAnchor(target)));
 }
 
 /** No layout mobile o terminal cobre a página inteira: uma ação que muda a página só aparece com ele fechado. */
@@ -888,7 +888,7 @@ function listSkills(option) {
   if (!option) {
     return act(onPage(() => {
       clearSkillFilter();
-      scrollToSection("skills");
+      scrollToAnchor("skills");
     }));
   }
 
@@ -897,7 +897,7 @@ function listSkills(option) {
   if (!skillTags().some((known) => known.toLowerCase() === tag.toLowerCase())) return fail(`ls: no skill matches '${tag}'`);
   return act(onPage(() => {
     selectSkillByTag(tag);
-    scrollToSection("skills");
+    scrollToAnchor("skills");
   }));
 }
 

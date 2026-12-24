@@ -2,7 +2,7 @@ import { h } from "../core/dom.js";
 import { label, t } from "../core/i18n.js";
 import { arrow } from "../core/links.js";
 import { record } from "../core/visit.js";
-import { highlightProjects } from "./projects.js";
+import { anchorId, highlightProjects } from "./projects.js";
 
 const QUERY_NAMES = 3;
 const INTERACTIVE = "a, button, input, textarea, select, label, summary, video, [tabindex], dialog";
@@ -133,7 +133,7 @@ function renderQuery(link) {
     " ",
     names.join(" · ") + more,
     " ",
-    h("a", { class: "link", href: "#projects" }, label("skills.seeProjects"), arrow("↑"))
+    h("a", { class: "link", href: `#${anchorId(link.projects[0].id)}` }, label("skills.seeProjects"), arrow("↑"))
   );
 }
 
